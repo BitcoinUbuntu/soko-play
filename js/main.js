@@ -204,7 +204,12 @@
         else { const f = frontOf(a.id), p = placeOf(a.id); a.text = "Talk to " + NAMES[a.id]; x = f ? f.x : p.x; z = f ? f.z : p.z; r = f ? 2.4 : 2.6; }
       } else if (a.kind === "gate") { x = 0; z = 43; r = 1.9; }
       else if (a.id === "all") { x = 12; z = -32; r = 3.4; bias = 0.5; }
-      else { const s = world.stalls[a.id === "latest" ? "ziada" : a.id].screen; x = s.x; z = s.z; r = 2.6; bias = 0.9; }
+      else {
+        // A screen is switched on from in front of it: on the picture's side, and within its width.
+        const s = world.stalls[a.id === "latest" ? "ziada" : a.id].screen, sin = Math.sin(s.yaw), cos = Math.cos(s.yaw), dx = me.x - s.x, dz = me.z - s.z;
+        if (dx * sin + dz * cos < 0.3 || Math.abs(dx * cos - dz * sin) > s.w / 2 + 0.1) continue;
+        x = s.x; z = s.z; r = 3; bias = 0.9;
+      }
       const d = Math.hypot(me.x - x, me.z - z);
       if (d < r && d + bias < bestD) { best = a; bestD = d + bias; }
     }
