@@ -572,6 +572,8 @@ input[type="range"]::-moz-range-thumb { box-sizing: border-box; width: 24px; hei
 .foot a { display: inline-flex; align-items: center; min-height: 44px; margin-left: 4px; color: inherit; text-decoration-color: rgba(255, 250, 240, .5); }
 .foot a:hover, .foot a:focus-visible { color: #ffd35c; text-decoration-color: currentColor; outline: none; }
 
+/* Nothing lands until the loading picture (js/loading.js) is out of the way */
+body:has(#loading) .cover * { animation-play-state: paused; }
 @keyframes land { 0% { opacity: 0; transform: translateY(-70%) scale(.9, 1.15); } 45% { opacity: 1; } 62% { transform: scale(1.05, .93); } }
 @keyframes unfurl { from { opacity: 0; transform: translateY(-60%) rotate(-7deg); } }
 @keyframes sway { 14% { transform: rotate(2deg); } 38% { transform: rotate(-1.4deg); } 62% { transform: rotate(.8deg); } 84% { transform: rotate(-.3deg); } }
