@@ -108,17 +108,12 @@
     return h("span.letters" + (cut ? ".cut" : ""), null, say(text), words);
   };
 
-  // PoWBoT's head as the last O of the logo: a picture of the real model, never a drawing. The helmet is a circle of
-  // radius 11.8 about the origin.
-  const botHead = () => s("image", { class: "bot", href: "art/bot/head.webp", x: -16.56, y: -14.7, width: 35.89, height: 29.34 });
+  // The title's lettering (logo.js): painted blocks, one group a letter so that they can land one by one, and the board under them.
   const logo = () => {
-    const under = s("g", { class: "l-under" }), face = s("g", { class: "l-face" }), put = [["S", 3, -3], ["O", 13.400, 2.500], ["K", 23.900, -2]];
-    for (const [c, x, r] of put) {
-      const d = LETTERS[c][0], t = `translate(${x} 6.500) rotate(${r} 3 5) scale(2)`;
-      for (let i = 0; i <= 5; i++) under.append(s("path", { d, transform: `translate(${i * .32} ${i * .36}) ${t}`, "stroke-width": 3.1 }));
-      face.append(s("path", { d, transform: t, "stroke-width": 1.95 }));
-    }
-    return s("svg", { class: "logo", viewBox: "-1 -1 49 25", role: "img", "aria-label": "SOKO" }, under, face, s("g", { transform: "translate(39.300 12) rotate(4) scale(.66)" }, botHead()));
+    const { view, letters, board: b } = SK.logo, part = (k, l) => l[k] && s("path", { class: "w-" + k, d: l[k] });
+    return s("svg", { class: "logo", viewBox: view.join(" "), role: "img", "aria-label": "SOKO, a PoWBoT adventure" },
+      s("g", { class: "w-board" }, s("path", { class: "w-cords", d: b.cords }), part("ink", b), s("path", { class: "w-plank", d: b.face }), part("grain", b), s("path", { class: "w-ink", d: b.drop }), part("words", b), b.nails.map(([cx, cy]) => s("circle", { class: "w-ink", cx, cy, r: 1.5 }))),
+      letters.map(l => s("g", { class: "w-letter" }, ["ink", "side", "dark", "edge", "face", "top", "low", "band", "tri", "line", "gleam"].map(k => part(k, l)))));
   };
 
   // A bitcoin sticker, or the empty place where one could go.
@@ -178,7 +173,7 @@
     const guard = () => {
       hud.inert = !!(T || modal || cover);
       talkBox.inert = !!modal; coverBox.inert = !!modal;
-      root.classList.toggle("busy", hud.inert);
+      root.classList.toggle("busy", hud.inert); root.classList.toggle("titled", !!cover);
       if (hud.inert) stick.x = stick.y = 0;
     };
 
@@ -979,27 +974,33 @@
     const credits = () => openModal("credits", "About SOKO", [h("header", null, h("h2", null, letters("About"))), h("div.sheet", null,
       h("p", null, "SOKO is a story by the PoWBoT project, made as a neighbour to Ooga Booga Land. This is an unofficial preview. The traders, the market and the Professor are made up."),
       h("h3", null, "The clips"), h("p", null, "The videos are real. Circular economy projects in seven African countries film themselves paying local merchants in bitcoin and post the clips publicly on Nostr. The list comes from powbot.africa; the files play from the public servers they were posted to."),
-      h("h3", null, "The market you hear"), h("p", null, "Real places, recorded by people who gave their recordings away on Radio Aporee: Owino market in Kampala by pit.sch, Butare in Rwanda by zwabo, Kermel market and a metal workshop in Dakar by stefanrummel, Colobane market and Petersen bus station in Dakar by adrame.ismael, tailors, the call to prayer and the railway station in Bamako by Jean-François Cavro, a tailor in Ségou and the Zanzibar funfair by gerrit.kalsbeek, a yard and a game of checkers in Tutu, Ghana, by Massimo Carozzi, a carpenter in Koforidua by Samuel Kudjodzi, a kitchen tent on Kilimanjaro by will, the animal market in Marrakesh and a game of backgammon by udo noll (both CC BY 3.0, shortened), weaver birds in Tanzania by grant, frying bacon by joshvandreumel, a standing diesel engine by JK Johnson, hens by Thijs Geritz and a rooster by blechi. The hammer, knife, broom, tap, clippers, dishes, drum, bicycle bell, horn, old jeep, level crossing, pounding, cricket and goats come from an old film studio's sound library, given away under CC0. The popcorn and the coffee pot are by Joseph Sardin (bigsoundbank.com). Pans, doors and other small sounds are by Kenney (kenney.nl)."),
+      h("h3", null, "The market you hear"), h("p", null, "Real places, recorded by people who gave their recordings away on Radio Aporee: Owino market in Kampala by pit.sch, Butare in Rwanda by zwabo, Kermel market and a metal workshop in Dakar by stefanrummel, Colobane market and Petersen bus station in Dakar by adrame.ismael, tailors, the call to prayer and the railway station in Bamako by Jean-François Cavro, a tailor in Ségou and the Zanzibar funfair by gerrit.kalsbeek, a yard and a game of checkers in Tutu, Ghana, by Massimo Carozzi, a carpenter in Koforidua by Samuel Kudjodzi, a kitchen tent on Kilimanjaro by will, the animal market in Marrakesh and a game of backgammon by udo noll (both CC BY 3.0, shortened), weaver birds in Tanzania by grant, frying bacon by joshvandreumel, a standing diesel engine by JK Johnson, hens by Thijs Geritz and a rooster by blechi. The hammer, knife, broom, tap, clippers, dishes, drum, bicycle bell, horn, old jeep, level crossing, pounding, cricket, goats, pans, cloth, crates, shop doors, pages and bag, the radio between its stations, PoWBoT's motor, and the rain, water, road and creaking wood of the dream come from an old film studio's sound library, given away under CC0. The popcorn, the coffee pot and most of the coins are by Joseph Sardin (bigsoundbank.com), and one coin is by Vinrax (opengameart.org). A few small sounds are by Kenney (kenney.nl)."),
       h("h3", null, "Your privacy"), h("p", null, "Your story and settings stay in this browser. There is no sign-in and no tracking. Opening a stall screen asks powbot.africa for the latest list, and playing a clip asks the server that holds it."),
       h("h3", null, "About the money"), h("p", null, "The sats in the game are pretend. Nothing here is financial advice."), h("p", null, h("a", { href: "https://powbot.africa/", target: "_blank", rel: "noopener noreferrer" }, icon("out"), "Visit powbot.africa")))]);
+    const howTo = () => openModal("howto", "How to play", [h("header", null, h("h2", null, letters("How to play"))), h("div.sheet", null,
+      h("p", null, "Crypto scammers got to this market before the Bitcoiners did, and one of them had your face. Everyone here remembers. You don’t."),
+      h("p", null, "Walk around, talk to the traders, and find out what happened."), controls())]);
     const title = ({ onStart, onContinue, hasSave }) => {
       setTimeout(mind.build, 600);
       const go = fn => { cover = null; coverBox.hidden = true; coverBox.replaceChildren(); guard(); for (const k of ["sound", "music"]) call("setVolume", k, prefs[k]); fn?.(); };
-      const acts = h("div.acts"), again = () => {
-        acts.replaceChildren(h("p.warn", null, "Starting again replaces your saved story."), button("Keep my story", main), button("Start again", () => go(onStart), ".red"));
+      const acts = h("nav.ways.acts", { "aria-label": "Menu" }), item = (label, fn) => h("button.option", { onclick: fn }, h("span", null, label)), start = (label, fn) => h("button.start", { onclick: fn }, h("span", null, label));
+      const again = () => {
+        acts.replaceChildren(h("p.warn", null, "Starting again replaces your saved story."), start("Keep my story", main), item("Start again", () => go(onStart)));
         acts.querySelector("button").focus();
       };
       const main = () => {
-        acts.replaceChildren(...(hasSave ? [button("Continue the story", () => go(onContinue), ".start"), button("Start again", again)] : [button("Enter the market", () => go(onStart), ".start")]));
+        acts.replaceChildren(...(hasSave ? [start("Continue the story", () => go(onContinue)), item("Start again", again)] : [start("Enter the market", () => go(onStart))]), item("How to play", howTo), item("Settings", settings), item("About", credits));
         acts.querySelector("button").focus({ preventScroll: true });
       };
       cover = { go: () => acts.querySelector("button").click() };
-      coverBox.replaceChildren(h("div.frame", null, h("div.mast", null, h("div.burst"), h("h1", null, logo()), h("p.strap", null, "A proof of work story")), h("p.tagbox", null, "Unofficial preview"),
-        h("div.lower", null, h("p.premise", null, "Crypto scammers got to this market before the Bitcoiners did, and one of them had your face. Everyone here remembers. You don’t."), acts, controls()),
-        h("nav.links", null, h("a", { href: HOME }, icon("back"), "Return to Ooga Booga Land"), h("button", { onclick: credits }, "About and credits"), h("button", { onclick: settings }, "Settings"))));
+      coverBox.replaceChildren(h("h1", null, logo()), acts,
+        h("p.foot", null, h("a", { href: HOME }, "Return to Ooga Booga Land"), h("span", null, "Unofficial preview")));
       coverBox.hidden = false;
       guard();
       main();
+      // The loading picture shows the same name: take it over from where it stands there.
+      const was = document.querySelector("#loading:not(.stuck) .load-name")?.getBoundingClientRect(), h1 = coverBox.querySelector("h1"), is = h1.getBoundingClientRect();
+      if (was?.width && is.width) { h1.className = "taken"; for (const [k, v] of [["--gx", was.left - is.left + "px"], ["--gy", was.top - is.top + "px"], ["--gs", was.width / is.width]]) h1.style.setProperty(k, v); }
     };
 
     // ---- Input ----

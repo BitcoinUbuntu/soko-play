@@ -2,19 +2,32 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://powbot.africa; media-src 'self' https:; worker-src 'self'; connect-src 'self' https://powbot.africa; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://powbot.africa; media-src 'self' https:; worker-src 'self'; connect-src 'self' https://powbot.africa; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#1d1026">
-<title>SOKO: a proof of work story</title>
+<title>SOKO: a PoWBoT adventure</title>
 <meta name="description" content="You are PoWBoT. Crypto scammers reached this African market before the Bitcoiners did, and one of them had your face. Win back seven traders by learning how bitcoin really works.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23ffb52e' stroke='%231d1026' stroke-width='4'/%3E%3Cpath d='M10 14v2M22 14v2M11 20q5 5 10 0' fill='none' stroke='%231d1026' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="art/fonts/rubik-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <canvas id="view" aria-label="The market, seen in three dimensions"></canvas>
 <div id="ui"></div>
+<div id="loading" role="status">
+<div class="load-name" aria-hidden="true">
+<img src="art/soko-bare.webp" width="854" height="304" alt="">
+<div class="load-paint"><img src="art/soko-painted.webp" width="854" height="304" alt=""></div>
+</div>
+<div class="load-road" aria-hidden="true">
+<div class="load-way"><div class="load-bot"><i></i><i></i><i></i><img src="art/loading-bot.webp" width="217" height="300" alt=""></div></div>
+</div>
+<p class="load-words">Setting up the market<span aria-hidden="true"><b>.</b><b>.</b><b>.</b></span></p>
+<p class="load-more">The first visit takes a little longer.</p>
+</div>
 <noscript><p class="noscript">SOKO is drawn by your browser with JavaScript. Turn it on to enter the market.</p></noscript>
+<script defer src="js/loading.js"></script>
 <script defer src="js/math.js"></script>
 <script defer src="js/kit.js"></script>
 <script defer src="js/ink-sky.js"></script>
@@ -31,6 +44,7 @@
 <script defer src="js/world-land.js"></script>
 <script defer src="js/world-evening-models.js"></script>
 <script defer src="js/evening-board.js"></script>
+<script defer src="js/evening-book.js"></script>
 <script defer src="js/evening.js"></script>
 <script defer src="js/world.js"></script>
 <script defer src="js/people-clay.js"></script>
@@ -76,7 +90,6 @@
 <script defer src="js/cover.js"></script>
 <script defer src="js/recordings.js"></script>
 <script defer src="js/effects.js"></script>
-<script defer src="js/trades.js"></script>
 <script defer src="js/soundscape.js"></script>
 <script defer src="js/train-sound.js"></script>
 <script defer src="js/robot-voice.js"></script>
@@ -86,6 +99,7 @@
 <script defer src="js/items.js"></script>
 <script defer src="js/voices.js"></script>
 <script defer src="js/balloon.js"></script>
+<script defer src="js/logo.js"></script>
 <script defer src="js/ui.js"></script>
 <script defer src="js/main.js"></script>
 </body>

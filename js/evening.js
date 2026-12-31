@@ -8,11 +8,12 @@
 
   // ---- What stands there: model, x, z, height, yaw, other colours ----
   const PLAIN = { "245,185,46": "#f1ede2", "31,156,146": "#8d97a1", "216,67,58": "#8d97a1", "207,58,48": "#3f3b48" }; // the taxi without its band, its gems and its red flaps
-  const TABLE = { x: -4.7, z: -31.5, yaw: 0.10 }, BOARD = { x: 5.7, z: -31.7, yaw: -0.42 }, LORRY = { x: -1.9, z: -18.7, yaw: PI }, VAN = { x: 2.05, z: -19.3, yaw: -PI / 2 + 0.03 };
+  const TABLE = { x: -4.7, z: -31.5, yaw: 0.10 }, BOARD = { x: 5.7, z: -31.7, yaw: -0.42 }, LORRY = { x: -1.9, z: -18.7, yaw: PI }, VAN = { x: 2.05, z: -19.3, yaw: -PI / 2 + 0.03 }, MIXER = { x: 2.90, y: 1.1, z: -33.84 }; // the last: on the front edge of the stage, to be worked from the ground
   const by = (at, x, z) => [at.x + x * Math.cos(at.yaw) + z * Math.sin(at.yaw), at.z - x * Math.sin(at.yaw) + z * Math.cos(at.yaw)]; // x to its left as it faces you, z out to its front
   const THINGS = [
     ["table", TABLE.x, TABLE.z, 0, TABLE.yaw], ["cashbox", ...by(TABLE, -0.22, 0.02), 0.70, TABLE.yaw + 0.06], ["stool-red", ...by(TABLE, 0, -0.74), 0, 0],
-    ["blackboard", BOARD.x, BOARD.z, 0, BOARD.yaw], ["lorry", LORRY.x, LORRY.z, 0, LORRY.yaw], ["van-white", VAN.x, VAN.z, 0, VAN.yaw, PLAIN]
+    ["blackboard", BOARD.x, BOARD.z, 0, BOARD.yaw], ["lorry", LORRY.x, LORRY.z, 0, LORRY.yaw], ["van-white", VAN.x, VAN.z, 0, VAN.yaw, PLAIN],
+    ["mixer", MIXER.x, MIXER.z, MIXER.y, 0]
   ];
   // Nobody walks through them: middle, half the width, half the depth, turn.
   const SOLID = [[...by(TABLE, 0, -0.3), 0.72, 0.68, TABLE.yaw], [BOARD.x, BOARD.z, 0.92, 0.28, BOARD.yaw], [LORRY.x, LORRY.z, 1.2, 3.25, LORRY.yaw], [VAN.x, VAN.z, 0.9, 2.2, VAN.yaw]];
@@ -52,16 +53,24 @@
   // All of it, or what is there the morning after: the table, empty but for a paper pinned to it (`"left"`, the bad ending), or the
   // blackboard with every name on it, under a sheet of plastic (`"names"`).
   const build = ({ root, G }) => {
-    const group = node({ visible: false }), gone = [], tables = [], wheels = []; let lorry = null, slate = null; const solids = SOLID.map(([x, z, hw, hd, yaw]) => ({ x, z, hw, hd, c: Math.cos(yaw), s: Math.sin(yaw), r: 0, off: true }));
+    const group = node({ visible: false }), gone = [], tables = [], wheels = [], mixer = {}; let lorry = null, slate = null; const solids = SOLID.map(([x, z, hw, hd, yaw]) => ({ x, z, hw, hd, c: Math.cos(yaw), s: Math.sin(yaw), r: 0, off: true }));
     const dress = g => G.merge([G.place(g, 0, 0, 0, 0, 1, { glow: 0.2 })]);
     for (const [name, x, z, y, yaw, swap] of THINGS) {
       const stand = node({ position: vec(x, y, z), rotation: vec(0, yaw, 0) }); add(group, stand);
       (name !== "table" && name !== "stool-red" ? gone : tables).push(stand);
       for (const s of SK.ours.shape(name, swap)) {
-        const part = node({ geometry: dress(s.g) }); if (!s.name) { add(stand, part); continue; }
-        const axle = node({ matrix: s.home }); add(axle, part); add(stand, axle); if (/wheel/.test(s.name)) wheels.push(part);
+        const part = node({ geometry: s.name === "Lamps" ? G.merge([G.place(s.g, 0, 0, 0, 0, 1, { glow: 0.9 })]) : dress(s.g) }); if (!s.name) { add(stand, part); continue; }
+        const axle = node({ matrix: s.home }); add(axle, part); add(stand, axle); if (/wheel/.test(s.name)) wheels.push(part); if (name === "mixer") { mixer[s.name] = part; mixer.at = [x + s.home[12], y + s.home[13], z + s.home[14]]; mixer.press = s.name === "Switch" ? mixer.at : mixer.press; }
       }
       if (name === "lorry") lorry = stand; if (name === "blackboard") slate = stand;
+    }
+    // Vusi's cables along the boards: from his desk to the loudspeaker behind it, and to the microphone.
+    {
+      const c = SK.clay.clay(), X = MIXER.x, Z = MIXER.z, y = MIXER.y + 0.014;
+      const bent = P => { const o = [], at = i => P[Math.max(0, Math.min(P.length - 1, i))]; for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < 6; k++) { const t = k / 6; o.push([0, 1, 2].map(a => { const [p, q, u, v] = [at(i - 1)[a], at(i)[a], at(i + 1)[a], at(i + 2)[a]]; return Math.max(a === 1 ? y : -99, 0.5 * (2 * q + (u - p) * t + (2 * p - 5 * q + 4 * u - v) * t * t + (3 * q - p - 3 * u + v) * t * t * t)); })); } return [...o, P[P.length - 1]]; };
+      c.tube({ path: bent([[X + 0.05, y + 0.13, Z - 0.21], [X + 0.055, y + 0.05, Z - 0.29], [X + 0.12, y, Z - 0.42], [X + 0.38, y, Z - 0.52], [X + 0.62, y, Z - 0.86], [X + 1.00, y, Z - 1.10]]), r: 0.0095, sides: 6, color: "#4f8fd9", id: 190 });
+      c.tube({ path: bent([[X - 0.05, y + 0.13, Z - 0.21], [X - 0.055, y + 0.05, Z - 0.28], [X - 0.16, y, Z - 0.38], [X - 0.62, y, Z - 0.22], [X - 1.40, y, Z + 0.06], [X - 2.40, y, Z + 0.02], [X - 3.40, y, Z + 0.09], [X - 4.05, y, Z - 0.14], [X - 4.30, y, Z - 0.52]]), r: 0.0095, sides: 6, color: "#ee8a2c", id: 193 });
+      const wires = node({ geometry: c.done() }); add(group, wires); gone.push(wires);
     }
     // Adjoa's tin beside the Professor's shoes, once she has put it there.
     const tin = node({ geometry: tinShape(), position: vec(TIN[0], TIN[1], TIN[2]), rotation: vec(0, 0.6, 0), visible: false }); add(group, tin);
@@ -76,7 +85,7 @@
     // Ziada's tin on her bench, across its end: open the morning after the bad ending, tied shut with wire from then on.
     const [open, shut] = ["ziada-tin-open", "ziada-tin-shut"].map(name => { const n = node({ position: vec(-13.245, 0.92, 33.495), rotation: vec(0, PI / 2, 0), geometry: dress(SK.ours.shape(name).find(s => !s.name).g), visible: false }); add(root, n); return n; });
     const show = up => { const all = !!up && up !== "left"; group.visible = !!up; paper.visible = up === "left"; for (const n of gone) n.visible = all; if (up === "names") { for (const n of group.children) n.visible = n === slate; } else for (const n of tables) n.visible = !!up; slate.visible = all || up === "names"; sheet.visible = up === "names"; if (up === "names") tin.visible = false; solids.forEach((s, i) => { s.off = !(all || i === (up === "left" ? 0 : up === "names" ? 1 : -1)); }); };
-    return { solids, show, moves: { lorry, wheels, tin, board, open, shut, loud, cone } };
+    return { solids, show, moves: { lorry, wheels, tin, board, open, shut, loud, cone, mixer } };
   };
   // What Adjoa carries: the blue tin from her chop bar, and a roll of banknotes with a rubber band.
   const TIN = [-0.40, 1.1, -35.52];
@@ -132,7 +141,7 @@
 
   // ---- Coming and going ----
   // `want` asks; `update` waits until neither the stage nor the two empty places can be seen, or does it at once when told to.
-  const direct = ({ world, people, you }) => {
+  const direct = ({ world, people, you, click }) => {
     const { crowd, cast } = people, folk = crowd.evening, own = world.stalls.kito, kept = own && { x: own.x, z: own.z, yaw: own.yaw, front: own.front }, home = {};
     let on = "", asked = "", inLine = 0, turns = 0;
     const first = folk.filter(p => p.first), JOINS = JOIN.map(i => folk[i]), late = folk.filter(p => p.late), MOST = 24;
@@ -191,9 +200,20 @@
       r.touch(-1, [dx * c - dz * s, KEY[1] - n.position.y + Y.up * (1 - mu.press), dx * s + dz * c], unit(Y.f), unit(Y.q), "point", 0.9);
       if (mu.shy) r.gaze(-0.05, 0.62); else if (!talks && mu.press) r.gaze(-0.55, 0.35);
     };
-    const brings = up => { if (!mu.row) return; mu.up = up; mu.shy = mu.press = cone.position.z = 0; mu.t = -1; mulenga.load = up ? plays : null; if (up) loud.visible = true; goes(mulenga, ...(up ? Y.at : mu.row)); };
+    const brings = up => { if (!mu.row) return; mu.up = up; mu.shy = mu.press = cone.position.z = 0; mu.t = -1; books.load = mulenga.load = up ? (r, t, talks) => { books.bears(r, t, talks); plays(r, t, talks); } : books.bears; if (up) loud.visible = true; goes(mulenga, ...(up ? Y.at : mu.row)); };
     // The cone goes with the words, three slow ones, and then the hum of the tape. It runs until he has said what he heard.
     const beats = dt => { mu.t += dt; const u = mu.t % 6.5, w = [0.5, 2.0, 3.1].reduce((a, s, i) => a + Math.max(0, 1 - Math.abs((u - s - 0.45) / (i === 1 ? 0.35 : 0.55))), 0.10); cone.position.z = Math.sin(mu.t * 44) * 0.011 * w; };
+
+    // ---- Vusi at his mixing desk: one finger on the switch, and the loudspeakers stop. The desk's lamps stay out for the rest of the evening ----
+    const vusi = cast.vusi, { mixer } = world.evening, vu = { row: null, up: false, t: 0, off: false }, V = { at: [2.82, -33.29, -2.80], f: [-0.10, -0.60, 0.80], q: [0.10, -0.80, -0.58] };
+    const turned = off => { vu.off = off; mixer.Lamps.visible = !off; mixer.Switch.rotation.x = off ? 0.15 : -0.15; };
+    const fingers = (r, t, talks) => {
+      const M = SK.math, n = vusi.node, [x, y, z] = mixer.press, dx = x - n.position.x, dz = z + 0.012 - n.position.z, c = Math.cos(n.rotation.y), s = Math.sin(n.rotation.y), up = 0.055 * (1 - M.smooth(0.60, 0.88, vu.t));
+      r.touch(1, [dx * c - dz * s, y + 0.016 + up - n.position.y, dx * s + dz * c], unit(V.f), unit(V.q), "point", 0.9);
+      const k = talks ? 1 : M.smooth(1.4, 2.1, vu.t); r.gaze(0.10 + 0.32 * k, 0.42 - 0.47 * k); // down at the switch, then up at the Professor
+    };
+    const switches = up => { if (vu.up === up || !vu.row) return; vu.up = up; vu.t = 0; vusi.load = up ? fingers : null; goes(vusi, ...(up ? V.at : vu.row)); };
+    const clicks = dt => { vu.t += dt; if (vu.t > 0.88 && !vu.off) { turned(true); click(); } };
 
     // ---- The man with the basket. He bends down for it and turns to go, or puts it down again, or walks out with it ----
     const leaver = folk.find(p => p.leaves), POT = 0.86, TALL = 0.398 * POT, pot = node({ geometry: dressed("basket"), scale: vec(POT, POT, POT), visible: false }), k = { does: "", t: 0, held: 0, has: false }, ASIDE = [4.75, -21.45, 1.25]; add(crowd.root, pot);
@@ -222,7 +242,7 @@
     };
 
     // ---- Bosco and his lorry, and where the Professor goes ----
-    const { lorry, wheels, tin: putDown } = world.evening, bosco = folk.find(p => p.peels), below = folk.find(p => p.out), prof = cast.professor, WAY_OUT = 6.4; // metres it backs away
+    const { lorry, wheels, tin: putDown } = world.evening, books = SK.eveningBook.create({ prof: cast.professor, mulenga, root: crowd.root, goes: (...v) => goes(...v), robot: cast.other.node }), bosco = folk.find(p => p.peels), below = folk.find(p => p.out), prof = cast.professor, WAY_OUT = 6.4; // metres it backs away
     const drive = { t: -1 };
     // ---- The names on the blackboard. He stands at its right end and writes with his left hand: the other one keeps the cane. ----
     const { board, open, shut } = world.evening, chalk = node({ geometry: SK.clay.clay().cyl({ r: 0.0062, h: 0.058, sides: 8, at: [0, 0, 0], color: "#f4f2e8", id: 190 }).done(), visible: false }), WRITES = by(BOARD, 0.845, 0.50), wrote = { back: 1, p: [0.20, 1.2, 0.35] }; add(prof.body, chalk);
@@ -340,7 +360,7 @@
     const goes = (c, x, z, yaw) => { const n = c.node; n.position.x = x; n.position.z = z; n.position.y = world.groundAt(x, z); n.rotation.y = yaw; };
     // Everything as it is when the evening begins.
     const fresh = () => {
-      k.to = ""; basketIs(""); board.wrote = false; sums(""); board.sum(""); written(false); board.set(""); reads(false); drive.t = -1; drives(0); peels(true); crowd.hide(bosco, false); crowd.hide(below, true); putDown.visible = loud.visible = false; cone.position.z = 0; const h = prof.home; goes(prof, h.x, h.z, h.yaw);
+      k.to = ""; basketIs(""); board.wrote = false; sums(""); board.sum(""); written(false); board.set(""); reads(false); drive.t = -1; drives(0); peels(true); crowd.hide(bosco, false); crowd.hide(below, true); putDown.visible = loud.visible = false; cone.position.z = 0; turned(false); books.begin(on === "evening"); const h = prof.home; goes(prof, h.x, h.z, h.yaw);
       for (const p of folk) if (p.act === "watch" && !p.trek) p.yaw = p.node.rotation.y = p.from[2];
     };
     // The crowd turns round to what happens behind it, or at the blackboard; not one of them quite straight.
@@ -376,12 +396,12 @@
     const atTable = () => { if (!hers.row || all[0] === adjoa) return; const [a, b] = first; all = [adjoa, ...first.slice(2), ...JOINS, a, b, ...late]; for (const p of all) if (p.trek) p.trek = null; stretch(Math.max(inLine, begins()), false, true); };
     // The traders come to the stage, or go home again.
     const gathered = on => {
-      const n = inLine; hers.row = null; stretch(0); if (!on) { mulenga.load = null; mu.up = false; mu.t = -1; } mu.row = on ? [mulenga.node.position.x, mulenga.node.position.z, mulenga.node.rotation.y] : null; z.row = on ? [ziada.node.position.x, ziada.node.position.z, ziada.node.rotation.y] : null; z.t = -1; ziada.led = false; ziada.setWalk(0); carries(on ? "under" : ""); su.row = null; polish(""); su.row = on ? [sunday.node.position.x, sunday.node.position.z, sunday.node.rotation.y] : null; sunday.load = on ? sweeps : null; su.lay = su.fell = -1; held2.visible = on; lying.visible = false; hers.row = on ? [adjoa.node.position.x, adjoa.node.position.z, adjoa.node.rotation.y] : null; fresh();
+      const n = inLine; hers.row = null; stretch(0); books.load = books.bears; books.traders(on); if (!on) { mulenga.load = vusi.load = null; mu.up = vu.up = false; mu.t = -1; } vu.row = on ? [vusi.node.position.x, vusi.node.position.z, vusi.node.rotation.y] : null; mu.row = on ? [mulenga.node.position.x, mulenga.node.position.z, mulenga.node.rotation.y] : null; z.row = on ? [ziada.node.position.x, ziada.node.position.z, ziada.node.rotation.y] : null; z.t = -1; ziada.led = false; ziada.setWalk(0); carries(on ? "under" : ""); su.row = null; polish(""); su.row = on ? [sunday.node.position.x, sunday.node.position.z, sunday.node.rotation.y] : null; sunday.load = on ? sweeps : null; su.lay = su.fell = -1; held2.visible = on; lying.visible = false; hers.row = on ? [adjoa.node.position.x, adjoa.node.position.z, adjoa.node.rotation.y] : null; fresh();
       all = [...first, ...JOINS, ...late]; if (on) all.splice(2, 0, adjoa); hold(on ? "tin" : ""); stretch(n && n + (on ? 1 : -1));
     };
     // Whoever speaks in the queue turns out of it, so that we see her face.
     const speaks = who => {
-      if (who) { rests(); heard(); shone(who); }
+      if (who) { books.heard(who); rests(); heard(); shone(who); if (who !== "vusi") switches(false); else if (vu.up && !vu.off) vu.t = 0.9; }
       if (mu.up && who === "mulenga") mu.shy = 0;
       if (z.at === "beside" && z.row) { if (z.t >= 0 && who) isAt("beside"); if (z.t < 0) ziada.node.rotation.y = who === "ziada" ? -0.95 : z.yaw; }
       if (hers.row && all.indexOf(adjoa) < inLine && adjoa.load) adjoa.node.rotation.y = who !== "adjoa" ? hers.yaw : all[0] === adjoa ? 2.05 : 3.55; };
@@ -410,6 +430,10 @@
       sums: { eye: [5.45, 1.80, -28.9], look: [4.72, 1.13, -31.6], tall: { eye: [5.6, 3.0, -26.9], look: [4.75, 0.5, -31.6] }, at: [4.7, -31.5], key: [5.0, 2.2, -30.0] },
       strides: { eye: [-0.75, 2.75, -31.0], look: [-0.55, 1.80, -35.2], tall: { eye: [-0.55, 3.1, -28.2], look: [-0.38, 1.15, -35.2] }, at: [0.0, -35.0], key: [0.6, 3.0, -33.2] },
       shines: { eye: [1.35, 3.05, -32.50], look: [0.02, 1.92, -35.0], tall: { eye: [1.45, 3.1, -31.6], look: [0.22, 1.55, -35.0] }, at: [0.0, -35.0], key: [1.1, 3.0, -33.6] },
+      clicks: { eye: [1.42, 2.12, -34.50], look: [2.66, 1.44, -33.50], tall: { eye: [1.05, 2.40, -34.75], look: [2.86, 1.10, -33.66] }, at: [2.84, -33.2], key: [2.2, 2.7, -34.0] },
+      raises: { eye: [0.95, 2.20, -33.15], look: [0.02, 2.36, -36.0], tall: { eye: [0.85, 2.3, -32.5], look: [0.16, 2.02, -36.0] }, at: [0, -36], key: [1.4, 3.0, -33.8] },
+      reads: { eye: [2.70, 2.15, -33.45], look: [1.05, 1.74, -36.0], tall: { eye: [2.7, 2.4, -32.4], look: [1.42, 1.55, -36.0] }, at: [1.1, -35.9], key: [2.2, 3.0, -34.0] },
+      types: { eye: [-5.10, 1.82, -29.00], look: [-3.93, 1.40, -29.29], tall: { eye: [-5.22, 1.95, -28.93], look: [-3.98, 1.13, -29.26] }, at: [-4.16, -29.05], key: [-3.4, 2.3, -29.6] },
       names: { eye: [4.52, 1.62, -30.00], look: [5.72, 1.31, -31.72], tall: { eye: [4.85, 1.80, -28.4], look: [6.10, 0.62, -31.6] }, at: [5.55, -31.3], key: [4.9, 2.2, -30.3] },
       owed: { eye: [4.35, 1.70, -29.1], look: [5.15, 1.25, -31.95], tall: { eye: [4.85, 1.9, -28.3], look: [5.72, 0.5, -31.7] }, at: [5.55, -31.3], key: [4.7, 2.2, -29.8] },
       told2: { eye: [5.05, 1.12, -30.55], look: [5.45, 0.92, -31.62], tall: { eye: [4.40, 1.60, -28.2], look: [5.62, 0.40, -31.7] }, at: [5.55, -31.3], key: [4.9, 1.9, -30.4] },
@@ -436,11 +460,17 @@
       if (on === "left") return /^It is the next morning|^The paper on the table/.test(text) ? SIGHTS.paper : /orange robot is still on its box/.test(text) ? SIGHTS.empty : null;
       if (!on) return null;
       let m;
-      hers.reach = 0; rests(); heard();
+      hers.reach = 0; books.heard("*"); if (books.works === "shuts" || /^(Spéciose puts her telephone back|Adjoa puts her roll)/.test(text)) books.laptop(""); rests(); heard();
+      if (/^The Professor holds up a thick book/.test(text)) { polish(""); books.book("up"); return SIGHTS.raises; }
+      if (/He opens his thick book at the last page/.test(text)) { polish(""); switches(false); books.book("read"); return SIGHTS.reads; }
+      if (/^Mulenga opens his old laptop/.test(text)) { books.laptop("types"); return SIGHTS.types; }
+      if (/Mulenga stands in the crowd with his laptop open/.test(text)) { books.laptop("shuts"); return "mulenga"; }
       if (/^Mzee Kito stands up from his chair/.test(text)) { sums("rise"); return SIGHTS.sums; }
       if (/^Sunday climbs onto the stage/.test(text)) { sums(""); polish("walk"); return SIGHTS.strides; } // Mzee Kito has been heard: at this cut he sits down again, and the sum stays
       if (/^Sunday puts down the broom\. He takes the cloth/.test(text)) { polish("rub"); return SIGHTS.shines; }
       polish("");
+      if (/^Click\. The loudspeakers stop/.test(text)) { switches(true); return SIGHTS.clicks; }
+      switches(false);
       if (/^Sunday puts down his broom\./.test(text) && held2.visible) su.lay = 0; // where he stands, among the traders
       if (/^Ziada comes through the crowd/.test(text)) { isAt("row"); isAt("beside", true); return SIGHTS.comes; }
       if (/^Ziada climbs onto the stage/.test(text)) { isAt("stage"); return SIGHTS.climbs; }
@@ -488,10 +518,10 @@
     const SPOTS = [[0, -25, 13], [3, 5, 4], [2.4, 27, 6]];
     const seen = (eye, look) => { const lx = look.x - eye.x, lz = look.z - eye.z, l = Math.hypot(lx, lz) || 1; return SPOTS.some(([x, z, r]) => { const dx = x - eye.x, dz = z - eye.z, d = Math.hypot(dx, dz); return d < r + 1 || Math.acos(Math.max(-1, Math.min(1, (dx * lx + dz * lz) / (d * l)))) < 0.95 + Math.asin(Math.min(1, r / d)); }); };
     return {
-      get on() { return on === "evening"; }, get asked() { return asked === "evening"; }, get inLine() { return inLine; }, YOU, get looks() { return su.does === "rub" ? OUT : su.does ? [sunday.node.position.x, sunday.node.position.y + sunday.headY, sunday.node.position.z] : null; }, know, set, line, tell, gathered, speaks,
+      get on() { return on === "evening"; }, get asked() { return asked === "evening"; }, get inLine() { return inLine; }, YOU, get small() { return on === "evening" && vu.off; }, get looks() { return su.does === "rub" ? OUT : su.does ? [sunday.node.position.x, sunday.node.position.y + sunday.headY, sunday.node.position.z] : null; }, know, set, line, tell, gathered, speaks,
       want(up) { asked = up; },
       update(eye, look, dt) {
-        board.update(dt); if (ks.does && ks.does !== "said") rising(dt); if (z.t >= 0) comes(dt); if (su.does || su.lay >= 0) shines(dt); if (mu.t >= 0) beats(dt);
+        board.update(dt); if (ks.does && ks.does !== "said") rising(dt); if (z.t >= 0) comes(dt); if (su.does || su.lay >= 0) shines(dt); if (mu.t >= 0) beats(dt); if (vu.up) clicks(dt); books.update(dt);
         // It shakes as the engine starts, gathers way backwards, and stops where the van can pass. On to the next line, and it is there already.
         if (drive.t >= 0) { drive.t += dt; const u = Math.min(1, Math.max(0, drive.t - 0.7) / 4.6), k = u * u * u * (u * (6 * u - 15) + 10); drives(WAY_OUT * k); lorry.position.y = Math.sin(drive.t * 46) * 0.004; lorry.rotation.x = Math.sin(Math.PI * 2 * u) * -0.010; }
         if (asked !== on && !seen(eye, look)) { set(asked); return true; } return false; }
