@@ -40,6 +40,7 @@
     add(bike, node({ geometry: dress(rackShape()) })); add(crowd.root, bike);
     const bread = folk.find(p => p.bread), mother = folk.find(p => p.baby);
     { const s = bread.size, [gx, gz] = from(BIKE, GRIP[0], GRIP[2]), dx = gx - bread.from[0], dz = gz - bread.from[1], c = Math.cos(bread.from[2]), n = Math.sin(bread.from[2]); bread.grasp = [(dx * c - dz * n) / s, (GRIP[1] + y0 - world.groundAt(bread.from[0], bread.from[1])) / s, (dx * n + dz * c) / s]; crowd.grip(bread, "fist", 0); }
+    const GRASP = bread.grasp;
     // Everybody grown who stands there: first Sunday's friends, who stand nearest to Baba Tunde; the bread man is the last.
     const far = p => Math.hypot(p.from[0] - baba.from[0], p.from[1] - baba.from[1]), rest = folk.filter(p => p.act === "watch" && !p.kid && !p.late && !p.below && p !== baba && p !== mother && p !== bread).sort((a, b) => far(a) - far(b));
     const men = rest.filter(p => !p.fem).slice(0, 7), friends = [...men, ...rest.filter(p => p.fem).slice(0, 3)].sort((a, b) => (a.seed % 1) - (b.seed % 1)), others = rest.filter(p => !friends.includes(p)), all = [baba, ...friends, mother, ...others, bread];
@@ -48,7 +49,7 @@
     const lift = (p, wait) => { if (p.lifts === undefined) { p.lifts = wait; p.lift = 0; opens(p, true); } else if (p.lifts > wait) p.lifts = wait; };
     const at = p => { if (p.lifts === undefined) opens(p, true); p.lifts = -9; p.lift = 1; };
     const api = {
-      all, bike, bread,
+      all, bike, bread, home() { bike.position.x = BIKE.x; bike.position.z = BIKE.z; bike.position.y = y0; bike.rotation.y = BIKE.yaw; bread.grasp = GRASP; crowd.grip(bread, "fist", 0); bread.eyes = null; crowd.place(bread, ...bread.from, true); },
       // 1: the first twelve, and after them the others. 2: the bread man, when everybody else has. 3: all of them, to be counted.
       up(n) {
         if (n === 1) api.down(); does = n; stars(true);

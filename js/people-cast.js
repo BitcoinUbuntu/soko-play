@@ -33,6 +33,7 @@
   const CAST = {
     // Made whole in Blender (js/figure-ziada.js), like Vusi below.
     ziada: {
+      onGround: { down: 0.365, knees: 1, feet: [[0.135, 0.400], [0.145, 0.365]], hands: [[[0.150, 0.640, 0.300], [-0.15, -0.30, 0.94], [-0.10, -0.94, -0.30], "lap", 1.3], [[-0.150, 0.645, 0.290], [0.15, -0.30, 0.94], [0.10, -0.94, -0.30], "lap", 1.3]] }, // on her chair
       tall: 1.66, stall: "ziada", face: { skin: "#7a4a30" }, body: { ch: 0.98 },
       borrowed: { size: 1 },
       stops: [[1.9, 0.9], [0.2, 2.4]],
@@ -693,6 +694,7 @@
         else if (kit?.going) { r.pose("hang", t); r.at = "put"; if (s.put) s.put(r, t); else r.setDown(); }
         else if (busy && walk < 0.05) { r.at = "work"; s.work(r, t + place.x + 60); /* everybody at their own point in the work, and never before its beginning */ }
         else { r.pose(s.keep ? s.rest : STAND[mood] || s.rest || "hang", t); r.lock = !!s.keep; if (stance || s.keep && STAND[mood]) r.pose(stance || STAND[mood], t); r.lock = false; }
+        if (r.low2 && !stance && !busy) { r.at = "lap"; down(r, 1); down(r, -1); } // sitting, hands on the knees
         if (peers > 0) r.bow = 0.80 * peers;
         if (me.load) { r.lock = false; r.at = "load"; me.load(r, t, talking); } // something they carry about: a tin, a roll of banknotes
         // A stick stays in its hand; everything else is in the hand, on its way, or lying where it belongs.
