@@ -25,7 +25,7 @@ html = swap(html, "script-src 'self'", `script-src ${hash(js)}`);
 html = swap(html, "style-src 'self'", `style-src ${hash(css)}`);
 if (/<script\s[^>]*src=/i.test(html)) throw new Error("a script tag was not inlined");
 writeFileSync(out, html);
-// The sound files stay beside the page.
+// The sounds, pictures and font stay beside the page.
 const beside = dirname(out);
-cpSync(join(root, "recordings"), join(beside, "recordings"), { recursive: true });
+for (const folder of ["recordings", "art"]) cpSync(join(root, folder), join(beside, folder), { recursive: true });
 console.log(`packed ${sources.length} scripts, ${(html.length / 1024).toFixed(0)} KB, ${(gzipSync(html).length / 1024).toFixed(0)} KB gzipped`);
