@@ -25,8 +25,8 @@ SK.story.add("ziada", {
     dark: {
       cam: "close",
       say: [
-        ["*", "It is dark. Rain falls on the lid of a box. You are inside the box."],
-        ["*", "Light comes through the cracks in the box, and goes away again. Many days go by. Then water comes into the box. One night the box moves, and it goes on moving until morning."],
+        ["*", "It is dark. Rain falls on the lid."],
+        ["*", "Light comes through the cracks, and goes away again. Many days go by. Then water comes in. One night everything moves, and it goes on moving until morning."],
         ["*", "Something scrapes on the wood. The lid comes off. After that you see nothing and hear nothing, for a long time."],
         ["*", "Now it is light. A woman is looking down at you. She is humming a tune."]
       ],
