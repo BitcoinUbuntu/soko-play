@@ -83,20 +83,22 @@
       const lap = (a, i, out) => { const [y, z, w, d, tip] = L[Math.round(i)], k = Math.cos(a) * d + Math.sin(a * 5 + 1) * 0.005 * clamp(i / 3 - 1); out[0] = Math.sin(a) * w; out[1] = y + Math.sin(tip) * k; out[2] = z + Math.cos(tip) * k; return out; };
       l.surf({ at: (a, v, out) => lap(a, L.length - 1 - v, out), us: steps(-PI, PI, 24), vs: L.map((_, i) => i), tile: cloth, id: 61 }); band(l); g.lap = l.done(); }
     { const U = T.limb([[-0.285, 0.050], [-0.20, 0.058], [-0.08, 0.063], [0, 0.060], [0.03, 0.045], [0.046, 0]]), c = clay(); c.surf({ at: U, us: steps(-PI, PI, 10), vs: [-0.258, -0.12, -0.03, 0.024, 0.046], tile: { patch: tile.patch, per: 5, rows: 4 }, id: 60 }); g.sleeve = c.done(); }
-    // A forearm with its hand, left and right: at rest, closed round something that runs forward, over a bar that runs across, and flat behind a phone.
-    g.fore = Object.fromEntries(["rest", "fist", "bar", "phone"].map(kind => [kind, [1, -1].map(m => {
-      const c = clay(), L = T.limb([[-0.25, 0.026], [-0.10, 0.040], [0, 0.044], [0.026, 0.036], [0.045, 0]]), tube = (path, r, id) => c.tube({ path, r, sides: 5, color: "#ffffff", id }), bar = kind === "bar", fist = kind === "fist", phone = kind === "phone";
+    // A forearm with its hand, left and right: at rest, closed round something that runs forward, over a bar that runs across, flat behind a phone, and open, put up for all to see.
+    g.fore = Object.fromEntries(["rest", "fist", "bar", "phone", "open"].map(kind => [kind, [1, -1].map(m => {
+      const c = clay(), L = T.limb([[-0.25, 0.026], [-0.10, 0.040], [0, 0.044], [0.026, 0.036], [0.045, 0]]), tube = (path, r, id) => c.tube({ path, r, sides: 5, color: "#ffffff", id }), bar = kind === "bar", fist = kind === "fist", phone = kind === "phone", open = kind === "open";
       c.surf({ at: L, us: steps(-PI, PI, 9), vs: [-0.25, -0.10, 0, 0.026, 0.045], color: "#ffffff", id: SKIN });
       c.ball({ r: 0.040, at: [0, -0.293, bar ? 0.006 : 0.002], scale: bar ? [0.95, 1.15, 0.45] : [0.45, 1.15, 0.95], sides: 8, rings: 5, color: "#ffffff", id: SKIN });
       for (let i = 0; i < 4; i++) {
         const w = (1.5 - i) * 0.0185, d = Math.abs(i - 1.3) * 0.006;
         if (bar) tube([[w, -0.316, 0.010], [w, -0.345, 0.004], [w, -0.352, -0.024], [w, -0.330, -0.042], [w, -0.318, -0.040]], [0.0115, 0.0112, 0.0105, 0.0095, 0.002], SKIN + 1 + i);
         else if (fist) tube([[0, -0.316, w], [-m * 0.008, -0.345, w], [-m * 0.034, -0.348, w], [-m * 0.046, -0.324, w], [-m * 0.040, -0.312, w]], [0.0115, 0.0112, 0.0105, 0.0095, 0.002], SKIN + 1 + i);
+        else if (open) tube([[0, -0.316, w], [0, -0.347, w * 1.18], [-m * 0.002, -0.378 + d, w * 1.36], [-m * 0.006, -0.402 + d, w * 1.50]], [0.0115, 0.0110, 0.0098, 0.003], SKIN + 1 + i);
         else if (phone) tube([[0, -0.316, w], [m * 0.002, -0.344, w * 0.98], [m * 0.001, -0.366 + d, w * 0.94], [-m * 0.007, -0.384 + d, w * 0.88]], [0.0115, 0.0110, 0.0100, 0.003], SKIN + 1 + i);
         else tube([[0, -0.318, w], [-m * 0.004, -0.346, w * 1.02], [-m * 0.016, -0.370 + d, w], [-m * 0.031, -0.382 + d, w * 0.96]], [0.0115, 0.0110, 0.0095, 0.003], SKIN + 1 + i);
       }
       if (bar) tube([[-m * 0.026, -0.280, 0.004], [-m * 0.042, -0.306, -0.012], [-m * 0.036, -0.326, -0.036]], [0.013, 0.0125, 0.003], SKIN + 5);
       else if (fist) tube([[-m * 0.004, -0.278, 0.026], [-m * 0.024, -0.306, 0.040], [-m * 0.044, -0.330, 0.030]], [0.013, 0.0125, 0.003], SKIN + 5);
+      else if (open) tube([[0, -0.272, 0.022], [-m * 0.006, -0.296, 0.050], [-m * 0.012, -0.318, 0.066]], [0.013, 0.0122, 0.003], SKIN + 5);
       else if (phone) tube([[0, -0.268, 0.024], [-m * 0.012, -0.292, 0.047], [-m * 0.031, -0.318, 0.044], [-m * 0.041, -0.328, 0.024]], [0.013, 0.0125, 0.0115, 0.003], SKIN + 5);
       else tube([[0, -0.275, 0.026], [-m * 0.008, -0.310, 0.046], [-m * 0.018, -0.336, 0.046]], [0.013, 0.0125, 0.003], SKIN + 5);
       return c.done();
@@ -162,7 +164,7 @@
     const mk = (geometry, o) => node({ geometry, ...o });
     const person = o => {
       const fem = o.fem, kid = o.kid, fi = o.face ?? Math.floor(rand() * 7), face = G.faces[fi * 2 + (fem ? 1 : 0)], old = fi === 2 || fi === 5, skin = face.skin, size = (kid ? 0.70 : fem ? 0.96 : 1.02) * (0.96 + rand() * 0.08), wide = kid ? 0.95 : 0.94 + rand() * 0.20;
-      const cloth = tint(o.cloth || pick(CLOTHS)), printN = o.print ?? (rand() < (fem ? 0.72 : 0.38) ? 1 + Math.floor(rand() * 7) : 0), shift = G.prints[printN], under = fem && rand() < 0.72 && !o.legs;
+      const cloth = tint(o.cloth || pick(CLOTHS)), printN = o.print ?? (rand() < (fem ? 0.72 : 0.38) ? 1 + Math.floor(rand() * 7) : 0), shift = G.prints[printN], under = fem && (o.baby || rand() < 0.72) && !o.legs;
       const ink = Math.floor(rand() * 200), body = node({ position: { x: 0, y: WAIST, z: 0 } }), n = node({ scale: { x: size, y: size, z: size } });
       const p = { node: n, body, ink, fem, kid, size, seed: rand() * 100 };
       const put = (parent, geometry, extra) => { const q = mk(geometry, { ink, ...extra, castShadow: false }); add(parent, q); return q; }; // far figures cast everybody's shadow
@@ -293,7 +295,7 @@
     // The last evening's crowd (js/evening.js): out of sight till then, and never thinned out for a talk. They have a hat of their own as well.
     const evening = [];
     { const inside = rand; rand = random(1907);
-      for (const s of SK.evening.FOLK) { const p = person(s); place(p, s.x, s.z, s.yaw, true); p.act = s.act; if (s.sit) { p.seat = s.seat; p.node.position.y = s.up || 0; } p.step = s.step; if (s.peels) peeler(p); p.out = !!s.out; p.first = s.first; p.late = s.late; p.leaves = !!s.leaves; p.from = [s.x, s.z, s.yaw]; p.evening = true; p.node.visible = false; evening.push(p); }
+      for (const s of SK.evening.FOLK) { const p = person(s); place(p, s.x, s.z, s.yaw, true); p.act = s.act; if (s.sit) { p.seat = s.seat; p.node.position.y = s.up || 0; } p.step = s.step; if (s.peels) peeler(p); if (s.baby) onBack(p, ...s.baby); p.bread = !!s.bread; p.below = !!s.out; p.added = !!s.hand; p.out = !!s.out; p.first = s.first; p.late = s.late; p.leaves = !!s.leaves; p.from = [s.x, s.z, s.yaw]; p.evening = true; p.node.visible = false; evening.push(p); }
       rand = inside; }
     // Whoever walks round by the stage at other times is one of them then.
     const passers = walkers.filter(p => p.walk === walks[6] || p.walk === walks[7]);
@@ -312,7 +314,7 @@
     const setLong = places => { joined = places && new Set(ranked.filter(p => !p.trip && p.land === world && (p.walk || places.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 1)))); if (stands) setEvening(true); };
 
     // ---- One person's frame ----
-    const mind = { moved: 0, turned: 0, look: 0, nod: 0, talk: 0, hears: 0, reach: 0, lift: 0, high: 0, stoop: 0, sells: false };
+    const mind = { moved: 0, turned: 0, look: 0, nod: 0, talk: 0, hears: 0, reach: 0, lift: 0, high: 0, stoop: 0, raise: 0, sells: false };
     // From one place to another and no further: into the queue, and back.
     const trek = (p, dt) => {
       const k = p.trek; if ((k.wait -= dt) > 0) return;
@@ -380,7 +382,7 @@
       if (p.touches) { M.reach = M.high = 1; M.look = -0.25; M.nod = 0.12; } // her own name, on the blackboard
       if (p.eyes) { M.look = clamp(turn(Math.atan2(p.eyes[0] - p.x, p.eyes[1] - p.z) - p.node.rotation.y), -1.1, 1.1); M.nod = 0.03; }
       if (p.load) { M.look *= 0.4; M.nod = 0; }
-      M.stoop = p.stoop || 0; if (M.stoop) M.look *= 1 - M.stoop;
+      M.raise = p.raise || 0; M.stoop = p.stoop || 0; if (M.stoop) M.look *= 1 - M.stoop;
       SK.move.pose(p, dt, t, M); if (p.after) p.after(p, dt);
     };
 
@@ -443,7 +445,7 @@
       for (const p of people) {
         if (!p.node.visible) continue;
         // Nobody walks between the camera and two people talking.
-        if (lane.on && !p.peels && !p.touches && !p.leaves) { const vx = eye.x - lane.x, vz = eye.z - lane.z, k = ((p.x - lane.x) * vx + (p.z - lane.z) * vz) / (vx * vx + vz * vz || 1); p.aside = k > -0.1 && k < 1.5 && Math.hypot(p.x - lane.x - vx * k, p.z - lane.z - vz * k) < lane.wide; } else p.aside = false;
+        if (lane.on && !p.peels && !p.touches && !p.leaves && !p.shown) { const vx = eye.x - lane.x, vz = eye.z - lane.z, k = ((p.x - lane.x) * vx + (p.z - lane.z) * vz) / (vx * vx + vz * vz || 1); p.aside = k > -0.1 && k < 1.5 && Math.hypot(p.x - lane.x - vx * k, p.z - lane.z - vz * k) < lane.wide; } else p.aside = false;
         const d = Math.hypot(p.x - eye.x, p.z - eye.z), every = !SK.math.PHONE ? 1 : d > 60 ? 6 : d > 34 ? 3 : 1, rest = p.node.away ? 4 : every; // nobody sees them: every fourth picture is enough
         p.slow += dt;
         // Near: every part, and a plain figure for the shadow. Further off: the plain figure alone. Past that, nobody.

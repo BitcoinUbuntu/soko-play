@@ -67,9 +67,16 @@
   // A hand given from the chest: seven numbers as in HANDS.
   const carry = (p, i, g, up) => { const a = shoulder(p, i, up); by(H, Tt, a.m * g[0], g[1], g[2]); by(P, Tt, a.m * g[3], g[4], g[5]); limb(a.up, a.fore, S, H, UPPER, HAND, P, 1, -a.m * g[6]); };
   // Turns the forearm just placed about itself until the palm (the right one looks along x) faces `e` as squarely as it can.
-  const palm = (a, m, e) => {
+  const palm = (a, m, e, k = 1, from = 0) => {
     const c = F[4], n = F[5]; let u = 0, v = 0; for (let i = 0; i < 3; i++) { const d = e[i] - H[i]; u += d * U[i]; v += d * (U[3 + i] * n - U[6 + i] * c); }
-    const q = Math.atan2(-m * v, -m * u), ct = Math.cos(q), st = Math.sin(q); F[0] = ct; F[1] = n * st; F[2] = -c * st; F[6] = st; F[7] = -n * ct; F[8] = c * ct; take(a.fore.rotation, F);
+    let q = Math.atan2(-m * v, -m * u); if (k < 1) q = from + SK.math.turn(q - from) * k; const ct = Math.cos(q), st = Math.sin(q); F[0] = ct; F[1] = n * st; F[2] = -c * st; F[6] = st; F[7] = -n * ct; F[8] = c * ct; take(a.fore.rotation, F);
+  };
+  // A hand put up, for somebody who asks: seven numbers as in HANDS, `k` of the way there. Some stretch, some lift it no higher than their head.
+  const RAISED = [0, 0, 0, 0, 0, 0, 0];
+  const raised = (p, g, k, t) => {
+    const s = p.seed, high = 0.35 + (s * 3.7 % 1) * 0.65, out = s * 1.9 % 1, d = drift(t * 0.8, s) * 0.012; let q = RAISED;
+    q[0] = p.arm[0].wide + lerp(0.085, 0.045, high) + out * 0.045 + d; q[1] = SHOULDER + lerp(0.495, 0.545, high) + d * 0.8; q[2] = lerp(0.10, 0.035, high) + d; q[3] = 1; q[4] = lerp(-0.75, -0.25, high); q[5] = lerp(0.05, -0.35, high); q[6] = 0; round(q);
+    const e = smooth(0, 1, k), arc = Math.sin(PI * Math.min(1, k)); for (let j = 0; j < 7; j++) g[j] = lerp(g[j], q[j], e); g[2] += arc * 0.13; g[0] -= arc * 0.45; // up past the front of the shoulder, not through it
   };
   // An arm hanging or swinging: `a` forward from the shoulder, `e` bent at the elbow, `out` from the side.
   const hang = (g, wide, a, e, out, twist) => { const c = Math.cos(out), y1 = -Math.cos(a) * UPPER, z1 = Math.sin(a) * UPPER, y2 = -Math.cos(a + e) * HAND, z2 = Math.sin(a + e) * HAND, r = -(y1 + y2); g[0] = wide + Math.sin(out) * r - Math.max(0, z1 + z2) * 0.13; g[1] = SHOULDER + (y1 + y2) * c; g[2] = z1 + z2; g[3] = 0.25; g[4] = -0.35; g[5] = -1; g[6] = twist; return g; };
@@ -160,6 +167,7 @@
       const m = i ? -1 : 1, a = p.arm[i], g = p.hand[i];
       if (push) { hold(p, i, m * CART.grip[0], CART.grip[1], CART.grip[2], 0.8, -0.5, -0.6); continue; }
       if (load && !i) { by(V, Tt, 0.185, 0.445 + (p.load === "crate" ? 0.345 : 0.325), 0.01); const c = shoulder(p, 0, 0.03); P[0] = 1; P[1] = 0; P[2] = -0.25; limb(c.up, c.fore, S, V, UPPER, HAND, P, 1, 0); continue; }
+      if (p.grasp && !i) { hold(p, 0, p.grasp[0], p.grasp[1], p.grasp[2], 0.75, -0.75, -0.55); continue; } // on the handlebar of a bicycle
       const bag = p.bag === i, sw = (i ? 1 : -1) * Math.cos(th - k.lag), late = (i ? 1 : -1) * Math.cos(th - k.lag - 0.55), big = k.swing * (1 + m * k.odd) * (bag ? 0.32 : 1) * clamp(p.v / 1.15, 0.5, 1.25);
       // At rest: what they do with them now.
       const what = bag ? null : says > 0.5 ? null : (WAYS[I.way] || WAYS.hang)[i];
@@ -173,8 +181,8 @@
       round(G); const e = damp(says > 0 || reach > 0 ? 7 : 4.2, dt); for (let j = 0; j < 7; j++) g[j] += (G[j] - g[j]) * e;
       // Walking: the arm swings from the shoulder, further forward than back, and the elbow follows a moment later.
       hang(G, a.wide, 0.02 + (sw > 0 ? sw * 0.36 : sw * 0.38) * big + J, k.bend + (0.5 + late * 0.5) * 0.30 * big + (bag ? 0.05 : 0), (bag ? p.wide || 0.17 : 0.095) + Math.max(0, -sw) * 0.05, 0.30);
-      round(G); for (let j = 0; j < 7; j++) G[j] = lerp(g[j], G[j], w); flat(p, G);
-      carry(p, i, G, shrug);
+      round(G); for (let j = 0; j < 7; j++) G[j] = lerp(g[j], G[j], w); const lifts = o.raise > 0 && i === (p.bag === 1 ? 0 : 1) ? o.raise : 0; if (lifts) raised(p, G, lifts, t); flat(p, G);
+      carry(p, i, G, shrug + lifts * 0.030); if (lifts) palm(a, m, by(V, Tt, m * 0.25, 0.75, 4), smooth(0.35, 0.9, lifts), -m * G[6]); // its palm to the stage
       if (stoop) { // one hand to what stands on the ground (`spot`, from where they stand), the other on the knee
         const c = shoulder(p, i, shrug), T = bag ? p.spot : [m * 0.135, 0.53, 0.20], k2 = smooth(0.05, 0.85, stoop); by(V, B, H[0], H[1], H[2]); V[0] += b.position.x; V[1] += b.position.y; V[2] += b.position.z;
         for (let j = 0; j < 3; j++) V[j] = lerp(V[j], T[j], k2); back(H, B, V[0] - b.position.x, V[1] - b.position.y, V[2] - b.position.z); limb(c.up, c.fore, S, H, UPPER, HAND, P, 1, -m * G[6]);

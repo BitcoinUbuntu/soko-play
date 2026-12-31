@@ -113,8 +113,9 @@
       if (who === talkTo) bot.feel(how === "laugh" ? "Laugh" : how === "angry" ? "Surprised" : "Smile");
       // Named by Graça, he takes his black hat out of the bag and puts it on, and all eyes are on him.
       if (who === "*" && talkTo === "professor" && /\bputs the hat on\b/.test(text)) { cast.professor.wear(true, true); subject = "professor"; cut = true; people.holdStill(cast.professor.node.position); }
-      if (who === "*" || cast[who]) {
-        let s = who === "*" && talkTo === "professor" ? stage.tell(text) : null;
+      const counts = who === "LEDGER" && talkTo === "professor" && /^Forty-three hands/.test(text); // a voice in his head, but the picture shows what it counts
+      if (who === "*" || cast[who] || counts) {
+        let s = (who === "*" || counts) && talkTo === "professor" ? stage.tell(text) : null;
         if (typeof s === "string") { if (subject !== s) { subject = s; cut = true; people.holdStill(cast[s].node.position); } s = null; }
         if (s !== sight) { sight = s; cut = true; people.holdStill(s ? s.at && { x: s.at[0], z: s.at[1] } : !subject || poster() && subject === talkTo ? null : cast[subject].node.position); }
         if (who === "*" && morning() && /^By evening/.test(text)) { dusk = true; day = DAYS[6]; people.setBusy(1); cut = true; }
@@ -203,7 +204,12 @@
         else { const f = frontOf(a.id), p = placeOf(a.id); a.text = "Talk to " + NAMES[a.id]; x = f ? f.x : p.x; z = f ? f.z : p.z; r = f ? 2.4 : 2.6; }
       } else if (a.kind === "gate") { x = 0; z = 43; r = 1.9; }
       else if (a.id === "all") { x = 12; z = -32; r = 3.4; bias = 0.5; }
-      else { const s = world.stalls[a.id === "latest" ? "ziada" : a.id].screen; x = s.x; z = s.z; r = 2.6; bias = 0.9; }
+      else {
+        // A screen is switched on from in front of it: on the picture's side, and within its width.
+        const s = world.stalls[a.id === "latest" ? "ziada" : a.id].screen, sin = Math.sin(s.yaw), cos = Math.cos(s.yaw), dx = me.x - s.x, dz = me.z - s.z;
+        if (dx * sin + dz * cos < 0.3 || Math.abs(dx * cos - dz * sin) > s.w / 2 + 0.1) continue;
+        x = s.x; z = s.z; r = 3; bias = 0.9;
+      }
       const d = Math.hypot(me.x - x, me.z - z);
       if (d < r && d + bias < bestD) { best = a; bestD = d + bias; }
     }

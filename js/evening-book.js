@@ -21,7 +21,7 @@
     const S = { x: prof.sack.position.x, z: prof.sack.position.z, yaw: prof.sack.rotation.y }, b = { does: "", t: 0, low: 0, said: false, laid: false, seen: false, on: false }, READS = [1.10, -35.90, 0.42], LAYS = 1.42;
     // Where it leans, its foot on the boards and its back against the box; as directions in the market.
     const REST = (() => { const a = robot.rotation.y, F = [Math.sin(a), 0, Math.cos(a)], c = Math.cos(1.05), s = Math.sin(1.05), q = robot.position; return frame([q.x + F[0] * 0.166 - 0.06, q.y + 0.1125, q.z + F[2] * 0.166], [F[0] * s, c, F[2] * s], [F[0] * c, -s, F[2] * c]); })(); put(there.matrix, REST);
-    const near = f => { const n = prof.node, c = Math.cos(n.rotation.y), s = Math.sin(n.rotation.y), t = ([x, y, z]) => [x * c - z * s, y, x * s + z * c]; return { p: t([f.p[0] - n.position.x, f.p[1] - n.position.y, f.p[2] - n.position.z]), y: t(f.Y), z: t(f.Z) }; };
+    const near = (n, f) => { const c = Math.cos(n.rotation.y), s = Math.sin(n.rotation.y), t = ([x, y, z]) => [x * c - z * s, y, x * s + z * c]; return { p: t([f.p[0] - n.position.x, f.p[1] - n.position.y, f.p[2] - n.position.z]), y: t(f.Y), z: t(f.Z) }; };
     // His bag stands still, wherever he goes: it is part of him.
     const bag = stays => { const o = prof.sack, h = prof.home, n = prof.node; if (!stays) { o.position.x = S.x; o.position.z = S.z; o.rotation.y = S.yaw; return; } const c = Math.cos(n.rotation.y), s = Math.sin(n.rotation.y), dx = h.x + S.x - n.position.x, dz = h.z + S.z - n.position.z; o.position.x = dx * c - dz * s; o.position.z = dx * s + dz * c; o.rotation.y = S.yaw + h.yaw - n.rotation.y; };
     // Bent down he leans on the cane further out: its foot stays where it was, and his arm would otherwise be folded too far to reach its top.
@@ -32,7 +32,7 @@
         const k = smooth(0.15, 1.0, b.t) * (1 - 0.72 * b.low), w = D(t * 1.1, 3) * 0.012, f = frame(mix([0.100, 1.130, 0.345], [0.370, 1.560, 0.275], k).map((v, i) => i === 1 ? v + w : v), mix([-0.10, 0.45, 1], [-0.22, 0.10, 1], k), [0.02, -1, mix([0.45], [0.10], k)[0]]);
         put(shut.matrix, f); r.plant(1, [at(f, [0.012, -0.014, 0.150]), f.Z.map(v => -v), f.Y, "flat", 0.8]); return;
       }
-      const u = b.t, k = smooth(4.7, 5.75, u), low = smooth(4.5, 5.65, u) * (1 - smooth(5.95, 6.9, u)), hold = { p: [0.085, 1.195 + D(t * 0.9, 2) * 0.006, 0.350], y: [-0.03, 0.80, -0.60], z: [0, -0.60, -0.80] }, to = near(REST);
+      const u = b.t, k = smooth(4.7, 5.75, u), low = smooth(4.5, 5.65, u) * (1 - smooth(5.95, 6.9, u)), hold = { p: [0.085, 1.195 + D(t * 0.9, 2) * 0.006, 0.350], y: [-0.03, 0.80, -0.60], z: [0, -0.60, -0.80] }, to = near(prof.node, REST);
       r.bow = 0.98 * low; r.sink = 0.48 * low; leans(r, smooth(4.5, 5.5, u) * (1 - smooth(6.35, 7.2, u))); r.gaze(u < 4.4 ? Math.sin(u * 2.3) * 0.05 - 0.05 : 0.20 * low, u < 4.4 ? 0.56 : 0.45 * low);
       if (b.laid) { if (u < 6.2) r.plant(1, [mix(b.hand, [0.30, 1.02, 0.18], smooth(5.8, 6.2, u)), b.f, b.q, "flat", 0.9]); return; }
       const f = frame(mix(hold.p, to.p, k), unit(mix(hold.y, unit(to.y), k)), unit(mix(hold.z, unit(to.z), k))); put(open.matrix, f);
@@ -42,9 +42,9 @@
     const book = how => {
       if (b.does === how) return; if (b.does === "read") { b.laid = true; bag(false); const h = prof.home; if (b.on) goes(prof, h.x, h.z, h.yaw); }
       if (how) { b.seen = true; prof.wear(false); prof.wear(true); } // a hat on its way out of the bag is on his head at once
-      b.does = how; b.t = b.low = 0; b.said = false; prof.led = how === "read"; prof.setWalk(0); if (how) prof.load = holds; else if (prof.load === holds) prof.load = null;
+      prof.settle(); b.does = how; b.t = b.low = 0; b.said = false; prof.led = how === "read"; prof.setWalk(0); if (how) prof.load = holds; else if (prof.load === holds) prof.load = null;
       if (how === "read") { b.laid = false; goes(prof, ...READS); bag(true); prof.setTalking(true); }
-      shut.visible = how === "up"; open.visible = how === "read"; there.visible = b.on && b.laid; stowed.visible = b.on && b.seen && !how && !b.laid; // until he has shown it, it is deep in the bag, under the hat
+      shut.visible = how === "up"; open.visible = how === "read"; there.visible = b.on && b.laid; stowed.visible = b.on && b.seen && !how && !b.laid && !b.gone; // until he has shown it, it is deep in the bag, under the hat
     };
     const reads = dt => {
       b.t += dt; if (b.said) b.low += (1 - b.low) * SK.math.damp(4, dt); if (b.does !== "read") return; if (b.t > 4.1) prof.setTalking(false);
@@ -79,16 +79,18 @@
       } else if (!talks) { r.plant(-1, [...side, "rest", 0.9]); r.gaze(-0.02, 0.42); }
     };
     // "" shut and under his arm, "types" the address, "found" and still open, "shuts" it in the crowd.
-    const laptop = how => { l.does = how; l.t = 0; lap.visible = l.on; mulenga.load = l.on ? api.load : null; lid(how === "found" || how === "shuts" ? OPEN : 0); shows(how === "found" || how === "shuts" ? 9 : -1, false, how === "found" || how === "shuts"); };
+    const laptop = how => { mulenga.settle(); l.does = how; l.t = 0; lap.visible = l.on; mulenga.load = l.on ? api.load : null; lid(how === "found" || how === "shuts" ? OPEN : 0); shows(how === "found" || how === "shuts" ? 9 : -1, false, how === "found" || how === "shuts"); };
     const works = dt => {
       l.t += dt; const u = l.t;
       if (l.does === "types") { lid(OPEN * smooth(0.25, 0.95, u)); shows(u < 0.7 ? -1 : Math.floor((u - 1.25) / 0.34), u > 4.5 && u < 7.0, u >= 7.0); }
       else if (l.does === "shuts") lid(OPEN * (1 - smooth(1.0, 1.9, u)));
     };
     const api = {
+      // For whoever picks it up off the box: how it leans there, and that it is gone.
+      REST, near, shape: shut.geometry, open: open.geometry, take() { b.gone = true; b.laid = false; there.visible = stowed.visible = false; },
       book, laptop, bears, load: bears, get does() { return b.does; }, get works() { return l.does; },
       // The evening begins or is over; `traders`: they are at the stage, and he has the laptop with him.
-      begin(on) { b.on = on; b.laid = b.seen = false; if (b.does) { bag(false); b.does = ""; prof.led = false; prof.setWalk(0); if (prof.load === holds) prof.load = null; } shut.visible = open.visible = there.visible = stowed.visible = false; },
+      begin(on) { b.on = on; b.laid = b.seen = b.gone = false; if (b.does) { bag(false); b.does = ""; prof.led = false; prof.setWalk(0); if (prof.load === holds) prof.load = null; } shut.visible = open.visible = there.visible = stowed.visible = false; },
       traders(on) { l.on = on; laptop(""); },
       // Whoever speaks next: what was going on is finished. He speaks on with the book in his hand.
       heard(who) { if (who === "professor" && b.t > 0.1) b.said = true; if (b.does === "read" || b.does === "up" && who !== "professor") book(""); if (l.does === "types") laptop("found"); },
@@ -96,5 +98,5 @@
     };
     return api;
   };
-  SK.eveningBook = { create };
+  SK.eveningBook = { create, ways: { unit, mix, cross, frame, put, at } };
 })();

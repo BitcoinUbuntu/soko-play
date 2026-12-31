@@ -115,7 +115,7 @@ kbd { display: grid; place-items: center; min-width: 1.9em; height: 1.9em; paddi
 .shape .body { fill: var(--fill); stroke: var(--ink); stroke-width: 3.5; stroke-linejoin: round; }
 .bal .who { display: block; font-size: .95rem; font-weight: 900; line-height: 1.25; color: var(--who); }
 .rest { visibility: hidden; }
-.speech { --fill: var(--white); left: 61.5%; top: calc(var(--t) + 92px); max-width: min(34%, 450px); padding: 13px 24px 16px; font-size: 1.12em; line-height: 1.36; transform-origin: var(--ox, 0) var(--oy, 100%); animation: speak .2s cubic-bezier(.2, 1.35, .45, 1); }
+.speech { --fill: var(--white); transition: translate .18s ease-out; left: 61.5%; top: calc(var(--t) + 92px); max-width: min(34%, 450px); padding: 13px 24px 16px; font-size: 1.12em; line-height: 1.36; transform-origin: var(--ox, 0) var(--oy, 100%); animation: speak .2s cubic-bezier(.2, 1.35, .45, 1); }
 .mine { --fill: #ffd069; left: 31%; bottom: 74px; max-width: min(42%, 580px); padding: 13px 24px 15px; font-size: 1.08em; font-weight: 700; line-height: 1.36; transform-origin: var(--ox, 0) var(--oy, 0); animation: speak .2s cubic-bezier(.2, 1.35, .45, 1); }
 .caption { --fill: var(--paper); left: calc(var(--l) + 22px); top: calc(var(--t) + 96px); max-width: min(35%, 430px); padding: 11px 17px 13px 16px; color: #55405a; font-style: italic; line-height: 1.38; animation: lay .2s cubic-bezier(.2, 1.2, .4, 1); }
 .minded .said:not(:has(.speech)) .caption { left: 61.5%; max-width: min(34%, 450px); }
