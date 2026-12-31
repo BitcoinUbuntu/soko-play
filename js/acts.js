@@ -95,19 +95,21 @@
       const was = r.after; r.after = () => { was?.(); for (const q of S.things) hangs(c, q, u); };
     };
     const hangs = (c, q, u) => {
-      let at = ""; for (const [s, w] of q.keys) if (s <= u) at = w; const hand = at === "L" || at === "R";
+      let at = ""; for (const [s, w] of q.keys) if (s <= u) at = w; const both = at === "LR", hand = both || at === "L" || at === "R";
       q.held.visible = hand; if (q.laid) q.laid.visible = Array.isArray(at);
-      if (hand) { const m = at === "L" ? 1 : -1, o = q.in || [0, 0, 0]; put(M1, palm(c, m, q.far, q.off)); M1[15] = 1; M1[3] = M1[7] = M1[11] = 0; euler(M2, (o[0] || 0) * m, o[1] || 0, o[2] || 0, o[3] || 0, (o[4] || 0) * m, (o[5] || 0) * m, q.size || 1); mat4.mul(q.held.matrix, M1, M2); }
+      if (both) { const a = palm(c, 1, q.far, 0).p, b = palm(c, -1, q.far, 0).p, o = q.between || [0, 0, 0]; euler(q.held.matrix, (a[0] + b[0]) / 2 + o[0], (a[1] + b[1]) / 2 + o[1], (a[2] + b[2]) / 2 + o[2], 0, 0, 0, q.size || 1); } // level, between two hands
+      else if (hand) { const m = at === "L" ? 1 : -1, o = q.in || [0, 0, 0]; put(M1, palm(c, m, q.far, q.off)); M1[15] = 1; M1[3] = M1[7] = M1[11] = 0; euler(M2, (o[0] || 0) * m, o[1] || 0, o[2] || 0, o[3] || 0, (o[4] || 0) * m, (o[5] || 0) * m, q.size || 1); mat4.mul(q.held.matrix, M1, M2); }
       else if (Array.isArray(at)) { const [x, y, z, a = 0, b = 0, d = 0] = at, p = q.laid.position, n = q.laid.rotation; p.x = x; p.y = y; p.z = z; n.x = a; n.y = b; n.z = d; }
     };
     const stop = c => { const S = on.get(c); if (!S) return; on.delete(c); if (c.load === S.load) c.load = S.before; for (const q of S.things) { q.held.visible = false; const i = c.body.children.indexOf(q.held); if (i >= 0) c.body.children.splice(i, 1); let at = ""; for (const [, w] of q.keys) at = w; if (q.laid && !Array.isArray(at)) q.laid.visible = false; } };
     const play = (c, score) => {
       stop(c); const S = { t: 0, looks: score.looks, keys: score.keys, long: score.long ?? Math.max(...score.keys.map(k => k[0])) + 0.6, stays: score.stays, before: c.load, things: (score.things || []).map(q => {
-        const g = shape(q.of), held = node({ geometry: g, matrix: mat4.create(), visible: false }), lies = q.keys.some(k => Array.isArray(k[1])), laid = lies ? node({ geometry: g, visible: false, scale: { x: q.size || 1, y: q.size || 1, z: q.size || 1 } }) : null; add(c.body, held); if (laid) { add(root, laid); left.push(laid); } return { ...q, held, laid }; }) };
+        const g = shape(q.of), held = node({ geometry: g, matrix: mat4.create(), visible: false }), lies = q.keys.some(k => Array.isArray(k[1])), laid = lies ? node({ geometry: g, visible: false, scale: { x: q.size || 1, y: q.size || 1, z: q.size || 1 } }) : null; add(c.body, held); if (laid) { add(root, laid); laid.of = q.of; left.push(laid); } return { ...q, held, laid }; }) };
       S.load = load(c, S); c.load = S.load; c.settle?.(); on.set(c, S); return S;
     };
     return {
-      play, stop, shape, get busy() { return on.size; }, does: c => on.get(c),
+      play, stop, shape, gone(of) { for (const n of left) if (n.of === of) n.visible = false; }, // somebody has picked it up
+      get busy() { return on.size; }, does: c => on.get(c),
       // Everything put away again: at the end of the talk, or before it starts afresh.
       clear() { for (const c of [...on.keys()]) stop(c); for (const n of left) { n.visible = false; const i = root.children.indexOf(n); if (i >= 0) root.children.splice(i, 1); } left.length = 0; },
       update(dt) { for (const [c, S] of on) { S.t += dt; if (S.t > S.long && !S.stays) stop(c); } }

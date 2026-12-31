@@ -572,7 +572,7 @@
     }
     if (sayTill && elapsed > sayTill) { sayTill = 0; if (speaking === "you") bot.setTalking(false); }
     view(dt); if (stage.update(eye, look, dt)) settle(false);
-    { const s = stage.next(); if (s && talkTo && sight) { cut = true; if (typeof s === "string") { subject = s; sight = null; people.holdStill(cast[s].node.position); } else { sight = s; people.holdStill(s.at && { x: s.at[0], z: s.at[1] }); } } } // the picture changes in the middle of a line
+    { const s = stage.next(); if (s && talkTo) { cut = true; if (typeof s === "string") { subject = s; sight = null; people.holdStill(cast[s].node.position); } else { sight = s; people.holdStill(s.at && { x: s.at[0], z: s.at[1] }); } } } // the picture changes in the middle of a line
     bot.phone(ui.reading, eye); bot.calm = ui.calm; bot.pats = stage.pats(me); env.flash = bot.flash; env.wheels = bot.wheels; env.feet = people.feet; env.folk = people.crowd.people;
     world.update(dt, env);
     people.update(dt, elapsed, eye);

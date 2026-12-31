@@ -71,31 +71,43 @@
     };
     add(stand, all);
     // ---- Mzee Kito's sum: doubled twelve times. Each pull of the chalk has its own time, and is as long as he has come with it. ----
+    const chalked = fill => {
     const sum = node({ visible: false }), pulls = [], count = flat(), stroke = count.stroke; let now = 0, u = -1;
     { const n = flat(); n.quad([[-0.848, 0.632], [0.848, 0.632], [0.848, 1.628], [-0.848, 1.628]], 0, BLACK); add(sum, node({ geometry: n.done(), position: { x: 0, y: 0, z: 0.0205 }, castShadow: false })); }
     count.stroke = (ax, ay, bx, by, wide) => { const l = Math.hypot(bx - ax, by - ay), last = pulls[pulls.length - 1], hop = last ? Math.hypot(ax - last.b[0], ay - last.b[1]) : 0; now += (hop < 1e-4 ? 0 : hop > 0.075 ? 0.30 : 0.10) * SUM.pace; const from = now; now += Math.max(0.03, l / SUM.speed) * SUM.pace; pulls.push({ a: [ax, ay], b: [bx, by], from, to: now }); stroke(ax, ay, bx, by, wide); };
     const SUM = { pace: 1, speed: 0.52 };
-    [["1", -0.590, 1.452, 0.112], ["2", -0.440, 1.452, 0.112], ["4", -0.275, 1.452, 0.112], ["8", -0.110, 1.452, 0.112]].forEach(([w, x, y, cap], i) => count.write(w, x, y, cap, { seed: 201 + i, wide: 0.0140 }));
-    SUM.pace = 0.62; SUM.speed = 0.80; // he knows them by heart
-    [["16", -0.600, 1.318], ["32", -0.405, 1.318], ["64", -0.190, 1.318], ["128", -0.600, 1.196], ["256", -0.295, 1.196], ["512", -0.600, 1.074], ["1,024", -0.290, 1.074], ["2,048", -0.600, 0.952]].forEach(([w, x, y], i) => count.write(w, x, y, 0.080, { seed: 211 + i, wide: 0.0115 }));
-    SUM.pace = 0.9; { const [a, b] = count.write("4,096", -0.600, 0.800, 0.108, { seed: 221, wide: 0.0140 }); count.stroke(a - 0.012, 0.772, b + 0.016, 0.780, 0.0125); }
+    fill(count, SUM);
     const shape = count.done(), full = shape.data.slice(), Q = 4 * F; shape.version = 0; add(sum, node({ geometry: shape, position: { x: 0, y: 0, z: 0.0225 }, castShadow: false })); add(stand, sum);
     // One pull as far as `k` of its way; what is still to come lies behind the board.
     let next = 0; const pull = (n, k) => { for (let c = 0; c < 4; c++) for (let j = 0; j < 3; j++) { const o = n * Q + c * F + j, from = n * Q + (c === 1 ? 0 : c === 2 ? 3 : c) * F + j; shape.data[o] = k > 0 ? full[from] + (full[o] - full[from]) * k : j < 2 ? full[o] : -0.2; } };
     const upTo = v => { while (next < pulls.length && pulls[next].from < v) { const p = pulls[next]; pull(next, Math.min(1, (v - p.from) / (p.to - p.from))); if (p.to > v) break; next++; } shape.version++; };
     return {
-      // "" away, "begin" the bare board, "go" he writes, "done" all of it
-      sum(what) { sum.visible = !!what; u = what === "go" ? 0 : -1; next = 0; if (what === "done") { shape.data.set(full); } else for (let n = 0; n < pulls.length; n++) pull(n, 0); shape.version++; },
-      get summed() { return u < 0; },
-      // "" his own strokes, five by five; "write" the last five names one after another; "full"
-      set(what, lied = false) { if (what) sum.visible = false; all.visible = !!what; t = what === "write" ? 0 : -1; parts.paid.visible = what === "full"; parts.kito.visible = lied; show(); },
-      lie() { parts.kito.visible = true; },
-      update(dt) { if (u >= 0) { u += dt; upTo(u); if (u > now) u = -1; } if (t < 0) return; t += dt; if (t > RIGHT.length * (ROW + REST)) t = -1; show(); },
+      node: sum, at(what) { sum.visible = !!what; u = what === "go" ? 0 : -1; next = 0; if (what === "done") { shape.data.set(full); } else for (let n = 0; n < pulls.length; n++) pull(n, 0); shape.version++; },
+      get done() { return u < 0; }, update(dt) { if (u >= 0) { u += dt; upTo(u); if (u > now) u = -1; } },
       nib() {
         if (u < 0) return null; let i = 0; while (i < pulls.length - 1 && pulls[i].to < u) i++; const p = pulls[i], q = pulls[i - 1];
         if (u >= p.from || !q) { const k = Math.max(0, Math.min(1, (u - p.from) / (p.to - p.from))); return [p.a[0] + (p.b[0] - p.a[0]) * k, p.a[1] + (p.b[1] - p.a[1]) * k, 0.003]; }
         const k = (u - q.to) / (p.from - q.to), s = k * k * (3 - 2 * k); return [q.b[0] + (p.a[0] - q.b[0]) * s, q.b[1] + (p.a[1] - q.b[1]) * s, 0.003 + Math.sin(k * Math.PI) * 0.022];
-      },
+      }
+    };
+    };
+    const doubled = chalked((count, SUM) => {
+    [["1", -0.590, 1.452, 0.112], ["2", -0.440, 1.452, 0.112], ["4", -0.275, 1.452, 0.112], ["8", -0.110, 1.452, 0.112]].forEach(([w, x, y, cap], i) => count.write(w, x, y, cap, { seed: 201 + i, wide: 0.0140 }));
+    SUM.pace = 0.62; SUM.speed = 0.80; // he knows them by heart
+    [["16", -0.600, 1.318], ["32", -0.405, 1.318], ["64", -0.190, 1.318], ["128", -0.600, 1.196], ["256", -0.295, 1.196], ["512", -0.600, 1.074], ["1,024", -0.290, 1.074], ["2,048", -0.600, 0.952]].forEach(([w, x, y], i) => count.write(w, x, y, 0.080, { seed: 211 + i, wide: 0.0115 }));
+    SUM.pace = 0.9; { const [a, b] = count.write("4,096", -0.600, 0.800, 0.108, { seed: 221, wide: 0.0140 }); count.stroke(a - 0.012, 0.772, b + 0.016, 0.780, 0.0125); }
+    }), both = chalked((count, SUM) => { // both sentences of the Professor's, one under the other, and quickly: he heard them a minute ago
+      SUM.pace = 0.34; SUM.speed = 0.95; [["I NEVER SAW POWBOT", 1.440], ["BEFORE TONIGHT.", 1.352], ["YES, HE WAS", 1.205], ["MY ROBOT.", 1.117]].forEach(([w, y], i) => count.write(w, -0.640, y, 0.054, { seed: 231 + i, wide: 0.0095 }));
+    }); let now = doubled; // the one he is at
+    return {
+      // "" away, "begin" the bare board, "go" he writes, "done" all of it
+      sum(what, which = "sum") { if (what || which) now = which === "both" ? both : doubled; if (what) (now === both ? doubled : both).at(""); now.at(what); },
+      get summed() { return now.done; },
+      // "" his own strokes, five by five; "write" the last five names one after another; "full"
+      set(what, lied = false) { if (what) { doubled.node.visible = both.node.visible = false; } all.visible = !!what; t = what === "write" ? 0 : -1; parts.paid.visible = what === "full"; parts.kito.visible = lied; show(); },
+      lie() { parts.kito.visible = true; },
+      update(dt) { now.update(dt); if (t < 0) return; t += dt; if (t > RIGHT.length * (ROW + REST)) t = -1; show(); },
+      nib() { return now.nib(); },
       // Where the chalk is, and how far it is off the board; null when there is nothing left to write.
       pen() {
         if (t < 0) return null; const i = Math.floor(t / (ROW + REST)), k = (t - i * (ROW + REST)) / ROW, n = Math.min(RIGHT.length - 1, i + 1);

@@ -246,26 +246,34 @@
       const free = p => p.skirt && !p.kid && !p.load && p.bag === undefined && !p.sells && !p.baby;
       for (const [act, wears, ...cloth] of [["walk", "wrap", 13, "#e8432e", 6], ["stand", "afro", 3, "#39b0c8", 5]]) { const p = people.find(q => q.act === act && q.wears === wears && free(q)); if (p) onBack(p, ...cloth); }
     }
+    // A toddler, made small out of the same shapes; `moves` keeps it busy.
+    const little = (ink, color) => {
+      // A toddler sits with the legs straight out in front, as they do.
+      const own = node({ position: { x: 0, y: 0, z: 0 }, scale: { x: 0.44, y: 0.44, z: 0.44 } }), trunk = node({ position: { x: 0, y: 0.20, z: 0 } }), tskin = G.faces[12].skin, cloth = tint(color), hs = 1.30;
+      bit(trunk, G.shirt, { tint: cloth, uvShift: G.prints[0], ink: ink, scale: { x: 1.10, y: 0.84, z: 1.28 }, castShadow: true });
+      const head = node({ position: { x: 0, y: 0.375, z: 0.012 } }); add(trunk, head);
+      bit(head, G.headF, { uvShift: G.faces[12].shift, ink: ink, scale: { x: hs * 1.12, y: hs, z: hs * 1.08 }, castShadow: true }); bit(head, G.hair.crop, { tint: BABYHAIR, ink: ink, scale: { x: hs * 1.12, y: hs, z: hs * 1.08 } });
+      const arms = [1, -1].map(m => { const up = bit(trunk, G.sleeve, { tint: cloth, ink: ink, position: { x: m * 0.165, y: 0.285, z: 0 }, scale: { x: 1.3, y: 0.78, z: 1.3 } }); bit(up, G.fore.rest[m > 0 ? 0 : 1], { tint: tskin, ink: ink, position: { x: 0, y: -0.272, z: 0 }, rotation: { x: -0.7, y: 0, z: 0 } }); return { up, m }; });
+      const legs = [1, -1].map(m => { const leg = node({ position: { x: m * 0.095, y: -0.13, z: 0.06 }, rotation: { x: -PI / 2, y: m * 0.26, z: 0 } }); bit(leg, G.bare, { tint: tskin, ink: ink, scale: { x: 1.55, y: 1.05, z: 1.55 }, castShadow: true }); bit(leg, G.sandal, { tint: tskin, ink: ink, position: { x: 0, y: -0.375, z: 0 } }); add(trunk, leg); return leg; });
+      add(own, trunk); const d = SK.move.drift;
+      const moves = (t, calm = 0) => {
+        // Looks about, rocks, and now and then beats the ground with both hands.
+        head.rotation.y = d(t * 0.45, 2) * 0.75; head.rotation.x = -0.10 + d(t * 0.5, 7) * 0.20; head.rotation.z = d(t * 0.4, 3) * 0.10; trunk.rotation.x = 0.03 + d(t * 0.6, 4) * 0.07; trunk.rotation.z = d(t * 0.5, 8) * 0.05;
+        const glee = (1 - calm) * smooth(0.15, 0.45, d(t * 0.35, 6)); for (const { up, m } of arms) { up.rotation.x = -0.45 + d(t * 0.6, 11 + m) * 0.22 - glee * (0.55 + 0.45 * Math.sin(t * 8.5 + m * 0.5)); up.rotation.z = m * (0.22 + glee * 0.20); }
+        legs.forEach((l, i) => { l.rotation.x = -PI / 2 - Math.max(0, d(t * 0.7, 20 + i)) * 0.22; });
+      };
+      return { own, trunk, head, arms, legs, moves };
+    };
     // At the school: one of them, and a toddler on the ground beside her. Their numbers are their own, so nobody else changes.
     const toddler = (() => {
       if (SK.math.PHONE || !SK.ours?.small) return null;
       const kept = rand; rand = random(4711);
       const { at: [x, z, yaw], beside: [tx, tz, tyaw] } = SK.ours.small, p = person({ fem: true, face: 6, wear: "wrap", cloth: "#1fa0a0", print: 4 }); p.order = 0.1; place(p, x, z, yaw); onBack(p, 13, "#f6c23a", 3);
-      // The toddler sits with the legs straight out in front, as they do.
-      const own = node({ position: { x: 0, y: 0, z: 0 }, scale: { x: 0.44, y: 0.44, z: 0.44 } }), trunk = node({ position: { x: 0, y: 0.20, z: 0 } }), tskin = G.faces[12].skin, cloth = tint("#e8432e"), hs = 1.30;
-      bit(trunk, G.shirt, { tint: cloth, uvShift: G.prints[0], ink: p.ink + 77, scale: { x: 1.10, y: 0.84, z: 1.28 }, castShadow: true });
-      const head = node({ position: { x: 0, y: 0.375, z: 0.012 } }); add(trunk, head);
-      bit(head, G.headF, { uvShift: G.faces[12].shift, ink: p.ink + 77, scale: { x: hs * 1.12, y: hs, z: hs * 1.08 }, castShadow: true }); bit(head, G.hair.crop, { tint: BABYHAIR, ink: p.ink + 77, scale: { x: hs * 1.12, y: hs, z: hs * 1.08 } });
-      const arms = [1, -1].map(m => { const up = bit(trunk, G.sleeve, { tint: cloth, ink: p.ink + 77, position: { x: m * 0.165, y: 0.285, z: 0 }, scale: { x: 1.3, y: 0.78, z: 1.3 } }); bit(up, G.fore.rest[m > 0 ? 0 : 1], { tint: tskin, ink: p.ink + 77, position: { x: 0, y: -0.272, z: 0 }, rotation: { x: -0.7, y: 0, z: 0 } }); return { up, m }; });
-      const legs = [1, -1].map(m => { const leg = node({ position: { x: m * 0.095, y: -0.13, z: 0.06 }, rotation: { x: -PI / 2, y: m * 0.26, z: 0 } }); bit(leg, G.bare, { tint: tskin, ink: p.ink + 77, scale: { x: 1.55, y: 1.05, z: 1.55 }, castShadow: true }); bit(leg, G.sandal, { tint: tskin, ink: p.ink + 77, position: { x: 0, y: -0.375, z: 0 } }); add(trunk, leg); return leg; });
-      add(own, trunk); add(root, own); own.position.x = tx; own.position.z = tz; own.position.y = world.groundAt(tx, tz); own.rotation.y = tyaw; rand = kept;
-      const d = SK.move.drift;
+      const { own, trunk, moves } = little(p.ink + 77, "#e8432e");
+      add(root, own); own.position.x = tx; own.position.z = tz; own.position.y = world.groundAt(tx, tz); own.rotation.y = tyaw; rand = kept;
       return (t, eye) => {
         own.visible = p.node.visible && p.body.visible && Math.hypot(p.x - tx, p.z - tz) < 2.5; own.fade = smooth(0.5, 1.4, Math.hypot(eye.x - tx, eye.y - 0.4, eye.z - tz)); // never there alone if (!own.visible) return;
-        // Looks about, rocks, and now and then beats the ground with both hands.
-        head.rotation.y = d(t * 0.45, 2) * 0.75; head.rotation.x = -0.10 + d(t * 0.5, 7) * 0.20; head.rotation.z = d(t * 0.4, 3) * 0.10; trunk.rotation.x = 0.03 + d(t * 0.6, 4) * 0.07; trunk.rotation.z = d(t * 0.5, 8) * 0.05;
-        const glee = smooth(0.15, 0.45, d(t * 0.35, 6)); for (const { up, m } of arms) { up.rotation.x = -0.45 + d(t * 0.6, 11 + m) * 0.22 - glee * (0.55 + 0.45 * Math.sin(t * 8.5 + m * 0.5)); up.rotation.z = m * (0.22 + glee * 0.20); }
-        legs.forEach((l, i) => { l.rotation.x = -PI / 2 - Math.max(0, d(t * 0.7, 20 + i)) * 0.22; });
+        moves(t);
       };
     })();
     // Two who stand face to face have something to say to each other.
@@ -468,7 +476,7 @@
     };
     for (const p of people) { p.slow = 0; for (let i = 0; i < 12; i++) step(p, 0.05, i * 0.05, 1e4, 1e4); stand(p); }
     SK.train.crowd(people);
-    return { root, people, update, setBusy, setEvening, setLong, hide, shapes: G, evening, place, grip, lane, birds, beasts };
+    return { root, people, update, setBusy, setEvening, setLong, hide, shapes: G, evening, place, grip, lane, birds, beasts, little };
   };
   SK.crowd = { create };
 })();
