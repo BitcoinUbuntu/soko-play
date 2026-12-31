@@ -7,6 +7,7 @@
   "use strict";
   const SK = window.SK, mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], f = p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
   // tail: { x, y, max, gap }: the point it aims at, measured from the balloon's corner, how long it may be and how far short it stops.
+  // flat: true for the top or bottom edge, false for a side, if that is already settled.
   const path = (w, h, kind, seed, tail) => {
     const odd = i => ((seed >>> i * 5) % 32 / 31 - 0.5) * 2;   // -1 to 1, always the same for the same words
     if (kind === "slip") return `M${f([1 + odd(0), 2 + odd(1) * 2])}L${f([w - 1 + odd(2), 1 - odd(3) * 1.5])}L${f([w + odd(4), h - 2 + odd(5) * 1.5])}L${f([odd(1), h - odd(2) * 1.5])}Z`;
@@ -17,7 +18,7 @@
     let side = -1, reach = 0;
     if (tail) {
       const over = [-tail.y, tail.x - w, tail.y - h, -tail.x], v = over[2] > over[0] ? 2 : 0, u = over[1] > over[3] ? 1 : 3;
-      side = over[v] >= 24 || over[u] - gap < 9 ? v : u; reach = over[side] - gap;
+      side = (tail.flat ?? over[v] >= 24) || over[u] - gap < 9 ? v : u; reach = over[side] - gap;
       if (reach < 9) side = -1;
       // Beyond the end of the edge the tail comes out of the corner, which is drawn tighter for it.
       else if (side === 0 || side === 2) { const l = side ? 3 : 0, m = side ? 2 : 1; r[l] = near(9, r[l], tail.x / 50); r[m] = near(9, r[m], (w - tail.x) / 50); }
