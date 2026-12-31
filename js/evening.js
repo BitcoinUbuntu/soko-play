@@ -146,7 +146,7 @@
 
   // ---- Coming and going ----
   // `want` asks; `update` waits until neither the stage nor the two empty places can be seen, or does it at once when told to.
-  const direct = ({ world, people, you, click }) => {
+  const direct = ({ world, people, where, you, click }) => {
     const { crowd, cast } = people, folk = crowd.evening, own = world.stalls.kito, kept = own && { x: own.x, z: own.z, yaw: own.yaw, front: own.front }, home = {};
     let on = "", asked = "", inLine = 0, turns = 0;
     const first = folk.filter(p => p.first), JOINS = JOIN.map(i => folk[i]), late = folk.filter(p => p.late), MOST = 24;
@@ -402,12 +402,13 @@
     const atTable = () => { if (!hers.row || all[0] === adjoa) return; const [a, b] = first; all = [adjoa, ...first.slice(2), ...JOINS, a, b, ...late]; for (const p of all) if (p.trek) p.trek = null; stretch(Math.max(inLine, begins()), false, true); };
     // The traders come to the stage, or go home again.
     const gathered = on => {
-      const n = inLine; hers.row = null; stretch(0); books.load = books.bears; books.traders(on); tells.traders(on); if (!on) { mulenga.load = vusi.load = null; mu.up = vu.up = false; mu.t = -1; } vu.row = on ? [vusi.node.position.x, vusi.node.position.z, vusi.node.rotation.y] : null; mu.row = on ? [mulenga.node.position.x, mulenga.node.position.z, mulenga.node.rotation.y] : null; z.row = on ? [ziada.node.position.x, ziada.node.position.z, ziada.node.rotation.y] : null; z.t = -1; ziada.led = false; ziada.setWalk(0); carries(on ? "under" : ""); su.row = null; polish(""); su.row = on ? [sunday.node.position.x, sunday.node.position.z, sunday.node.rotation.y] : null; sunday.load = on ? sweeps : null; su.lay = su.fell = -1; held2.visible = on; lying.visible = false; hers.row = on ? [adjoa.node.position.x, adjoa.node.position.z, adjoa.node.rotation.y] : null; fresh();
+      let n = inLine; if (n > MOST) { n = first.length + (on ? 0 : 1); crowd.setLong(null); } hers.row = null; stretch(0); // the queue as far as Njeri's is only there while it is told
+      books.load = books.bears; books.traders(on); tells.traders(on); if (!on) { mulenga.load = vusi.load = null; mu.up = vu.up = false; mu.t = -1; } vu.row = on ? [vusi.node.position.x, vusi.node.position.z, vusi.node.rotation.y] : null; mu.row = on ? [mulenga.node.position.x, mulenga.node.position.z, mulenga.node.rotation.y] : null; z.row = on ? [ziada.node.position.x, ziada.node.position.z, ziada.node.rotation.y] : null; z.t = -1; ziada.led = false; ziada.setWalk(0); carries(on ? "under" : ""); su.row = null; polish(""); su.row = on ? [sunday.node.position.x, sunday.node.position.z, sunday.node.rotation.y] : null; sunday.load = on ? sweeps : null; su.lay = su.fell = -1; held2.visible = on; lying.visible = false; hers.row = on ? [adjoa.node.position.x, adjoa.node.position.z, adjoa.node.rotation.y] : null; fresh();
       all = [...first, ...JOINS, ...late]; if (on) all.splice(2, 0, adjoa); hold(on ? "tin" : ""); stretch(n && n + (on ? 1 : -1));
     };
     // Whoever speaks in the queue turns out of it, so that we see her face.
     const speaks = who => {
-      if (who) { if (who === "speciose") cash.stop([1.95, -27.73]); else if (who !== "you") cash.homewards(); hands.down(); tells.heard(who); books.heard(who); rests(); heard(); shone(who); if (who !== "vusi") switches(false); else if (vu.up && !vu.off) vu.t = 0.9; }
+      if (who) { if (later) { const f = later[1]; later = null; f(); } armDown(); if (who === "speciose") cash.stop([1.95, -27.73]); else if (who !== "you") cash.homewards(); hands.down(); tells.heard(who); books.heard(who); rests(); heard(); shone(who); if (who !== "vusi") switches(false); else if (vu.up && !vu.off) vu.t = 0.9; }
       if (mu.up && who === "mulenga") mu.shy = 0;
       if (z.at === "beside" && z.row) { if (z.t >= 0 && who) isAt("beside"); if (z.t < 0) ziada.node.rotation.y = who === "ziada" ? -0.95 : z.yaw; }
       if (hers.row && all.indexOf(adjoa) < inLine && adjoa.load) adjoa.node.rotation.y = who !== "adjoa" ? hers.yaw : all[0] === adjoa ? 2.05 : 3.55; };
@@ -423,6 +424,10 @@
       under: { eye: [-6.3, 0.95, -20.6], look: [-3.0, 0.55, -19.0], tall: { eye: [-6.9, 1.2, -21.2], look: [-3.0, 0.65, -19.0] }, at: [-3.4, -19.1], key: [-4.4, 1.9, -20.6] },
       lies: { eye: [-3.05, 1.30, -33.30], look: [-1.02, 0.56, -32.42], tall: { eye: [-4.05, 1.75, -33.35], look: [-1.10, 0.36, -32.80] }, at: [-1.2, -31.5], key: [-2.2, 1.9, -33.0] },
       ear: { eye: [-2.15, 0.98, -33.48], look: [-1.22, 0.47, -32.98], tall: { eye: [-2.45, 1.05, -33.45], look: [-1.26, 0.40, -33.06] }, at: [-1.3, -32.8], key: [-1.9, 1.6, -34.2] },
+      arm: { eye: [0.42, 2.05, -33.0], look: [0.72, 1.90, -34.9], tall: { eye: [-0.35, 2.3, -31.6], look: [0.42, 1.55, -34.9] }, at: [0.4, -34.6], key: [0.0, 2.9, -33.4] },
+      stands: { eye: [-2.7, 2.2, -29.6], look: [0.1, 2.0, -35.4], tall: { eye: [-2.2, 2.2, -29.0], look: [0.4, 1.7, -35.4] }, at: [0.4, -34.6] },
+      oversees: { eye: [-0.25, 2.75, -37.3], look: [0.75, 1.55, -31.5], tall: { eye: [-0.1, 2.95, -37.7], look: [0.75, 1.2, -31.5] } },
+      greets: { eye: [-0.10, 2.05, -32.75], look: [0.45, 1.76, -34.9], tall: { eye: [-0.35, 2.3, -31.6], look: [0.42, 1.55, -34.9] }, at: [0.4, -34.6] },
       hands: { eye: [3.72, 2.10, -29.05], look: [3.35, 1.50, -25.5], tall: { eye: [4.95, 2.25, -29.0], look: [3.35, 1.42, -26.2] } },
       bread: { eye: [-3.95, 1.95, -24.95], look: [-4.30, 1.42, -21.7], tall: { eye: [-3.5, 2.1, -26.0], look: [-3.95, 1.30, -21.7] }, at: [-3.8, -21.8], key: [-2.4, 2.8, -23.6] },
       count: { eye: [-0.5, 3.0, -34.6], look: [0.5, 1.0, -24.0], tall: { eye: [-0.6, 3.4, -35.4], look: [2.9, 0.7, -25.5] } },
@@ -468,6 +473,11 @@
     };
     // Bosco's goat, in the true ending: out from under the lorry between the cab and the tank; then to PoWBoT's left wheel, for the rest of the evening.
     const BED = GOAT, UNDER = [LORRY.x - 0.18, LORRY.z - 0.33, -PI / 2], OUTSIDE = [[-4.05, -19.05], [-4.75, -20.4], [-5.0, -22.0]], NEAR = [-1.42, -30.7, PI], UPTO = [[-1.46, -32.02], [BED[0] - 0.10, BED[1]]];
+    // PoWBoT's right arm (js/people-bot-reach.js). For this he stands on the stage, where he can be seen, and at the next cut he is back on the ground.
+    const arm = SK.botReach.create(people.bot), POST = [0.54, -34.88, 0.10], OVER = [0.15, 1.95, -31.5]; let came = null;
+    const arms = (does, sight) => { if (!came) came = where(); you(...POST); arm.set(does); people.bot.feel(does === "rises" || does === "held" ? "Surprised" : null); return sight; };
+    const armDown = () => { if (!came) return false; arm.set(""); you(...came); came = null; return true; };
+    let later = null; // [seconds, what the picture shows from then on]
     let turned2 = null; // the picture that comes in the middle of a line
     const WORDS = { two: 2, three: 3, four: 4, six: 6 };
     const tell = text => {
@@ -476,7 +486,15 @@
       if (on === "left" && /^At her bench, Ziada is not humming/.test(text)) return SIGHTS.tin;
       if (on === "left" && /^Ziada puts the screw back into the tin/.test(text)) { tied = true; bench(); return SIGHTS.shut; }
       if (on === "left") return /^It is the next morning|^The paper on the table/.test(text) ? SIGHTS.paper : /orange robot is still on its box/.test(text) ? SIGHTS.empty : null;
-      if (!on) return null;
+      if (!on) {
+        if (/^The stage is empty\. You go up the steps/.test(text)) return arms("", SIGHTS.stands);
+        if (/^From the stage you can see all seven/.test(text)) return arms("", SIGHTS.oversees);
+        if (/^You lift your right arm, and you wave\. Your arm/.test(text)) return arms("waves", SIGHTS.greets);
+        if (/^You put your arm down\./.test(text) && came) { arm.set("lowers"); return SIGHTS.greets; }
+        if (/^You keep both arms at your sides/.test(text)) return arms("", SIGHTS.greets);
+        return null;
+      }
+      armDown(); turned2 = later = null;
       let m;
       if (/^Baba Tunde puts up his hand/.test(text)) { hands.up(1); return SIGHTS.hands; }
       if (/^At the back, the bread man/.test(text)) { hands.up(2); return SIGHTS.bread; }
@@ -493,7 +511,7 @@
       if (/^The Professor holds up a thick book/.test(text)) { polish(""); books.book("up"); return SIGHTS.raises; }
       if (/He opens his thick book at the last page/.test(text)) { polish(""); switches(false); books.book("read"); return SIGHTS.reads; }
       if (/^Mulenga opens his old laptop/.test(text)) { books.laptop("types"); return SIGHTS.types; }
-      if (/Mulenga stands in the crowd with his laptop open/.test(text)) { books.laptop("shuts"); return "mulenga"; }
+      if (/Mulenga stands in the crowd with his laptop open/.test(text)) { later = [2.4, () => { armDown(); books.laptop("shuts"); return "mulenga"; }]; return arms("waves", SIGHTS.arm); }
       if (/^Mzee Kito stands up from his chair/.test(text)) { sums("rise"); return SIGHTS.sums; }
       if (/^Sunday climbs onto the stage/.test(text)) { sums(""); polish("walk"); return SIGHTS.strides; } // Mzee Kito has been heard: at this cut he sits down again, and the sum stays
       if (/^Sunday puts down the broom\. He takes the cloth/.test(text)) { polish("rub"); return SIGHTS.shines; }
@@ -504,8 +522,10 @@
       if (/^Ziada comes through the crowd/.test(text)) { isAt("row"); isAt("beside", true); return SIGHTS.comes; }
       if (/^Ziada climbs onto the stage/.test(text)) { isAt("stage"); return SIGHTS.climbs; }
       if (/^Ziada unties the wire/.test(text)) { isAt("stage"); carries("open"); return SIGHTS.inside; }
-      if (/^Ziada presses a button/.test(text)) { isAt("stage"); carries("open"); z.press = 1; return SIGHTS.plays; }
-      if (/^Your right arm (shakes|goes up)/.test(text)) return SIGHTS.plays;
+      if (/^Ziada presses a button/.test(text)) { isAt("stage"); carries("open"); z.press = 1; later = [2.6, () => arms("rises", SIGHTS.arm)]; return SIGHTS.plays; }
+      if (/^Your right arm shakes/.test(text)) { isAt("stage"); carries("open"); return arms("held", SIGHTS.arm); }
+      if (/^Your right arm goes up/.test(text)) { isAt("stage"); carries("open"); return arms("waves then", SIGHTS.arm); }
+      if (/^You lift your right arm, and you begin to wave/.test(text)) return arms("waves", SIGHTS.arm);
       if (/^Mulenga has carried his own/.test(text)) { isAt("row"); carries("under"); brings(true); mu.shy = 1; return SIGHTS.shoes2; }
       if (/^Mulenga plays the tape that he found/.test(text)) { brings(true); mu.press = 1; mu.t = 0; return SIGHTS.slow; }
       if (/^"Trust the rain!" says the Professor's orange robot, in the same/.test(text)) { brings(true); mu.press = 1; cast.other.setTalking(true); return SIGHTS.rain; }
@@ -539,7 +559,7 @@
       else if (/^(At the bottom of the blackboard|Under your sentence are two)/.test(text)) { reads(false); written(true); return SIGHTS.told2; }
       else if (/^"Move your lorry, Bosco/.test(text)) { peels(false); const x = -4.0, z = -22.3; goes(cast.njeri, x, z, facing(x, z, -2.0, -21.5)); bosco.eyes = [x, z]; return SIGHTS.told; }
       else if (/^Bosco drives his coffee lorry/.test(text)) { crowd.hide(bosco, true); drive.t = 0; return SIGHTS.leaves; }
-      else if (/^You go on waving\. The queue grows/.test(text)) { crowd.setLong(QUEUE); hands.away(true); stretch(all.length); return SIGHTS.long; }
+      else if (/^You go on waving\. The queue grows/.test(text)) { later = [2.6, () => { armDown(); crowd.setLong(QUEUE); hands.away(true); stretch(all.length); return SIGHTS.long; }]; return arms("waves", SIGHTS.arm); }
       else if (/^Adjoa pays the fee/.test(text)) { atTable(); hers.reach = 1; return SIGHTS.desk; }
       else if (/^The Professor writes every payment/.test(text)) { if (all[0] === adjoa) hold("tin"); return "professor"; } // the picture goes to him, though he says nothing
       return null;
@@ -548,10 +568,10 @@
     const SPOTS = [[0, -25, 13], [3, 5, 4], [2.4, 27, 6]];
     const seen = (eye, look) => { const lx = look.x - eye.x, lz = look.z - eye.z, l = Math.hypot(lx, lz) || 1; return SPOTS.some(([x, z, r]) => { const dx = x - eye.x, dz = z - eye.z, d = Math.hypot(dx, dz); return d < r + 1 || Math.acos(Math.max(-1, Math.min(1, (dx * lx + dz * lz) / (d * l)))) < 0.95 + Math.asin(Math.min(1, r / d)); }); };
     return {
-      get on() { return on === "evening"; }, get asked() { return asked === "evening"; }, get inLine() { return inLine; }, YOU, get small() { return on === "evening" && vu.off; }, get looks() { return goat.on ? goat.face : su.does === "rub" ? OUT : su.does ? [sunday.node.position.x, sunday.node.position.y + sunday.headY, sunday.node.position.z] : null; }, know, set, line, tell, gathered, speaks,
-      want(up) { asked = up; }, pats: p => goat.on === "rests" || goat.S.lies > 0.75 && goat.on ? Math.hypot(p.x - YOU[0], p.z - YOU[1]) < 0.1 && Math.abs(SK.math.turn(p.yaw - YOU[2])) < 0.1 : false, next() { const s = turned2; turned2 = null; return s; },
+      get on() { return on === "evening"; }, get asked() { return asked === "evening"; }, get inLine() { return inLine; }, YOU, get small() { return on === "evening" && vu.off; }, get looks() { return came ? OVER : goat.on ? goat.face : su.does === "rub" ? OUT : su.does ? [sunday.node.position.x, sunday.node.position.y + sunday.headY, sunday.node.position.z] : null; }, know, set, line, tell, gathered, speaks,
+      want(up) { asked = up; }, pats: p => goat.on === "rests" || goat.S.lies > 0.75 && goat.on ? Math.hypot(p.x - YOU[0], p.z - YOU[1]) < 0.1 && Math.abs(SK.math.turn(p.yaw - YOU[2])) < 0.1 : false, over() { later = null; return armDown(); }, next() { const s = turned2; turned2 = null; return s; },
       update(eye, look, dt) {
-        board.update(dt); if (ks.does && ks.does !== "said") rising(dt); if (z.t >= 0) comes(dt); if (su.does || su.lay >= 0) shines(dt); if (mu.t >= 0) beats(dt); if (vu.up) clicks(dt); books.update(dt); tells.update(dt); hands.update(dt); goat.update(dt);
+        board.update(dt); if (ks.does && ks.does !== "said") rising(dt); if (z.t >= 0) comes(dt); if (su.does || su.lay >= 0) shines(dt); if (mu.t >= 0) beats(dt); if (vu.up) clicks(dt); books.update(dt); tells.update(dt); hands.update(dt); goat.update(dt); arm.update(dt); if (arm.S.does === "waves then" && arm.S.t > 3.3) people.bot.feel("Surprised"); if (later && (later[0] -= dt) < 0) { const f = later[1]; later = null; turned2 = f(); }
         if (goat.on === "out" && goat.S.t > 3.0) { goat.nears(NEAR, UPTO, BED); turned2 = SIGHTS.lies; }
         // It shakes as the engine starts, gathers way backwards, and stops where the van can pass. On to the next line, and it is there already.
         if (drive.t >= 0) { drive.t += dt; const u = Math.min(1, Math.max(0, drive.t - 0.7) / 4.6), k = u * u * u * (u * (6 * u - 15) + 10); drives(WAY_OUT * k); lorry.position.y = Math.sin(drive.t * 46) * 0.004; lorry.rotation.x = Math.sin(Math.PI * 2 * u) * -0.010; }
