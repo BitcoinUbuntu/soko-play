@@ -114,7 +114,7 @@
       if (who === talkTo) bot.feel(how === "laugh" ? "Laugh" : how === "angry" ? "Surprised" : "Smile");
       // Named by Graça, he takes his black hat out of the bag and puts it on, and all eyes are on him.
       if (who === "*" && talkTo === "professor" && /\bputs the hat on\b/.test(text)) { cast.professor.wear(true, true); subject = "professor"; cut = true; people.holdStill(cast.professor.node.position); }
-      const counts = who === "LEDGER" && talkTo === "professor" && /^Forty-three hands/.test(text); // a voice in his head, but the picture shows what it counts
+      const counts = talkTo === "professor" && (who === "LEDGER" && /^Forty-three hands/.test(text) || who === "STATIC" && /^The goat has one bad ear/.test(text)); // a voice in his head, but the picture shows what it counts
       if (who === "*" || cast[who] || counts) {
         let s = (who === "*" || counts) && talkTo === "professor" ? stage.tell(text) : null;
         if (typeof s === "string") { if (subject !== s) { subject = s; cut = true; people.holdStill(cast[s].node.position); } s = null; }
@@ -537,7 +537,8 @@
     }
     if (sayTill && elapsed > sayTill) { sayTill = 0; if (speaking === "you") bot.setTalking(false); }
     view(dt); if (stage.update(eye, look, dt)) settle(false);
-    bot.phone(ui.reading, eye); bot.calm = ui.calm; env.flash = bot.flash; env.wheels = bot.wheels; env.feet = people.feet; env.folk = people.crowd.people;
+    { const s = stage.next(); if (s && talkTo && sight) { sight = s; cut = true; people.holdStill({ x: s.at[0], z: s.at[1] }); } } // the picture changes in the middle of a line
+    bot.phone(ui.reading, eye); bot.calm = ui.calm; bot.pats = stage.pats(me); env.flash = bot.flash; env.wheels = bot.wheels; env.feet = people.feet; env.folk = people.crowd.people;
     world.update(dt, env);
     people.update(dt, elapsed, eye);
     bot.shine(eye, env.coinShine, env.earShine);
