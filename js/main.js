@@ -74,6 +74,7 @@
   const settle = instant => {
     const n = state.count;
     for (const id of SK.story.TRADERS) { const lit = state.has("onboard." + id); world.setTaking(id, lit, instant); audio.layer(id, lit); }
+    audio.finish(state.has("story.done"));
     if (instant) day = DAYS[n];
     const finale = n === SK.story.TRADERS.length && !state.has("story.done");
     // By the morning after the bad ending he has driven off, and left his orange robot standing.
