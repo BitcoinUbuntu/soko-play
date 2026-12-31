@@ -282,20 +282,33 @@
     // ---- Drawing the balloons ----
     // Each is measured once, standing still; after that only its tail follows the speaker.
     const drawn = new Map();
+    // In a wide window their words hang beside the face. They move up a little to clear a mouth below them, or down until the
+    // mouth is level with them, so that the tail points and never hooks.
+    const settle = (el, b, p) => {
+      let lift = 0;
+      if (p && b.who && b.to === "mouth" && root.dataset.shape === "wide" && !root.classList.contains("paying")) {
+        const m = p.y - b.y0;
+        lift = m - b.h >= 44 ? 0 : m - b.h >= 8 ? Math.max(-18, m - b.h - 44) : Math.max(0, Math.min(48, m - b.h * .7));
+      }
+      if (Math.abs(lift - b.lift) > 6 || !lift) { b.lift = lift; el.style.translate = lift ? `0 ${lift.toFixed(1)}px` : ""; }
+      b.y = b.y0 + b.lift;
+    };
     const trace = (el, b) => {
       const p = b.to && !T.dream && (b.to === "his" || aims.who === b.who) && aims[b.to], on = p && p.on;
       b.tx = on ? p.x : NaN; b.ty = on ? p.y : NaN;
+      settle(el, b, on && p);
       const d = SK.balloon.path(b.w, b.h, b.kind, hash(b.text), b.face ? { x: b.w + 36, y: b.h * .5 + 5, max: 30, gap: 5 } : on ? { x: p.x - b.x, y: p.y - b.y, max: { wide: 150, tall: 64, side: talkBox.classList.contains("minded") ? 50 : 130 }[root.dataset.shape] } : null);
       b.fall.setAttribute("d", d); b.body.setAttribute("d", d);
       if (on) { el.style.setProperty("--ox", `${p.x - b.x}px`); el.style.setProperty("--oy", `${p.y - b.y}px`); }
     };
     const measure = (el, b) => {
-      el.style.animation = "none";
+      el.style.animation = "none"; el.style.transition = "none"; el.style.translate = "";
       const r = el.getBoundingClientRect(), face = b.face && b.face.getBoundingClientRect();
       if (!r.width) return;
-      b.x = r.left; b.y = r.top; b.h = el.offsetHeight; b.w = face ? face.left - r.left - 34 : el.offsetWidth;
+      b.x = r.left; b.y0 = r.top; b.lift = 0; b.h = el.offsetHeight; b.w = face ? face.left - r.left - 34 : el.offsetWidth;
       trace(el, b);
-      el.style.animation = "";
+      void el.offsetWidth;
+      el.style.animation = ""; el.style.transition = "";
     };
     const balloon = (el, kind, text, { to = null, who = null, face = null } = {}) => {
       const fall = s("path", { class: "fall", transform: "translate(5 5)" }), body = s("path", { class: "body" }), b = { kind, text, to, who, face, fall, body };
@@ -328,7 +341,7 @@
       const note = T.said.querySelector(".caption");
       talkBox.style.setProperty("--slips", root.dataset.shape === "wide" && note && T.head.hidden ? `${note.offsetTop + note.offsetHeight + 14}px` : "");
       // With the panel open there is a face where narration usually goes: it moves under their balloon, if that leaves room.
-      const words = T.said.querySelector(".speech"), under = note && words && !T.head.hidden && root.dataset.shape === "wide" ? words.offsetTop + words.offsetHeight + 16 : 0, fits = under && under + note.offsetHeight < innerHeight - T.head.offsetHeight + 6;
+      const words = T.said.querySelector(".speech"), under = note && words && !T.head.hidden && root.dataset.shape === "wide" ? words.offsetTop + words.offsetHeight + Math.max(0, drawn.get(words)?.lift || 0) + 16 : 0, fits = under && under + note.offsetHeight < innerHeight - T.head.offsetHeight + 6;
       note?.classList.toggle("under", !!fits); note?.style.setProperty("--under", `${under}px`);
       for (const [el, b] of drawn) if (el.isConnected) measure(el, b); else drawn.delete(el);
       more();
