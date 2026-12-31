@@ -525,7 +525,7 @@
     people.update(dt, elapsed, eye);
     bot.shine(eye, env.coinShine, env.earShine);
     // The ears are PoWBoT's, turned the way we look; flying, they are where we are.
-    { const e = fly.on ? cam.position : me; audio.update(dt, moving, day, video ? 0 : 1, e.x, e.z, fly.on ? Math.max(0, e.y - 1) : 0, Math.atan2(cam.target.x - cam.position.x, cam.target.z - cam.position.z), ground.sand || !!bot.air); }
+    { const e = fly.on ? cam.position : me; audio.update(dt, moving, day, video ? 0 : 1, e.x, e.z, fly.on ? Math.max(0, e.y - 1) : 0, Math.atan2(cam.target.x - cam.position.x, cam.target.z - cam.position.z)); }
     audio.steps(people.feet.steps);
     if (playing && !ui.busy && !fly.on) {
       const found = find();
