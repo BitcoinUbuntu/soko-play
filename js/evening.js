@@ -480,7 +480,7 @@
     let clock = 0, later = null; // [seconds, what the picture shows from then on]
     let turned2 = null; // the picture that comes in the middle of a line
     const WORDS = { two: 2, three: 3, four: 4, six: 6 };
-    const acts = SK.acts.create({ root: crowd.root }), morn = SK.eveningMorning.create({ world, cast, crowd, folk, hands, acts, root: crowd.root });
+    const acts = SK.acts.create({ root: crowd.root }), morn = SK.eveningMorning.create({ world, cast, crowd, folk, hands, acts, root: crowd.root }); Object.assign(world.evening, { morn, acts });
     const tell = text => {
       const early = morn.tell(text); if (early !== undefined) return early;
       if (on === "names") return /^The blackboard is still here/.test(text) ? SIGHTS.sheet : null;

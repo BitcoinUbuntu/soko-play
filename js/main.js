@@ -100,7 +100,7 @@
     else if (type === "sats" && n < 0) audio.cue("zap");
     if (type !== "flag") write();
   };
-  let speaking = 0, letters = 0; const HER_SIDE = Math.atan2(-13 + 10.9, 33 - 33.9);
+  let speaking = 0, letters = 0; const from = { x: 0, z: 0, yaw: 0 }, HER_SIDE = Math.atan2(-13 + 10.9, 33 - 33.9);
   const hooks = {
     onDream: name => audio.setDream(name),
     onVoice: who => audio.cue("voice", who),
@@ -118,7 +118,7 @@
       const counts = talkTo === "professor" && (who === "LEDGER" && /^Forty-three hands/.test(text) || who === "STATIC" && /^The goat has one bad ear/.test(text)); // a voice in his head, but the picture shows what it counts
       if (who === "*" && !newday && talkTo === "professor" && /^It is the next morning, at Ziada's bench/.test(text)) {
         newday = true; gather(false); settle(false); stage.set("names"); stage.morn.begins(); people.setBusy(0.45); day = DAYS[1]; cut = true; for (const id in cast) cast[id].attend?.(id === "ziada");
-        came.x = -10.9; came.z = 33.9; came.yaw = HER_SIDE;
+        Object.assign(from, came); came.x = -10.9; came.z = 33.9; came.yaw = HER_SIDE; // from now on this is where he came from, unless the talk is left halfway
       }
       if (newday && who !== "*") stage.morn.speaks();
       if (who === "*" || cast[who] || counts) {
@@ -138,11 +138,11 @@
     },
     onTalk(who) {
       if (talkTo && !who) for (const id in cast) { cast[id].setTalking(false); cast[id].lookAt(null); cast[id].setMood("neutral"); }
-      if (!who) { bot.setTalking(false); bot.feel(null); people.holdStill(null); if (mark.on || newday) { me.x = came.x; me.z = came.z; me.yaw = came.yaw; } mark.on = base.on = false; }
+      if (!who) { bot.setTalking(false); bot.feel(null); people.holdStill(null); if (newday && !state.has("story.done")) Object.assign(came, from); if (mark.on || newday) { me.x = came.x; me.z = came.z; me.yaw = came.yaw; } mark.on = base.on = false; }
       if (who === "professor" && !stage.on && stage.asked) { stage.set("evening"); settle(false); cut = true; }
       if (!who && stage.over()) cut = true;
       if (!who) knows(); // whoever ran away does not come back when it is over
-      if (newday) { stage.morn.ends(); people.setBusy(1); if (!state.has("story.done")) { newday = false; day = DAYS[state.count]; } }
+      if (newday) { stage.morn.ends(); people.setBusy(1); if (!state.has("story.done")) { newday = false; day = DAYS[state.count]; stage.set("evening"); settle(false); cut = true; } }
       gather(who === "professor" && cast.professor.node.visible);
       for (const id in cast) cast[id].attend?.(!!who && (id === who || homes.size > 0));
       talkTo = subject = who; sight = null; letters = 0; sayTill = 0; if (!who) audio.quiet();
