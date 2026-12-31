@@ -66,7 +66,7 @@
   };
 
   // ---- The story moves the world ----
-  const stage = SK.evening.direct({ world, people, you(x, z, yaw) { me.x = x; me.z = z; me.yaw = yaw; me.y = world.groundAt(x, z); }, click() { audio.cue("click"); } });
+  const stage = SK.evening.direct({ world, people, where: () => [me.x, me.z, me.yaw], you(x, z, yaw) { me.x = x; me.z = z; me.yaw = yaw; me.y = world.groundAt(x, z); }, click() { audio.cue("click"); } });
   // The day after the bad ending, until "by evening": it is light, the van and the crowd are gone, and everybody is at their own stall.
   let dusk = false, sight = null;
   const morning = () => state.has("fin.dawn") && !state.has("story.done") && !dusk;
@@ -133,6 +133,7 @@
       if (talkTo && !who) for (const id in cast) { cast[id].setTalking(false); cast[id].lookAt(null); cast[id].setMood("neutral"); }
       if (!who) { bot.setTalking(false); bot.feel(null); people.holdStill(null); if (mark.on) { me.x = came.x; me.z = came.z; me.yaw = came.yaw; } mark.on = base.on = false; }
       if (who === "professor" && !stage.on && stage.asked) { stage.set("evening"); settle(false); cut = true; }
+      if (!who && stage.over()) cut = true;
       if (!who) knows(); // whoever ran away does not come back when it is over
       gather(who === "professor" && cast.professor.node.visible);
       for (const id in cast) cast[id].attend?.(!!who && (id === who || homes.size > 0));
@@ -537,7 +538,7 @@
     }
     if (sayTill && elapsed > sayTill) { sayTill = 0; if (speaking === "you") bot.setTalking(false); }
     view(dt); if (stage.update(eye, look, dt)) settle(false);
-    { const s = stage.next(); if (s && talkTo && sight) { sight = s; cut = true; people.holdStill({ x: s.at[0], z: s.at[1] }); } } // the picture changes in the middle of a line
+    { const s = stage.next(); if (s && talkTo && sight) { cut = true; if (typeof s === "string") { subject = s; sight = null; people.holdStill(cast[s].node.position); } else { sight = s; people.holdStill(s.at && { x: s.at[0], z: s.at[1] }); } } } // the picture changes in the middle of a line
     bot.phone(ui.reading, eye); bot.calm = ui.calm; bot.pats = stage.pats(me); env.flash = bot.flash; env.wheels = bot.wheels; env.feet = people.feet; env.folk = people.crowd.people;
     world.update(dt, env);
     people.update(dt, elapsed, eye);
