@@ -68,8 +68,8 @@
       for (let i = 0; i < 230; i++) { const x = (rnd() - 0.5) * 92, z = (rnd() - 0.5) * 92; blob(x, z, 0.3 + rnd() * rnd() * 2.4, 0.004 + (i % 21) * 0.0002, dry[i % 4], 1, 0.35 + rnd() * 0.4, 0.4, 11, rnd() * 3); }
       // Grass at the edges of things.
       const grass = []; for (let i = 0; i < 26; i++) { const a = rnd() * TAU, r = 38 + rnd() * 14, x = Math.cos(a) * r, z = Math.sin(a) * r, s = 1 + rnd() * 2.2, turn = rnd() * 3; if (grass.some(g => Math.hypot(g[0] - x, g[1] - z) < (g[2] + s) * 1.5)) continue; grass.push([x, z, s]); blob(x, z, s, 0.0085, hex(i % 2 ? "#8fa04a" : "#a3ad55"), 5, 0.6, 0.45, 13, turn); } // never one over another: they would flicker
-      // Puddles: sky in the low places, by the pump and the drain.
-      for (const [x, z, r, s, y] of [[33.6, -17.5, 1.5, 0.55, 0.4], [38.8, -16.2, 1.0, 0.6, 1.2], [-4.6, 29.4, 0.95, 0.5, 1.4], [5.4, 13.5, 0.9, 0.5, 0.6], [-11.4, -4.6, 0.8, 0.55, 2.0], [30, 30.5, 1.3, 0.5, 0.2], [-28.6, 27, 1.1, 0.5, 0.9]]) { blob(x, z, r * 1.25, 0.0155, hex("#a8683f"), 6, s, 0.25, 14, y); blob(x, z, r, 0.018, hex("#6fb9c6"), 7, s, 0.25, 14, y); blob(x - r * 0.2, z - r * 0.08, r * 0.42, 0.020, hex("#c9ecec"), 7, s * 0.5, 0.2, 10, y); }
+      // Puddles: sky in the low places, by the pump. Two went with the drains (null): their random numbers are still drawn, so that everything after them stays where it is.
+      for (const wet of [[33.6, -17.5, 1.5, 0.55, 0.4], [38.8, -16.2, 1.0, 0.6, 1.2], null, null, [-11.4, -4.6, 0.8, 0.55, 2.0], [30, 30.5, 1.3, 0.5, 0.2], [-28.6, 27, 1.1, 0.5, 0.9]]) { if (!wet) { for (let i = 0; i < 38; i++) rnd(); continue; } const [x, z, r, s, y] = wet; blob(x, z, r * 1.25, 0.0155, hex("#a8683f"), 6, s, 0.25, 14, y); blob(x, z, r, 0.018, hex("#6fb9c6"), 7, s, 0.25, 14, y); blob(x - r * 0.2, z - r * 0.08, r * 0.42, 0.020, hex("#c9ecec"), 7, s * 0.5, 0.2, 10, y); }
 
       // The plaza floor: broken tile laid in rings round the baobab, one ring for every year the market argued about it.
       const ring = (r0, r1, n, y, ca, cb, kind, i0, cx = 0, cz = 0) => {
@@ -92,10 +92,6 @@
     const LANES = [90, 139.6, 184, 210, 228, 270, 312, -4, 40].map(d => d * PI / 180), apart = (a, b) => Math.abs(SK.math.turn(a - b));
     const stone = kit.mesh().box({ size: [0.82, 0.2, 0.3], at: [0, 0.08, 0], bevel: 0.05, color: C.white }).done();
     for (let i = 0; i < 60; i++) { const a = TAU * i / 60; if (LANES.some(l => apart(l, a) < 0.19)) continue; put(stone, Math.cos(a) * 8.75, 0, Math.sin(a) * 8.75, -a + PI / 2, 1, { tint: i % 2 ? "#f0a24a" : null }); }
-
-    // Open drains beside the avenue, bridged by slabs.
-    const slab = kit.mesh().box({ size: [1.0, 0.1, 0.8], at: [0, 0.06, 0], color: "#c9b79c" }).done(), kerb = kit.mesh().box({ size: [0.16, 0.12, 2.9], at: [0, 0.06, 0], color: "#b7a58f" }).done(), water = kit.mesh().box({ size: [0.52, 0.02, 2.95], at: [0, 0.02, 0], color: "#3a3a52" }).done();
-    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const z = 14 + i * 3; put(kerb, s * 4.55, 0, z); put(kerb, s * 5.2, 0, z); put(water, s * 4.875, 0, z); if (i % 2 === 0) put(slab, s * 4.875, 0.03, z + 0.9 * s); }
 
     // ---- the baobab and Mzee Kito's corner ---------------------------------------------------------------------------
     const tree = G.baobab();
