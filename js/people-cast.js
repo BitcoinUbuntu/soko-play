@@ -630,6 +630,7 @@
       lookAt(x, y, z) { if (x === null || x === undefined) look = null; else { seen.x = x; seen.y = y; seen.z = z; look = seen; } },
       gesture(name) { if (name === null) { gestureT = 0; return; } if (name === "talk" || !(flesh ? BORROWED : POSES)[name]) { const list = SAYS[mood]; name = list[Math.floor(rand() * list.length)]; } gesture = name; gestureT = 1.9; },
       setWalk(v) { walk = v; },
+      settle() { unseen = own; }, // at a cut to something else they do: their hands and back are there already
       // The hat out of the bag: `slowly` when somebody is watching him do it.
       wear(on, slowly) { if (!don || on && (don.on || don.t >= 0)) return; don.loose.visible = false; if (on && slowly) don.t = 0; else { don.t = -1; don.on = don.worn.visible = !!on; } },
       // Where the middle of a sole is in the market: 0 is the left one.
