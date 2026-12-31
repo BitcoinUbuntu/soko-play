@@ -1,10 +1,10 @@
-// The picture shown while the files arrive. PoWBoT is as far along his road as the files are; the last stretch is the
-// market being built. It runs before every other script, needs none of them, and takes itself away when the title is up.
+// The picture shown while the files arrive. PoWBoT is as far along his road as the files are; the name over his head is
+// painted that far too. The last stretch is the market being built. It runs before every other script, needs none of them, and takes itself away when the title is up.
 (() => {
-  const box = document.getElementById("loading"), way = box.querySelector(".load-way"), scripts = [...document.scripts];
+  const box = document.getElementById("loading"), scripts = [...document.scripts];
   const HEAVY = "js/world-models.js", here = new Set(), want = new Set(scripts.map(s => s.src));
   let far = 0, over = false;
-  const go = to => { if (to > far) { far = to; way.style.setProperty("--far", far.toFixed(3)); } };
+  const go = to => { if (to > far) { far = to; box.style.setProperty("--far", far.toFixed(3)); } };
   // The models are three quarters of all there is to fetch, in one file: until they are here he slows down, but never stops.
   const tick = () => {
     if (over) return;
@@ -28,7 +28,7 @@
   // Every script has run by now, so the title (or a message about what went wrong) stands behind this picture.
   addEventListener("DOMContentLoaded", () => {
     if (over) return;
-    end(); go(1);
-    requestAnimationFrame(() => requestAnimationFrame(() => { box.classList.add("done"); setTimeout(() => box.remove(), 500); }));
+    end(); box.classList.add("last"); go(1); // quickly now: the last of the paint, then the title takes the name over
+    setTimeout(() => { box.classList.add("done"); setTimeout(() => box.remove(), 470); }, 560);
   });
 })();

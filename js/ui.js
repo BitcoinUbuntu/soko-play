@@ -998,6 +998,9 @@
       coverBox.hidden = false;
       guard();
       main();
+      // The loading picture shows the same name: take it over from where it stands there.
+      const was = document.querySelector("#loading:not(.stuck) .load-name")?.getBoundingClientRect(), h1 = coverBox.querySelector("h1"), is = h1.getBoundingClientRect();
+      if (was?.width && is.width) { h1.className = "taken"; for (const [k, v] of [["--gx", was.left - is.left + "px"], ["--gy", was.top - is.top + "px"], ["--gs", was.width / is.width]]) h1.style.setProperty(k, v); }
     };
 
     // ---- Input ----
