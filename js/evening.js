@@ -49,7 +49,7 @@
   { const [x, z] = by(BOARD, 2.15, -0.10); man(x, z, facing(x, z, ...by(BOARD, 1.2, 0.5)), { fem: false, face: 6, wear: "straw", cloth: "#d8432f", print: 0, out: true }); }
   // The man at the back who nearly goes home, his basket on the ground beside him.
   const LEAVER = [3.3, -22.3, facing(3.3, -22.3)]; man(...LEAVER, { fem: false, face: 1, wear: "crop", cloth: "#4f9a6a", print: 0, leaves: true });
-  for (const f of SK.eveningHands.FOLK) FOLK.push(f); for (const f of SK.eveningMorning.CHOIR) FOLK.push(f); // and those who come for the hands (js/evening-hands.js): last, for the same reason
+  for (const f of SK.eveningHands.FOLK) FOLK.push(f); for (const f of SK.eveningMorning.CHOIR) FOLK.push(f); for (const f of SK.marketPeople.FOLK) FOLK.push(f); // and those who come for the hands (js/evening-hands.js): last, for the same reason
 
   // ---- Building ----
   // All of it, or what is there the morning after: the table, empty but for a paper pinned to it (`"left"`, the bad ending), or the
@@ -602,7 +602,7 @@
     const SPOTS = [[0, -25, 13], [3, 5, 4], [2.4, 27, 6]];
     const seen = (eye, look) => { const lx = look.x - eye.x, lz = look.z - eye.z, l = Math.hypot(lx, lz) || 1; return SPOTS.some(([x, z, r]) => { const dx = x - eye.x, dz = z - eye.z, d = Math.hypot(dx, dz); return d < r + 1 || Math.acos(Math.max(-1, Math.min(1, (dx * lx + dz * lz) / (d * l)))) < 0.95 + Math.asin(Math.min(1, r / d)); }); };
     return {
-      morn, acts, get on() { return on === "evening"; }, get asked() { return asked === "evening"; }, get inLine() { return inLine; }, YOU, get small() { return on === "evening" && vu.off; }, get looks() { return came ? OVER : goat.on ? goat.face : su.does === "rub" ? OUT : su.does ? [sunday.node.position.x, sunday.node.position.y + sunday.headY, sunday.node.position.z] : null; }, know, set, line, tell, gathered, speaks,
+      morn, acts, hands, arm, folk, get on() { return on === "evening"; }, get asked() { return asked === "evening"; }, get inLine() { return inLine; }, YOU, get small() { return on === "evening" && vu.off; }, get looks() { return came ? OVER : goat.on ? goat.face : su.does === "rub" ? OUT : su.does ? [sunday.node.position.x, sunday.node.position.y + sunday.headY, sunday.node.position.z] : null; }, know, set, line, tell, gathered, speaks,
       want(up) { asked = up; }, pats: p => goat.on === "rests" || goat.S.lies > 0.75 && goat.on ? Math.hypot(p.x - YOU[0], p.z - YOU[1]) < 0.1 && Math.abs(SK.math.turn(p.yaw - YOU[2])) < 0.1 : false, over() { later = null; waits = false; scene.back(); return armDown(); }, next() { const s = turned2; turned2 = null; return s; },
       update(eye, look, dt) {
         acts.update(dt); night.update(dt); scene.update(dt); morn.update(dt, clock += dt); board.update(dt); if (ks.does && ks.does !== "said") rising(dt); if (z.t >= 0) comes(dt); if (su.does || su.lay >= 0) shines(dt); if (mu.t >= 0) beats(dt); if (vu.up) clicks(dt); books.update(dt); tells.update(dt); hands.update(dt); goat.update(dt); arm.update(dt); if (arm.S.does === "waves then" && arm.S.t > 3.3) people.bot.feel("Surprised"); if (later && (later[0] -= dt) < 0) { const f = later[1]; later = null; turned2 = f(); }

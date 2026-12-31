@@ -54,7 +54,7 @@
     // Nobody rolls through it once it lies there.
     const solid = { x: BED[0], z: BED[1], hw: 0.10, hd: 0.34, c: Math.cos(BED[2]), s: Math.sin(BED[2]), r: 0, get off() { return S.on !== "rests"; }, set off(v) {} };
     return {
-      S, stand, solid,
+      S, stand, solid, part,
       get on() { return S.on; },
       // Out from under the lorry, and on towards the stage.
       comes(from, way) { S.on = "out"; S.t = S.step = S.lies = 0; put(...from); S.way = way.map(p => [...p]); S.speed = 0.85; S.pace = 0.95; S.up = 0.30; S.side = 0; S.wants = [0.20, 0]; stand.visible = true; pose(1); },

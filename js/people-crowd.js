@@ -303,7 +303,7 @@
     // The last evening's crowd (js/evening.js): out of sight till then, and never thinned out for a talk. They have a hat of their own as well.
     const evening = [];
     { const inside = rand; rand = random(1907);
-      for (const s of SK.evening.FOLK) { const p = person(s); place(p, s.x, s.z, s.yaw, true); p.act = s.act; if (s.sit) { p.seat = s.seat; p.node.position.y = s.up || 0; } p.step = s.step; if (s.peels) peeler(p); if (s.baby) onBack(p, ...s.baby); p.bread = !!s.bread; p.below = !!s.out; p.added = !!s.hand; p.out = !!s.out; p.first = s.first; p.late = s.late; p.leaves = !!s.leaves; p.sings = !!s.sings; if (p.sings && p.skirt) { p.skirt.tint = p.torso.tint; p.skirt.uvShift = p.torso.uvShift; } p.from = [s.x, s.z, s.yaw]; p.evening = true; p.node.visible = false; evening.push(p); }
+      for (const s of SK.evening.FOLK) { const p = person(s); place(p, s.x, s.z, s.yaw, true); p.act = s.act; if (s.sit) { p.seat = s.seat; p.node.position.y = s.up || 0; } p.step = s.step; if (s.peels) peeler(p); if (s.baby) onBack(p, ...s.baby); p.bread = !!s.bread; p.below = !!s.out; p.added = !!s.hand; p.out = !!s.out; p.first = s.first; p.late = s.late; p.leaves = !!s.leaves; p.sings = !!s.sings; p.comes = s.comes; if (p.sings && p.skirt) { p.skirt.tint = p.torso.tint; p.skirt.uvShift = p.torso.uvShift; } p.from = [s.x, s.z, s.yaw]; p.evening = true; p.node.visible = false; evening.push(p); }
       rand = inside; }
     // Whoever walks round by the stage at other times is one of them then.
     const passers = walkers.filter(p => p.walk === walks[6] || p.walk === walks[7]);
@@ -460,8 +460,8 @@
         const near = d < (p.near ? NEAR + 0.8 : NEAR - 0.8); p.near = near;
         // Somebody right in front of the lens would fill the picture: they fade as they come, and are back when they have passed.
         // Through PoWBoT's own eyes they may come much closer. A phone simply leaves them out.
-        const want = p.aside ? 0 : SK.math.PHONE ? +(d > 1.7) : own ? smooth(0.35, 0.75, d) : smooth(1.2, 2.3, d);
-        p.seen = cut || SK.math.PHONE ? want : Math.min(p.seen + clamp(want - p.seen, -dt * 6, dt * 4), own ? 1 : smooth(0.5, 1.4, d));
+        const want = p.aside ? 0 : SK.math.PHONE ? +(d > 1.7) : own ? smooth(0.35, 0.75, d) : p.posed ? smooth(0.6, 1.1, d) : smooth(1.2, 2.3, d);
+        p.seen = cut || SK.math.PHONE ? want : Math.min(p.seen + clamp(want - p.seen, -dt * 6, dt * 4), own || p.posed ? 1 : smooth(0.5, 1.4, d));
         p.body.fade = p.seen;
         const hid = p.trip && SK.train.gone(p) || (p.land === SK.station.land || p.trip) && !SK.station.seen(eye, p.x - 0.6, p.x + 0.6, p.z - 0.6, p.z + 0.6); // behind the north shops
         p.body.visible = near && p.seen > 0 && !hid; p.far.show(hid ? 0 : p.seen < 0.3 && p.aside ? 0 : near ? 2 : d < GONE ? 1 : 0, d < SHADE);

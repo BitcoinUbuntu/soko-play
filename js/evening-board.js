@@ -131,5 +131,5 @@
     D.tube({ path: round, r: 0.0085, sides: 5, color: "#e2703a", id: 81 }); D.tube({ path: [[0.44, y + 0.004, 0.080], [0.455, y - 0.055, 0.092], [0.448, y - 0.125, 0.090]], r: 0.0075, sides: 5, color: "#e2703a", id: 82 }); D.tube({ path: [[0.44, y + 0.004, 0.080], [0.418, y - 0.050, 0.092], [0.410, y - 0.100, 0.090]], r: 0.0075, sides: 5, color: "#e2703a", id: 83 });
     const all = node({ visible: false }); add(all, film, node({ geometry: D.done() })); add(stand, all); return all;
   };
-  SK.eveningBoard = { build, sheet };
+  SK.eveningBoard = { build, sheet, flat, parsed };
 })();

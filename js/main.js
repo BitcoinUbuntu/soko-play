@@ -66,7 +66,8 @@
   };
 
   // ---- The story moves the world ----
-  const stage = SK.evening.direct({ world, people, where: () => [me.x, me.z, me.yaw], you(x, z, yaw) { me.x = x; me.z = z; me.yaw = yaw; me.y = world.groundAt(x, z); }, click() { audio.cue("click"); } });
+  const little = SK.marketActs.create({ world, people, stage: () => stage });
+  let stage = null; stage = SK.evening.direct({ world, people, where: () => [me.x, me.z, me.yaw], you(x, z, yaw) { me.x = x; me.z = z; me.yaw = yaw; me.y = world.groundAt(x, z); }, click() { audio.cue("click"); } });
   // The day after the bad ending, until "by evening": it is light, the van and the crowd are gone, and everybody is at their own stall.
   let dusk = false, newday = false, sight = null; // newday: the morning after, when the evening ended well
   const morning = () => state.has("fin.dawn") && !state.has("story.done") && !dusk;
@@ -122,7 +123,7 @@
       }
       if (newday && who !== "*") stage.morn.speaks();
       if (who === "*" || cast[who] || counts) {
-        let s = (who === "*" || counts) && talkTo === "professor" ? stage.tell(text) : null;
+        let s = (who === "*" || counts) && talkTo === "professor" ? stage.tell(text) : null; if (talkTo !== "professor") { if (who === "*") s = little.tell(talkTo, text); else s = little.speaks(who); }
         if (typeof s === "string") { if (subject !== s) { subject = s; cut = true; people.holdStill(cast[s].node.position); } s = null; }
         if (newday && s && s !== sight) { [me.x, me.z, me.yaw] = s.bot || stage.morn.BOT; me.y = world.groundAt(me.x, me.z); mark.on = base.on = false; subject = "professor"; }
         if (s !== sight) { sight = s; cut = true; people.holdStill(s ? s.at && { x: s.at[0], z: s.at[1] } : !subject || poster() && subject === talkTo ? null : cast[subject].node.position); }
@@ -142,7 +143,7 @@
       if (who === "professor" && !stage.on && stage.asked) { stage.set("evening"); settle(false); cut = true; }
       if (!who && stage.over()) cut = true;
       if (!who) knows(); // whoever ran away does not come back when it is over
-      if (newday) { stage.morn.ends(); people.setBusy(1); if (!state.has("story.done")) { newday = false; day = DAYS[state.count]; stage.set("evening"); settle(false); cut = true; } }
+      if (little.over()) cut = true; if (newday) { stage.morn.ends(); people.setBusy(1); if (!state.has("story.done")) { newday = false; day = DAYS[state.count]; stage.set("evening"); settle(false); cut = true; } }
       gather(who === "professor" && cast.professor.node.visible);
       for (const id in cast) cast[id].attend?.(!!who && (id === who || homes.size > 0));
       talkTo = subject = who; sight = null; letters = 0; sayTill = 0; if (!who) audio.quiet();
@@ -571,7 +572,7 @@
       if (letters > 0 && elapsed > blipAt) { audio.blip(speaking, Math.floor(Math.random() * 97), speaking === "professor" && stage.small ? 0.4 : 1); letters--; blipAt = elapsed + 0.062 + Math.random() * 0.03; if (!letters) { cast[speaking]?.setTalking(false); bot.setTalking(false); } }
     }
     if (sayTill && elapsed > sayTill) { sayTill = 0; if (speaking === "you") bot.setTalking(false); }
-    view(dt); if (stage.update(eye, look, dt)) settle(false);
+    little.update(dt); view(dt); if (stage.update(eye, look, dt)) settle(false);
     { const s = stage.next(); if (s && talkTo) { cut = true; if (typeof s === "string") { subject = s; sight = null; people.holdStill(cast[s].node.position); } else { sight = s; people.holdStill(s.at && { x: s.at[0], z: s.at[1] }); } } } // the picture changes in the middle of a line
     bot.phone(ui.reading, eye); bot.calm = ui.calm; bot.pats = stage.pats(me); env.flash = bot.flash; env.wheels = bot.wheels; env.feet = people.feet; env.folk = people.crowd.people;
     world.update(dt, env);

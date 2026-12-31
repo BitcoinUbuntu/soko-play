@@ -534,7 +534,7 @@
       const u = near ? smooth(0, 1, kit.out) : 1;
       if (u > 0 && u < 1) updateWorld(root);
       for (const a of kit.tools) {
-        a.tool.visible = u === 0; a.lay.visible = u > 0; a.lay.castShadow = detail === 2;
+        a.tool.visible = u === 0; a.lay.visible = u > 0 && !a.lent; a.lay.castShadow = detail === 2;
         if (u === 1) a.lay.matrix.set(a.spot);
         else if (u > 0) { held(a); between(a.lay.matrix, a.grip, a.spot, u); }
       }
