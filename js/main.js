@@ -383,7 +383,7 @@
     env.key.x = kx + Math.sin(ang + 0.35) * 1.25; env.key.z = kz + Math.cos(ang + 0.35) * 1.25; env.key.y = hy + 0.45; env.key.reach = 2.2;
   };
   // Where the mouths are in the window, for the tails of the balloons.
-  const point = () => ({ x: 0, y: 0, on: false }), aims = { who: null, mouth: point(), his: point() }, lips = point(), chin = point();
+  const point = () => ({ x: 0, y: 0, on: false }), aims = { who: null, mouth: point(), his: point(), rest: point() }, lips = point(), chin = point(), calmMouth = { x: 0, y: 0, z: 0, on: false };
   const put = (p, x, y, z) => { p.on = ink.project(x, y, z, p); };
   // The other faces in the picture of the last evening: middle and half a head, for the words to keep clear of.
   const faces = () => {
@@ -405,6 +405,9 @@
     else {
       // His own mouth, and how far below it his chin is: the tail stops there, and not on his smile.
       const m = bot.mouthAt(lips); put(aims.his, m.x, m.y, m.z); bot.mouthAt(lips, 0.1); put(chin, m.x, m.y, m.z);
+      // And where it is when he isn't nodding, for the words to keep still: he always nods as he begins to speak.
+      bot.mouthAt(lips); const k = calmMouth.on ? 0.03 : 1; calmMouth.on = true; calmMouth.x += (lips.x - b.x - calmMouth.x) * k; calmMouth.y += (lips.y - b.y - calmMouth.y) * k; calmMouth.z += (lips.z - b.z - calmMouth.z) * k;
+      put(aims.rest, b.x + calmMouth.x, b.y + calmMouth.y, b.z + calmMouth.z);
       aims.his.gap = Math.max(14, Math.hypot(chin.x - aims.his.x, chin.y - aims.his.y));
     }
     aims.others = homes.size ? faces() : [];

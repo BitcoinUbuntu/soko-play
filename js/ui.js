@@ -295,7 +295,7 @@
         const m = b.y0 - p.y, most = innerHeight * .158, clear = p.gap + 34, left = Math.max(0, p.x + clear + 6 - b.x0);
         if (m > most) return [0, Math.max(most, clear) - m];
         if (m >= clear - 50) return [0, Math.max(0, clear - m)];
-        return [left, Math.max(-60, Math.min(0, -36 - m))];   // no room under his chin: beside it
+        return [left, Math.max(-60, Math.min(0, -Math.max(36, b.h * .4) - m))];   // no room under his chin: beside it
       }
       const m = p.y - b.y0, level = m - b.h * .7;
       if (root.classList.contains("paying") || b.across) {
@@ -308,7 +308,7 @@
     };
     const settle = (el, b, p) => {
       if (!p || !b.who || root.dataset.shape !== "wide") { if (!b.on) { b.x = b.x0; b.y = b.y0; } return; }
-      if (!b.on || Math.hypot(p.x - b.on.x, p.y - b.on.y) > Math.max(24, (p.gap || 0) * 1.3)) {
+      if (!b.on || Math.hypot(p.x - b.on.x, p.y - b.on.y) > Math.max(24, (p.gap || 0) * .8)) {
         let [x, y] = spotOf(b, p);
         if (b.across === undefined && b.to === "mouth") {
           const left = p.x - beside() - b.w;
@@ -327,7 +327,7 @@
       // Whoever is outside the picture gets no tail: it would point into nothing.
       const on = p && p.on && (!wide || p.x > 0 && p.x < innerWidth && p.y > 0 && p.y < innerHeight);
       b.tx = p && p.on ? p.x : NaN; b.ty = p && p.on ? p.y : NaN;
-      settle(el, b, on && p);
+      settle(el, b, on && (b.to === "his" && aims.rest || p));
       const x = on && p.x - b.x, y = on && p.y - b.y, off = Math.max(-y, y - b.h);
       b.flat = on && wide ? off >= (b.flat ? 10 : 24) : undefined;   // once from the top or bottom, not from the side at the next nod
       const gap = p?.gap && Math.max(8, Math.min(p.gap, (b.flat ? off : Math.max(-x, x - b.w)) - 20));   // his head nods towards the words: the tail gives way, and stays
@@ -355,6 +355,7 @@
       if (T && p.who && p.who !== aims.who) for (const [el, b] of drawn) if (b.to === "mouth" && b.who !== p.who && el.classList.contains("past")) { drawn.delete(el); el.remove(); }
       aims.who = p.who; aims.others = p.others || [];
       for (const k of ["mouth", "his"]) { aims[k].x = p[k].x; aims[k].y = p[k].y; aims[k].on = p[k].on; aims[k].gap = p[k].gap; }
+      aims.rest = p.rest?.on ? { x: p.rest.x, y: p.rest.y, gap: p.his.gap } : null;
       if (!T || T.dream) return;
       // Their words lie on their side of the window, and PoWBoT's on his.
       if (talkBox.classList.contains("leftward") !== !!p.left) { talkBox.classList.toggle("leftward", !!p.left); layout(); }
