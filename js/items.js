@@ -1,0 +1,69 @@
+// The drawing of each thing PoWBoT is handed, inked like the rest of the comic. They share one finish, so none looks
+// cheaper than another: a heavy outline (7), inner edges (5), detail (3.5), flat colour, one shadow falling to the
+// right, one shine up on the left. They fill a 200 by 200 grid. SK.items.art(id) returns a fresh SVG.
+(() => {
+  "use strict";
+  const SK = window.SK;
+  const INK = "#1d1026", P = (d, fill, more = "") => `<path d="${d}" fill="${fill}" ${more}/>`, L = (d, w = 5, more = "") => P(d, "none", `stroke-width="${w}" ${more}`);
+  const SHADE = d => P(d, INK, 'stroke="none" opacity=".24"'), SHINE = d => P(d, "#fff", 'stroke="none" opacity=".78"'), BARE = (d, fill) => P(d, fill, 'stroke="none"');
+  const C = (x, y, r, fill, more = "") => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${more}/>`, G = (t, ...kids) => `<g transform="${t}">${kids.join("")}</g>`;
+  // A line with an outline of its own: straps, string, steam. And a row of stitches.
+  const CORD = (d, fill, w, more = "") => L(d, w + 10, more) + L(d, w, `stroke="${fill}" ${more}`), SEW = (d, fill, w = 3.5) => L(d, w, `stroke="${fill}" stroke-dasharray="7 8"`);
+  const BIRD = (x, y, k, r = 0) => G(`translate(${x} ${y}) rotate(${r}) scale(${k})`, P("M-16 4Q-6-12 8-6Q12-14 22-9L14-3Q12 12-4 12Q-14 12-25 18Z", "#ffc93d", 'stroke-width="4"'), P("M-6 1Q-2-14-15-21Q9-19 7 3Z", "#ffe48a", 'stroke-width="4"'));
+  const TOMATO = (x, y, r, turn = 0) => C(x, y, r, "#e8452c", 'stroke-width="5"') + G(`translate(${x} ${y - r * .55}) rotate(${turn}) scale(${r / 27})`, P("M0-10L4-2L15-4L8 4L13 13L1 8L-9 14L-7 4L-15-3L-4-2Z", "#2f9e4f", 'stroke-width="3.5"')) + SHINE(`M${x - r * .74} ${y + 2}Q${x - r * .76} ${y - r * .4} ${x - r * .42} ${y - r * .66}L${x - r * .3} ${y - r * .46}Q${x - r * .52} ${y - r * .26} ${x - r * .5} ${y + 2}Z`);
+  const THREAD = y => P(`M73 ${y + 13}L127 ${y - 3}V${y + 6}L73 ${y + 22}Z`, "#ffcf5c", 'stroke-width="4"');
+  const ART = {
+    // Seen from a little above, so that the three sides of its head show.
+    screw: G("rotate(24 100 100) translate(0 -4)",
+      P("M82 74H122V156L102 196L82 156Z", "#d98c1f"), SHADE("M108 74H122V156L102 196L106 156Z"), G("translate(2 12)", THREAD(74), THREAD(95), THREAD(116), THREAD(137)), L("M86 168L114 161", 4),
+      P("M26 62Q24 78 38 82L150 98Q164 98 168 86L170 66Z", "#d98c1f"), SHADE("M112 80L170 66L168 86Q164 98 150 98L110 92Z"),
+      P("M30 54L118 6Q128 2 134 12L170 66Q174 80 158 80L38 68Q20 64 30 54Z", "#ffc043"), SHINE("M50 54L112 20L117 28L64 57Z"), C(112, 54, 13, "#7a4708", 'stroke-width="5"')),
+    wallet: G("rotate(9 100 100)",
+      P("M56 8H144Q160 8 160 24V176Q160 192 144 192H56Q40 192 40 176V24Q40 8 56 8Z", "#2f6f86"), SHADE("M112 192Q150 120 140 8H144Q160 8 160 24V176Q160 192 144 192Z"),
+      P("M54 34H146V160H54Z", "#fff3d6", 'stroke-width="5"'), L("M88 21H112", 5), C(100, 176, 7, "#8fd0dd", 'stroke-width="4"'),
+      C(100, 82, 32, "#ffb52e", 'stroke-width="5"'), P("M107 58L88 86H99L92 108L117 77H105L114 58Z", "#fff6e0", 'stroke-width="3.5"'), L("M68 130H132M68 145H112", 5),
+      L("M146 34L126 52L134 64L118 78", 3.5), SHINE("M46 40H50V120H46Z")),
+    greens: P("M96 48Q66 48 48 22Q46 6 62 6Q88 12 98 44Z", "#8fe5dd") + P("M104 48Q134 46 152 18Q152 2 136 4Q110 12 102 44Z", "#8fe5dd") + L("M64 20Q78 26 90 40M136 18Q122 26 110 40", 3.5)
+      + P("M100 62Q38 78 22 128Q10 188 48 190H152Q190 188 178 128Q162 78 100 62Z", "#d9f7f2")
+      + P("M150 98Q140 96 138 84Q132 98 122 102Q104 118 116 140Q138 156 160 140Q174 116 150 98Z", "#d98a45", 'stroke-width="5"') + L("M136 102Q122 118 130 142M140 102Q152 118 146 144", 3.5)
+      + TOMATO(56, 146, 28, -10) + TOMATO(90, 108, 26, 8) + TOMATO(108, 158, 27, 14) + TOMATO(152, 160, 21, -6)
+      + BARE("M100 62Q38 78 22 128Q10 188 48 190H152Q190 188 178 128Q162 78 100 62Z", "rgba(111,214,207,.12)") + SHADE("M142 80Q168 98 178 128Q190 188 152 190H104Q160 172 142 80Z") + L("M88 70Q70 80 60 94M112 70Q128 78 136 88", 3.5)
+      + SHINE("M31 142Q34 118 48 104L55 110Q43 124 40 143Z") + L("M100 62Q38 78 22 128Q10 188 48 190H152Q190 188 178 128Q162 78 100 62Z", 7)
+      + P("M80 54Q80 46 90 46H110Q120 46 120 54T110 63H90Q80 63 80 54Z", "#6fd6cf", 'stroke-width="5"') + P("M84 41Q84 34 92 34H108Q116 34 116 41T108 49H92Q84 49 84 41Z", "#8fe5dd", 'stroke-width="5"'),
+    pie: CORD("M62 44Q51 34 62 24T62 6M100 38Q89 28 100 18T100 0M138 44Q127 34 138 24T138 6", "#fff6e0", 4)
+      + P("M20 134H180L164 182Q162 190 152 190H48Q38 190 36 182Z", "#cdd8e0") + SHADE("M138 134H180L164 182Q162 190 152 190H108Q136 170 138 134Z") + L("M44 156L52 182M72 156L76 184M100 158V184M128 156L124 184M156 156L148 182", 3.5)
+      + P("M18 122Q24 60 100 60T182 122Z", "#eba645") + SHADE("M138 64Q176 76 182 122H146Q154 90 138 64Z")
+      + L("M74 84Q70 96 76 108M100 80V106M126 84Q130 96 124 108", 11) + L("M74 84Q70 96 76 108M100 80V106M126 84Q130 96 124 108", 4, 'stroke="#8a3a14"')
+      + P("M8 130Q6 116 20 116Q28 106 40 114Q50 104 62 113Q74 103 86 112Q100 103 114 112Q126 103 138 113Q150 104 160 114Q172 106 180 116Q194 116 192 130Q190 146 176 143Q166 154 152 145Q140 155 128 146Q114 156 100 147Q86 156 72 146Q60 155 48 145Q34 154 24 143Q10 146 8 130Z", "#d98a32")
+      + SHADE("M152 109Q156 110 160 114Q172 106 180 116Q194 116 192 130Q190 146 176 143Q166 154 152 145Q146 150 140 150Q156 132 152 109Z") + L("M40 114Q46 121 43 128M86 112Q92 119 89 126M138 113Q144 120 141 127", 3.5)
+      + P("M108 111Q112 106 120 107Q128 104 131 112V150Q131 160 123.500 160T116 150V136Q108 132 108 122Z", "#8a3a14", 'stroke-width="5"') + SHINE("M118 114H122V132H118Z") + SHINE("M31 102Q38 82 58 74L61 81Q47 88 41 104Z"),
+    bowl: P("M112 74L166 12Q176 2 187 11T187 32L132 86Z", "#cdd8e0") + SHADE("M132 86L187 32Q193 22 187 11L122 80Z") + SHINE("M136 60L166 25L171 29L141 64Z")
+      + P("M60 164H140L148 188Q148 192 142 192H58Q52 192 52 188Z", "#8a3f1d") + P("M10 80H190Q188 154 134 172H66Q12 154 10 80Z", "#c65a2e") + P("M16 108Q100 134 184 108L176 130Q100 156 24 130Z", "#ffcf4d", 'stroke-width="5"')
+      + L("M27 117L41 134L55 123L70 140L85 127L100 142L115 127L130 140L145 123L159 134L173 117", 5, 'stroke="#8a3f1d"') + SHADE("M146 80H190Q188 154 134 172H142L148 188Q148 192 142 192H104L98 172Q150 150 146 80Z")
+      + P("M10 80Q10 54 100 54T190 80T100 107T10 80Z", "#dd7440") + P("M26 80Q26 64 100 64T174 80T100 97T26 80Z", "#5a2416", 'stroke-width="5"') + BARE("M52 86Q70 76 104 76T152 85Q130 93 100 93T52 86Z", "#7d3a22") + SHINE("M20 100Q22 105 23 109L32 112Q29 105 28 101ZM32 137Q38 147 47 154L52 148Q45 143 41 139Z"),
+    cloth: P("M18 44Q56 22 98 34T184 20Q174 62 184 100T180 184Q136 168 96 180T16 176Q30 134 20 104T18 44Z", "#ffd23f") + SHADE("M16 176Q22 158 23 142Q66 156 110 146T182 140Q184 162 180 184Q136 168 96 180T16 176Z")
+      + SEW("M31 55Q62 38 98 47T166 38M170 60Q165 82 171 104T168 168Q134 156 94 167T33 162Q42 134 33 104T31 60", "#d4321d", 5)
+      + P("M184 20Q142 32 118 82Q152 78 184 100Q176 60 184 20Z", "#ff9a7a") + SHADE("M184 100Q152 78 118 82Q122 74 127 66Q156 66 180 78Z") + SEW("M170 38Q148 48 134 71", "#d4321d", 5)
+      + L("M118 82Q98 104 98 134M60 74Q54 96 64 120", 5) + SHINE("M44 70Q44 62 50 58L56 63Q52 68 52 76L52 92L44 94Z")
+      + P("M54 0L60 17L77 23L60 29L54 46L48 29L31 23L48 17Z", "#fffaf0", 'stroke-width="5"') + P("M150 116L155 130L169 135L155 140L150 154L145 140L131 135L145 130Z", "#fffaf0", 'stroke-width="5"'),
+    satchel: CORD("M26 104C18 52 152 62 152 20C152-10 52-10 52 20", "#b5602a", 9) + CORD("M52 20C52 62 182 52 174 104", "#b5602a", 9, 'stroke-linecap="butt"')
+      + G("rotate(-9 142 30)", P("M133 18H156V42H133Z", "#ffc64a", 'stroke-width="5"'), L("M144.500 19V34", 4))
+      + P("M18 100H182V176Q182 192 166 192H34Q18 192 18 176Z", "#2458bd") + SHADE("M150 100H182V176Q182 192 166 192H96Q152 176 150 100Z")
+      + P("M12 88Q12 82 18 82H182Q188 82 188 88V130Q188 164 156 164H44Q12 164 12 130Z", "#3f83ee") + SHADE("M158 82H182Q188 82 188 88V130Q188 164 156 164H120Q160 150 158 82Z") + SEW("M23 94V130Q23 153 46 153H154Q177 153 177 130V94", "#a9cbff")
+      + BIRD(58, 112, 1.02, -6) + BIRD(108, 106, .9, 6) + BIRD(152, 118, .92, -10) + P("M88 146H112V178H88Z", "#b5602a", 'stroke-width="5"') + C(100, 164, 4.5, "#ffc64a", 'stroke-width="3.5"')
+      + P("M16 78H36V104H16Z", "#ffc64a", 'stroke-width="5"') + P("M164 78H184V104H164Z", "#ffc64a", 'stroke-width="5"') + SHINE("M31 112H39V132H31Z"),
+    washer: G("rotate(-16 100 100)",
+      P("M6 90A94 76 0 0 1 194 90V108A94 76 0 0 1 6 108ZM65.600 102A36 27 0 0 1 134.400 102A36 27 0 0 1 65.600 102Z", "#74899a", 'fill-rule="evenodd"'), SHADE("M194 90V108A94 76 0 0 1 84 183V165A94 76 0 0 0 194 90Z"), L("M40 150V166M58 158V175", 3.5),
+      P("M6 90A94 76 0 1 0 194 90A94 76 0 1 0 6 90ZM64 94A36 27 0 1 1 136 94A36 27 0 1 1 64 94Z", "#c3d0da", 'fill-rule="evenodd"'),
+      BARE("M27 48L76 78Q70 83 68 88L12 73Q17 59 27 48Z", "#fbfdff"), BARE("M188 110L133 100Q130 107 124 112L168 142Q183 129 188 110Z", "#93a6b4"), BARE("M150 26L122 72Q128 76 131 80L174 43Q163 32 150 26Z", "#e4ecf2"), BARE("M50 155L77 116Q71 112 68 107L27 138Q37 149 50 155Z", "#a9bac6"),
+      L("M19 90A81 64 0 0 1 181 90A81 64 0 0 1 19 90Z", 3.5), L("M50 100A50 39 0 0 0 150 100", 3.5), L("M6 90A94 76 0 1 0 194 90A94 76 0 1 0 6 90Z", 7), L("M64 94A36 27 0 1 0 136 94A36 27 0 1 0 64 94Z", 6)),
+    coffee: P("M60 52Q28 62 22 116Q18 168 36 190H164Q182 168 178 116Q172 62 140 52Z", "#ecc98f") + BARE("M24 104Q100 122 176 104L178.500 126Q100 144 21.500 126Z", "#d9371f") + BARE("M21 136Q100 154 179 136L178.500 149Q100 167 21.500 149Z", "#0f8f88")
+      + L("M62 86l7 7m0-7l-7 7M50 168l7 7m0-7l-7 7", 3) + SHADE("M140 52Q172 62 178 116Q182 168 164 190H112Q158 146 140 52Z") + L("M78 66Q72 78 74 90M122 66Q130 76 130 88", 3.5)
+      + P("M60 48Q44 12 72 20Q84-2 100 14Q116-2 128 20Q156 12 140 48Q100 62 60 48Z", "#ecc98f") + SHADE("M128 20Q156 12 140 48Q126 53 112 54Q126 40 128 20Z") + L("M82 26Q84 36 80 44M112 24Q110 34 114 44", 3.5)
+      + CORD("M60 52Q100 66 140 52", "#b5602a", 6) + CORD("M96 60Q78 76 84 96M102 60Q112 72 108 88", "#b5602a", 3) + SHINE("M36 100Q38 84 48 74L55 79Q46 88 44 102Z")
+      + G("rotate(-24 118 176)", P("M94 176A24 17 0 1 0 142 176A24 17 0 1 0 94 176Z", "#6e3219", 'stroke-width="5"'), L("M97 176Q108 168 118 176T139 176", 3.5)) + G("rotate(38 162 168)", P("M132 168A30 22 0 1 0 192 168A30 22 0 1 0 132 168Z", "#7d3a1e"), L("M136 168Q150 157 162 168T188 168", 5), SHINE("M144 157Q152 151 162 151L162 156Q154 157 149 161Z"))
+  };
+  const PAGE = new DOMParser();
+  const art = id => document.importNode(PAGE.parseFromString(`<svg xmlns="http://www.w3.org/2000/svg" class="art" viewBox="-8 -10 216 212" aria-hidden="true" stroke="${INK}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">${ART[id]}</svg>`, "image/svg+xml").documentElement, true);
+  SK.items = { art };
+})();
