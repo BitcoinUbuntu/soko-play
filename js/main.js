@@ -68,17 +68,18 @@
   // ---- The story moves the world ----
   const stage = SK.evening.direct({ world, people, where: () => [me.x, me.z, me.yaw], you(x, z, yaw) { me.x = x; me.z = z; me.yaw = yaw; me.y = world.groundAt(x, z); }, click() { audio.cue("click"); } });
   // The day after the bad ending, until "by evening": it is light, the van and the crowd are gone, and everybody is at their own stall.
-  let dusk = false, sight = null;
+  let dusk = false, newday = false, sight = null; // newday: the morning after, when the evening ended well
   const morning = () => state.has("fin.dawn") && !state.has("story.done") && !dusk;
   const knows = () => stage.know(state.has("story.done"), state.has("end.secret"), state.has("fin.lied"));
   const settle = instant => {
     const n = state.count;
     for (const id of SK.story.TRADERS) { const lit = state.has("onboard." + id); world.setTaking(id, lit, instant); audio.layer(id, lit); }
+    audio.finish(state.has("story.done"));
     if (instant) day = DAYS[n];
     const finale = n === SK.story.TRADERS.length && !state.has("story.done");
     // By the morning after the bad ending he has driven off, and left his orange robot standing.
-    const evening = finale && !state.has("fin.dawn");
-    const stands = evening ? "evening" : state.has("fin.dawn") ? "left" : state.has("story.done") ? "names" : ""; // what is left of it the day after
+    const evening = finale && !newday && !state.has("fin.dawn");
+    const stands = evening ? "evening" : state.has("fin.dawn") ? "left" : state.has("story.done") || newday ? "names" : ""; // what is left of it the day after
     if (instant) { stage.set(stands); if (morning()) day = DAYS[1]; } else stage.want(stands);
     knows();
     stage.line(evening && (LOOK || state.has("seen.professor.offer")));
@@ -99,7 +100,7 @@
     else if (type === "sats" && n < 0) audio.cue("zap");
     if (type !== "flag") write();
   };
-  let speaking = 0, letters = 0;
+  let speaking = 0, letters = 0; const from = { x: 0, z: 0, yaw: 0 }, HER_SIDE = Math.atan2(-13 + 10.9, 33 - 33.9);
   const hooks = {
     onDream: name => audio.setDream(name),
     onVoice: who => audio.cue("voice", who),
@@ -115,13 +116,19 @@
       // Named by Graça, he takes his black hat out of the bag and puts it on, and all eyes are on him.
       if (who === "*" && talkTo === "professor" && /\bputs the hat on\b/.test(text)) { cast.professor.wear(true, true); subject = "professor"; cut = true; people.holdStill(cast.professor.node.position); }
       const counts = talkTo === "professor" && (who === "LEDGER" && /^Forty-three hands/.test(text) || who === "STATIC" && /^The goat has one bad ear/.test(text)); // a voice in his head, but the picture shows what it counts
+      if (who === "*" && !newday && talkTo === "professor" && /^It is the next morning, at Ziada's bench/.test(text)) {
+        newday = true; gather(false); settle(false); stage.set("names"); stage.morn.begins(); people.setBusy(0.45); day = DAYS[1]; cut = true; for (const id in cast) cast[id].attend?.(id === "ziada");
+        Object.assign(from, came); came.x = -10.9; came.z = 33.9; came.yaw = HER_SIDE; // from now on this is where he came from, unless the talk is left halfway
+      }
+      if (newday && who !== "*") stage.morn.speaks();
       if (who === "*" || cast[who] || counts) {
         let s = (who === "*" || counts) && talkTo === "professor" ? stage.tell(text) : null;
         if (typeof s === "string") { if (subject !== s) { subject = s; cut = true; people.holdStill(cast[s].node.position); } s = null; }
+        if (newday && s && s !== sight) { [me.x, me.z, me.yaw] = s.bot || stage.morn.BOT; me.y = world.groundAt(me.x, me.z); mark.on = base.on = false; subject = "professor"; }
         if (s !== sight) { sight = s; cut = true; people.holdStill(s ? s.at && { x: s.at[0], z: s.at[1] } : !subject || poster() && subject === talkTo ? null : cast[subject].node.position); }
         if (who === "*" && morning() && /^By evening/.test(text)) { dusk = true; day = DAYS[6]; people.setBusy(1); cut = true; }
       }
-      if (morning() && talkTo === "professor" && cast[who] && subject !== who) { subject = who; cut = true; sitBy(who); people.holdStill(cast[who].node.position); }
+      if ((morning() || newday) && talkTo === "professor" && cast[who] && subject !== who) { subject = who; cut = true; sitBy(who); people.holdStill(cast[who].node.position); }
       if (cast[who]?.node.visible && (homes.size || who === talkTo) && subject !== who) { subject = who; cut = homes.size > 0; people.holdStill(cast[who].node.position); }
       if (homes.size) stage.speaks(sight ? null : subject);
       speaking = who; letters = who === "you" ? 0 : Math.min(26, Math.ceil(text.length / 5)); mood = 0;
@@ -131,10 +138,11 @@
     },
     onTalk(who) {
       if (talkTo && !who) for (const id in cast) { cast[id].setTalking(false); cast[id].lookAt(null); cast[id].setMood("neutral"); }
-      if (!who) { bot.setTalking(false); bot.feel(null); people.holdStill(null); if (mark.on) { me.x = came.x; me.z = came.z; me.yaw = came.yaw; } mark.on = base.on = false; }
+      if (!who) { bot.setTalking(false); bot.feel(null); people.holdStill(null); if (newday && !state.has("story.done")) Object.assign(came, from); if (mark.on || newday) { me.x = came.x; me.z = came.z; me.yaw = came.yaw; } mark.on = base.on = false; }
       if (who === "professor" && !stage.on && stage.asked) { stage.set("evening"); settle(false); cut = true; }
       if (!who && stage.over()) cut = true;
       if (!who) knows(); // whoever ran away does not come back when it is over
+      if (newday) { stage.morn.ends(); people.setBusy(1); if (!state.has("story.done")) { newday = false; day = DAYS[state.count]; stage.set("evening"); settle(false); cut = true; } }
       gather(who === "professor" && cast.professor.node.visible);
       for (const id in cast) cast[id].attend?.(!!who && (id === who || homes.size > 0));
       talkTo = subject = who; sight = null; letters = 0; sayTill = 0; if (!who) audio.quiet();
@@ -391,7 +399,7 @@
     env.key.x = kx + Math.sin(ang + 0.35) * 1.25; env.key.z = kz + Math.cos(ang + 0.35) * 1.25; env.key.y = hy + 0.45; env.key.reach = 2.2;
   };
   // Where the mouths are in the window, for the tails of the balloons.
-  const point = () => ({ x: 0, y: 0, on: false }), aims = { who: null, mouth: point(), his: point(), rest: point() }, lips = point(), chin = point(), calmMouth = { x: 0, y: 0, z: 0, on: false };
+  const point = () => ({ x: 0, y: 0, on: false }), aims = { who: null, mouth: point(), lips: point(), his: point(), rest: point() }, lips = point(), chin = point(), calmMouth = { x: 0, y: 0, z: 0, on: false };
   const put = (p, x, y, z) => { p.on = ink.project(x, y, z, p); };
   // The other faces in the picture of the last evening: middle and half a head, for the words to keep clear of.
   const faces = () => {
@@ -408,6 +416,13 @@
     const c = cast[subject], n = c.node.position, wall = poster() && subject === talkTo, sin = Math.sin(ang), cos = Math.cos(ang), b = bot.node.position;
     aims.who = wall ? null : subject; aims.left = !wall && ui.shape === "tall" && recipe(homes.size ? "" : subject, "tall").px < 0.5;
     if (!wall) put(aims.mouth, n.x + sin * 0.08, n.y + c.headY - 0.07, n.z + cos * 0.08);
+    // The real mouth, and where the face ends on the left, for words that stand there: a face leans, and turns to PoWBoT.
+    aims.lips.on = false;
+    if (!wall && c.faceAt && ui.shape === "wide") {
+      let m = c.faceAt(0.14, 0.02, lips); put(chin, m.x, m.y, m.z); const x = chin.x, y = chin.y;
+      m = c.faceAt(0, 0.02, lips); put(chin, m.x, m.y, m.z); aims.lips.edge = x - Math.hypot(chin.x - x, chin.y - y) * 0.95;
+      m = c.faceAt(0.045, 0.1, lips); put(aims.lips, m.x, m.y, m.z);
+    }
     if (inside) aims.his.on = false;
     else if (ui.shape !== "wide") put(aims.his, b.x + sin * 0.2, b.y + bot.headY - (ui.shape === "tall" ? 0.13 : 0.02), b.z + cos * 0.2);
     else {
@@ -539,7 +554,7 @@
     if (bot.air) aloft = true; else if (aloft) { aloft = false; audio.land(); if (!ui.calm && world.groundAt(me.x, me.z) < 0.02 && !inside) dust.land(ground); }
     dust.update(dt, ground, TOP, TOP * RUN, ui.calm);
     // The story moves the day on slowly. Whoever is looking about picks an hour, and it comes in under a second.
-    const target = playing ? DAYS[hour >= 0 ? hour : morning() ? 1 : state.count] : DUSK[0], pace = dt * (hour < 0 ? 0.022 : 0.2);
+    const target = playing ? DAYS[hour >= 0 ? hour : morning() || newday ? 1 : state.count] : DUSK[0], pace = dt * (hour < 0 ? 0.022 : 0.2);
     if (day !== target) day += clamp(target - day, -pace, pace);
     SK.ink.daylight(day, env);
     env.time = elapsed; if (ui.busy) spoke = elapsed; env.botX = me.x; env.botZ = me.z; env.shadowX = fly.on ? fly.x : talkTo || playing ? me.x : 0; env.shadowZ = fly.on ? fly.z : talkTo || playing ? me.z : 26;

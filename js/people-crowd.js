@@ -295,7 +295,7 @@
     // The last evening's crowd (js/evening.js): out of sight till then, and never thinned out for a talk. They have a hat of their own as well.
     const evening = [];
     { const inside = rand; rand = random(1907);
-      for (const s of SK.evening.FOLK) { const p = person(s); place(p, s.x, s.z, s.yaw, true); p.act = s.act; if (s.sit) { p.seat = s.seat; p.node.position.y = s.up || 0; } p.step = s.step; if (s.peels) peeler(p); if (s.baby) onBack(p, ...s.baby); p.bread = !!s.bread; p.below = !!s.out; p.added = !!s.hand; p.out = !!s.out; p.first = s.first; p.late = s.late; p.leaves = !!s.leaves; p.from = [s.x, s.z, s.yaw]; p.evening = true; p.node.visible = false; evening.push(p); }
+      for (const s of SK.evening.FOLK) { const p = person(s); place(p, s.x, s.z, s.yaw, true); p.act = s.act; if (s.sit) { p.seat = s.seat; p.node.position.y = s.up || 0; } p.step = s.step; if (s.peels) peeler(p); if (s.baby) onBack(p, ...s.baby); p.bread = !!s.bread; p.below = !!s.out; p.added = !!s.hand; p.out = !!s.out; p.first = s.first; p.late = s.late; p.leaves = !!s.leaves; p.sings = !!s.sings; if (p.sings && p.skirt) { p.skirt.tint = p.torso.tint; p.skirt.uvShift = p.torso.uvShift; } p.from = [s.x, s.z, s.yaw]; p.evening = true; p.node.visible = false; evening.push(p); }
       rand = inside; }
     // Whoever walks round by the stage at other times is one of them then.
     const passers = walkers.filter(p => p.walk === walks[6] || p.walk === walks[7]);
@@ -308,8 +308,8 @@
     let busy = 1, stands = false, joined = null;
     const lane = { on: false, x: 0, z: 0, wide: 1.3 };
     const setBusy = k => { busy = clamp(k); const show = Math.ceil(busy * n); for (let i = 0; i < n; i++) ranked[i].node.visible = i < show || !!ranked[i].trip; if (stands) for (const p of joined || passers) p.node.visible = false; for (const p of people) if (p.other && !p.other.node.visible) p.node.visible = false; };
-    const setEvening = on => { stands = on; for (const p of evening) p.node.visible = on && !p.out && (!p.late || !!joined); setBusy(busy); };
-    const hide = (p, out) => { p.out = out; p.node.visible = stands && !out && (!p.late || !!joined); };
+    const setEvening = on => { stands = on; for (const p of evening) p.node.visible = (on && (!p.late || !!joined) || !!p.always) && !p.out; setBusy(busy); };
+    const hide = (p, out) => { p.out = out; p.node.visible = !out && (stands && (!p.late || !!joined) || !!p.always); }; // `always`: also when it is no longer that evening
     // The longest queue has taken up everybody who was walking about, and nobody else stands where it goes.
     const setLong = places => { joined = places && new Set(ranked.filter(p => !p.trip && p.land === world && (p.walk || places.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 1)))); if (stands) setEvening(true); };
 

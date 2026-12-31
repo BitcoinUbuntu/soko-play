@@ -49,7 +49,7 @@
   { const [x, z] = by(BOARD, 2.15, -0.10); man(x, z, facing(x, z, ...by(BOARD, 1.2, 0.5)), { fem: false, face: 6, wear: "straw", cloth: "#d8432f", print: 0, out: true }); }
   // The man at the back who nearly goes home, his basket on the ground beside him.
   const LEAVER = [3.3, -22.3, facing(3.3, -22.3)]; man(...LEAVER, { fem: false, face: 1, wear: "crop", cloth: "#4f9a6a", print: 0, leaves: true });
-  for (const f of SK.eveningHands.FOLK) FOLK.push(f); // and those who come for the hands (js/evening-hands.js): last, for the same reason
+  for (const f of SK.eveningHands.FOLK) FOLK.push(f); for (const f of SK.eveningMorning.CHOIR) FOLK.push(f); // and those who come for the hands (js/evening-hands.js): last, for the same reason
 
   // ---- Building ----
   // All of it, or what is there the morning after: the table, empty but for a paper pinned to it (`"left"`, the bad ending), or the
@@ -477,10 +477,12 @@
     const arm = SK.botReach.create(people.bot), POST = [0.54, -34.88, 0.10], OVER = [0.15, 1.95, -31.5]; let came = null;
     const arms = (does, sight) => { if (!came) came = where(); you(...POST); arm.set(does); people.bot.feel(does === "rises" || does === "held" ? "Surprised" : null); return sight; };
     const armDown = () => { if (!came) return false; arm.set(""); you(...came); came = null; return true; };
-    let later = null; // [seconds, what the picture shows from then on]
+    let clock = 0, later = null; // [seconds, what the picture shows from then on]
     let turned2 = null; // the picture that comes in the middle of a line
     const WORDS = { two: 2, three: 3, four: 4, six: 6 };
+    const acts = SK.acts.create({ root: crowd.root }), morn = SK.eveningMorning.create({ world, cast, crowd, folk, hands, acts, root: crowd.root }); Object.assign(world.evening, { morn, acts });
     const tell = text => {
+      const early = morn.tell(text); if (early !== undefined) return early;
       if (on === "names") return /^The blackboard is still here/.test(text) ? SIGHTS.sheet : null;
       if (on === "left") cast.ziada.attend?.(true); // she has put her work down before he gets to her
       if (on === "left" && /^At her bench, Ziada is not humming/.test(text)) return SIGHTS.tin;
@@ -568,10 +570,10 @@
     const SPOTS = [[0, -25, 13], [3, 5, 4], [2.4, 27, 6]];
     const seen = (eye, look) => { const lx = look.x - eye.x, lz = look.z - eye.z, l = Math.hypot(lx, lz) || 1; return SPOTS.some(([x, z, r]) => { const dx = x - eye.x, dz = z - eye.z, d = Math.hypot(dx, dz); return d < r + 1 || Math.acos(Math.max(-1, Math.min(1, (dx * lx + dz * lz) / (d * l)))) < 0.95 + Math.asin(Math.min(1, r / d)); }); };
     return {
-      get on() { return on === "evening"; }, get asked() { return asked === "evening"; }, get inLine() { return inLine; }, YOU, get small() { return on === "evening" && vu.off; }, get looks() { return came ? OVER : goat.on ? goat.face : su.does === "rub" ? OUT : su.does ? [sunday.node.position.x, sunday.node.position.y + sunday.headY, sunday.node.position.z] : null; }, know, set, line, tell, gathered, speaks,
+      morn, acts, get on() { return on === "evening"; }, get asked() { return asked === "evening"; }, get inLine() { return inLine; }, YOU, get small() { return on === "evening" && vu.off; }, get looks() { return came ? OVER : goat.on ? goat.face : su.does === "rub" ? OUT : su.does ? [sunday.node.position.x, sunday.node.position.y + sunday.headY, sunday.node.position.z] : null; }, know, set, line, tell, gathered, speaks,
       want(up) { asked = up; }, pats: p => goat.on === "rests" || goat.S.lies > 0.75 && goat.on ? Math.hypot(p.x - YOU[0], p.z - YOU[1]) < 0.1 && Math.abs(SK.math.turn(p.yaw - YOU[2])) < 0.1 : false, over() { later = null; return armDown(); }, next() { const s = turned2; turned2 = null; return s; },
       update(eye, look, dt) {
-        board.update(dt); if (ks.does && ks.does !== "said") rising(dt); if (z.t >= 0) comes(dt); if (su.does || su.lay >= 0) shines(dt); if (mu.t >= 0) beats(dt); if (vu.up) clicks(dt); books.update(dt); tells.update(dt); hands.update(dt); goat.update(dt); arm.update(dt); if (arm.S.does === "waves then" && arm.S.t > 3.3) people.bot.feel("Surprised"); if (later && (later[0] -= dt) < 0) { const f = later[1]; later = null; turned2 = f(); }
+        acts.update(dt); morn.update(dt, clock += dt); board.update(dt); if (ks.does && ks.does !== "said") rising(dt); if (z.t >= 0) comes(dt); if (su.does || su.lay >= 0) shines(dt); if (mu.t >= 0) beats(dt); if (vu.up) clicks(dt); books.update(dt); tells.update(dt); hands.update(dt); goat.update(dt); arm.update(dt); if (arm.S.does === "waves then" && arm.S.t > 3.3) people.bot.feel("Surprised"); if (later && (later[0] -= dt) < 0) { const f = later[1]; later = null; turned2 = f(); }
         if (goat.on === "out" && goat.S.t > 3.0) { goat.nears(NEAR, UPTO, BED); turned2 = SIGHTS.lies; }
         // It shakes as the engine starts, gathers way backwards, and stops where the van can pass. On to the next line, and it is there already.
         if (drive.t >= 0) { drive.t += dt; const u = Math.min(1, Math.max(0, drive.t - 0.7) / 4.6), k = u * u * u * (u * (6 * u - 15) + 10); drives(WAY_OUT * k); lorry.position.y = Math.sin(drive.t * 46) * 0.004; lorry.rotation.x = Math.sin(Math.PI * 2 * u) * -0.010; }
