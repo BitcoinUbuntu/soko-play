@@ -313,13 +313,16 @@
       const up = Math.min(...aims.others.filter(o => o.x + o.r > b.x0 + x && o.x - o.r < b.x0 + x + b.w).map(o => o.y - o.r)) - 10 - b.h - b.y0;
       return [x, up >= high && up < y && m - up <= b.h && hides(b, b.x0 + x, b.y0 + up) < now ? up : y];
     };
+    const crossed = { who: null, x: 0 };
     const settle = (el, b, p) => {
       if (!p || !b.who || root.dataset.shape !== "wide") { if (!b.on) { b.x = b.x0; b.y = b.y0; } return; }
       if (!b.on || Math.hypot(p.x - b.on.x, p.y - b.on.y) > Math.max(24, (p.gap || 0) * .8)) {
         let [x, y] = spotOf(b, p);
         if (b.across === undefined && b.to === "mouth") {
           const left = leftOf(p) - b.w;
-          b.across = left > 20 && hides(b, b.x0 + x, b.y0 + y) > hides(b, left, b.y0 + y);
+          // Once over there, the next words of the same speaker stay there while the picture is the same.
+          const there = hides(b, left, b.y0 + y), here = hides(b, b.x0 + x, b.y0 + y), stay = crossed.who === b.who && Math.abs(crossed.x - p.x) < 24;
+          b.across = left > 20 && (here > there || stay && aims.others.length && here === there); crossed.who = b.across ? b.who : null; crossed.x = p.x;
           if (b.across) { [x, y] = spotOf(b, p); el.classList.add("across"); }
         }
         const first = !b.on; if (first) el.style.transition = "none";   // it appears in its place, and only slides from there
