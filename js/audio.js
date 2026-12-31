@@ -128,6 +128,7 @@
       voice: who => { if (!open()) return; const [notes, gap, how] = SAYS[who]; hushed = ctx.currentTime + 1.8; chord([41, 48], 0.02, { long: 1.9, wave: "triangle", bright: 500, gain: 0.14 }); chord([79, 84], 0.09, { at: 0.5, long: 0.7, gain: 0.05 }); chord(notes, gap, { at: 0.74, gain: 0.12, ...how }); },
       zap: () => { if (!open()) return; const t = ctx.currentTime; pluck(t, 1500, { gain: 0.12, long: 0.3, wave: "square", bright: 5000, sound: true, bend: 1.2 }); hit(t, 5200, 0.12, 0.14, 0.7, true); chord([84, 89], 0.1); },
       tap: () => { if (!open()) return; hit(ctx.currentTime, 2300, 0.05, 0.03, 2, true); },
+      click: () => { if (!open()) return; const t = ctx.currentTime; hit(t, 3200, 0.16, 0.02, 3, true); hit(t + 0.03, 1100, 0.12, 0.05, 2, true); }, // a big switch: over, and home
       page: () => { if (!open()) return; hit(ctx.currentTime, 1700, 0.09, 0.12, 0.5, true); },
       refuse: () => chord([60, 60], 0.12, { long: 0.18, wave: "triangle" })
     };
@@ -178,11 +179,11 @@
       say(text, quick) { const notes = SK.robotVoice.vary(SK.robotVoice.plan(text, quick)); if (ctx && ctx.state === "running") mouth.say(notes); return SK.robotVoice.lasts(notes); },
       quiet() { mouth?.hush(0.15); },
       // A syllable of speech: a soft reed near the speaker's own pitch.
-      blip(who, letter) {
+      blip(who, letter, loud = 1) {
         if (!ctx) return;
         const base = VOICE[who] || 0, t = ctx.currentTime;
         if (!base) { pluck(t, 520 + (letter % 5) * 40, { gain: 0.022, long: 0.06, sound: true }); return; }
-        pluck(t, base * (0.92 + (letter % 7) * 0.035), { gain: 0.1, long: 0.095, wave: "triangle", mix: 0.5, ratio: 2 + (letter % 3), bright: 700 + (letter % 5) * 260, sound: true });
+        pluck(t, base * (0.92 + (letter % 7) * 0.035), { gain: 0.1 * loud, long: 0.095, wave: "triangle", mix: 0.5, ratio: 2 + (letter % 3), bright: 700 + (letter % 5) * 260, sound: true });
       },
       // A new player in the band is always heard: the song starts up again for it.
       layer(id, active) {

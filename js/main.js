@@ -66,7 +66,7 @@
   };
 
   // ---- The story moves the world ----
-  const stage = SK.evening.direct({ world, people, you(x, z, yaw) { me.x = x; me.z = z; me.yaw = yaw; me.y = world.groundAt(x, z); } });
+  const stage = SK.evening.direct({ world, people, you(x, z, yaw) { me.x = x; me.z = z; me.yaw = yaw; me.y = world.groundAt(x, z); }, click() { audio.cue("click"); } });
   // The day after the bad ending, until "by evening": it is light, the van and the crowd are gone, and everybody is at their own stall.
   let dusk = false, sight = null;
   const morning = () => state.has("fin.dawn") && !state.has("story.done") && !dusk;
@@ -525,7 +525,7 @@
       if (ui.paying) bot.look(null); else if (base.on) bot.look((c.node.position.x + eye.x) / 2, (c.node.position.y + c.headY + eye.y) / 2, (c.node.position.z + eye.z) / 2);
       else if (stage.looks) bot.look(...stage.looks);
       else bot.look(c.node.position.x, c.node.position.y + c.headY, c.node.position.z);
-      if (letters > 0 && elapsed > blipAt) { audio.blip(speaking, Math.floor(Math.random() * 97)); letters--; blipAt = elapsed + 0.062 + Math.random() * 0.03; if (!letters) { cast[speaking]?.setTalking(false); bot.setTalking(false); } }
+      if (letters > 0 && elapsed > blipAt) { audio.blip(speaking, Math.floor(Math.random() * 97), speaking === "professor" && stage.small ? 0.4 : 1); letters--; blipAt = elapsed + 0.062 + Math.random() * 0.03; if (!letters) { cast[speaking]?.setTalking(false); bot.setTalking(false); } }
     }
     if (sayTill && elapsed > sayTill) { sayTill = 0; if (speaking === "you") bot.setTalking(false); }
     view(dt); if (stage.update(eye, look, dt)) settle(false);

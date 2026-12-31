@@ -14,7 +14,16 @@
 <body>
 <canvas id="view" aria-label="The market, seen in three dimensions"></canvas>
 <div id="ui"></div>
+<div id="loading" role="status">
+<div class="load-road" aria-hidden="true">
+<img class="load-shop" src="art/loading-shop.webp" width="517" height="330" alt="">
+<div class="load-way"><div class="load-bot"><i></i><i></i><i></i><img src="art/loading-bot.webp" width="217" height="300" alt=""></div></div>
+</div>
+<p class="load-words">Setting up the market<span aria-hidden="true"><b>.</b><b>.</b><b>.</b></span></p>
+<p class="load-more">The first visit takes a little longer.</p>
+</div>
 <noscript><p class="noscript">SOKO is drawn by your browser with JavaScript. Turn it on to enter the market.</p></noscript>
+<script defer src="js/loading.js"></script>
 <script defer src="js/math.js"></script>
 <script defer src="js/kit.js"></script>
 <script defer src="js/ink-sky.js"></script>
