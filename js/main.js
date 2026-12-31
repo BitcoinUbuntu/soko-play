@@ -390,7 +390,7 @@
     env.key.x = kx + Math.sin(ang + 0.35) * 1.25; env.key.z = kz + Math.cos(ang + 0.35) * 1.25; env.key.y = hy + 0.45; env.key.reach = 2.2;
   };
   // Where the mouths are in the window, for the tails of the balloons.
-  const point = () => ({ x: 0, y: 0, on: false }), aims = { who: null, mouth: point(), his: point(), rest: point() }, lips = point(), chin = point(), calmMouth = { x: 0, y: 0, z: 0, on: false };
+  const point = () => ({ x: 0, y: 0, on: false }), aims = { who: null, mouth: point(), lips: point(), his: point(), rest: point() }, lips = point(), chin = point(), calmMouth = { x: 0, y: 0, z: 0, on: false };
   const put = (p, x, y, z) => { p.on = ink.project(x, y, z, p); };
   // The other faces in the picture of the last evening: middle and half a head, for the words to keep clear of.
   const faces = () => {
@@ -407,6 +407,13 @@
     const c = cast[subject], n = c.node.position, wall = poster() && subject === talkTo, sin = Math.sin(ang), cos = Math.cos(ang), b = bot.node.position;
     aims.who = wall ? null : subject; aims.left = !wall && ui.shape === "tall" && recipe(homes.size ? "" : subject, "tall").px < 0.5;
     if (!wall) put(aims.mouth, n.x + sin * 0.08, n.y + c.headY - 0.07, n.z + cos * 0.08);
+    // The real mouth, and where the face ends on the left, for words that stand there: a face leans, and turns to PoWBoT.
+    aims.lips.on = false;
+    if (!wall && c.faceAt && ui.shape === "wide") {
+      let m = c.faceAt(0.14, 0.02, lips); put(chin, m.x, m.y, m.z); const x = chin.x, y = chin.y;
+      m = c.faceAt(0, 0.02, lips); put(chin, m.x, m.y, m.z); aims.lips.edge = x - Math.hypot(chin.x - x, chin.y - y) * 0.95;
+      m = c.faceAt(0.045, 0.1, lips); put(aims.lips, m.x, m.y, m.z);
+    }
     if (inside) aims.his.on = false;
     else if (ui.shape !== "wide") put(aims.his, b.x + sin * 0.2, b.y + bot.headY - (ui.shape === "tall" ? 0.13 : 0.02), b.z + cos * 0.2);
     else {

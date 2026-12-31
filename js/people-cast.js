@@ -639,6 +639,12 @@
         const X = b[o] * x + b[o + 2] * z + b[o + 3], Y = b[o + 4] * x + b[o + 6] * z + b[o + 7], Z = b[o + 8] * x + b[o + 10] * z + b[o + 11];
         for (let q = 0; q < 3; q++) out[q] = m[q] * X + m[4 + q] * Y + m[8 + q] * Z + m[12 + q];
       } : legs ? (i, out) => { const m = legs[i].sh.world; for (let q = 0; q < 3; q++) out[q] = m[4 + q] * -0.40 + m[8 + q] * 0.04 + m[12 + q]; } : null,
+      // Where a point on the middle line of the face is in the market just now, `up` metres above the chin and `out` in front of the neck.
+      faceAt: flesh?.model.at.head !== undefined ? (up, out, p) => {
+        const M = flesh.model, k = M.at.head, b = flesh.bones, m = body.world, y = flesh.chin + up, z = M.heads[k][2] + out, o = k * 12;
+        const X = b[o + 1] * y + b[o + 2] * z + b[o + 3], Y = b[o + 5] * y + b[o + 6] * z + b[o + 7], Z = b[o + 9] * y + b[o + 10] * z + b[o + 11];
+        p.x = m[0] * X + m[4] * Y + m[8] * Z + m[12]; p.y = m[1] * X + m[5] * Y + m[9] * Z + m[13]; p.z = m[2] * X + m[6] * Y + m[10] * Z + m[14]; return p;
+      } : null,
       // While PoWBoT is talking with somebody they do nothing else.
       attend(on) { engaged = !!on; },
       // Down on the ground, or up again: `onGround` in the cast says how.

@@ -248,7 +248,7 @@
     // The market is the page. What is said aloud is in balloons over it, with a tail to whoever is saying it; PoWBoT's own
     // head is the dark panel, where the voices speak and the answers wait. Everything said is also kept in `log`, to read back.
     const shapeOf = () => innerHeight > innerWidth * 1.05 ? "tall" : innerHeight <= 520 ? "side" : "wide";
-    const log = h("div.log"), aims = { who: null, others: [], mouth: { x: 0, y: 0, on: false }, his: { x: 0, y: 0, on: false } };
+    const log = h("div.log"), aims = { who: null, others: [], mouth: { x: 0, y: 0, on: false }, lips: { on: false }, his: { x: 0, y: 0, on: false } };
     let unread = 0;
     const bookButton = () => { const b = h("button.tool.journal", { onclick: () => notebook(), title: "Journal (J)" }, icon("book")); counted(b); return b; };
     const counted = b => { b.querySelector(".new")?.remove(); if (unread) b.append(h("span.new", { "aria-hidden": "true" }, String(unread))); b.setAttribute("aria-label", unread ? `Journal, ${unread} new` : "Journal"); };
@@ -290,6 +290,9 @@
     const WIDE_TAIL = 150, PLATE = 106, beside = () => innerHeight * .082; // PLATE: clear of the name plate; beside: from the mouth to past the cheek
     // How many other faces the words would lie over there: on the last evening somebody may stand beside whoever speaks.
     const hides = (b, x, y) => aims.others.filter(o => o.x + o.r > x && o.x - o.r < x + b.w && o.y + o.r > y && o.y - o.r < y + b.h).length;
+    // Words on the left of a face stand clear of it, and their tail aims at the real mouth, which is often turned that way.
+    const leftOf = p => aims.lips.on ? aims.lips.edge - 24 : p.x - beside();
+    const onLeft = b => b.to === "mouth" && aims.lips.on && root.dataset.shape === "wide" && (b.across || root.classList.contains("paying"));
     const spotOf = (b, p) => {
       if (b.to === "his") {
         const m = b.y0 - p.y, most = innerHeight * .158, clear = p.gap + 34, left = Math.max(0, p.x + clear + 6 - b.x0);
@@ -299,19 +302,23 @@
       }
       const m = p.y - b.y0, level = m - b.h * .7;
       if (root.classList.contains("paying") || b.across) {
-        const left = p.x - beside() - b.w, y = Math.max(PLATE, p.y - b.h * .6);
+        const left = leftOf(p) - b.w, y = Math.max(PLATE, (aims.lips.on ? aims.lips.y : p.y) - b.h * .6);
         return [left - b.x0, (hides(b, left, y) > hides(b, left, PLATE) ? PLATE : y) - b.y0];
       }
       // In a big window they come nearer, for the tail to reach.
       const x = Math.min(0, p.x + Math.max(122, beside() + 36) - b.x0), y = m - b.h >= 44 ? Math.max(0, m - b.h - 70) : m - b.h >= 8 ? Math.max(-18, m - b.h - 44) : Math.max(0, Math.min(48, level)), high = 78 - b.y0;
-      return [x, m - high - b.h >= 26 && hides(b, b.x0 + x, b.y0 + y) > hides(b, b.x0 + x, 78) ? high : y];
+      const now = hides(b, b.x0 + x, b.y0 + y); if (!now) return [x, y];
+      if (m - high - b.h >= 26 && hides(b, b.x0 + x, 78) < now) return [x, high];
+      // Or up only as far as it takes, with the mouth still beside the words.
+      const up = Math.min(...aims.others.filter(o => o.x + o.r > b.x0 + x && o.x - o.r < b.x0 + x + b.w).map(o => o.y - o.r)) - 10 - b.h - b.y0;
+      return [x, up >= high && up < y && m - up <= b.h && hides(b, b.x0 + x, b.y0 + up) < now ? up : y];
     };
     const settle = (el, b, p) => {
       if (!p || !b.who || root.dataset.shape !== "wide") { if (!b.on) { b.x = b.x0; b.y = b.y0; } return; }
       if (!b.on || Math.hypot(p.x - b.on.x, p.y - b.on.y) > Math.max(24, (p.gap || 0) * .8)) {
         let [x, y] = spotOf(b, p);
         if (b.across === undefined && b.to === "mouth") {
-          const left = p.x - beside() - b.w;
+          const left = leftOf(p) - b.w;
           b.across = left > 20 && hides(b, b.x0 + x, b.y0 + y) > hides(b, left, b.y0 + y);
           if (b.across) { [x, y] = spotOf(b, p); el.classList.add("across"); }
         }
@@ -326,9 +333,10 @@
       const p = b.to && !T.dream && (b.to === "his" || aims.who === b.who) && aims[b.to], wide = root.dataset.shape === "wide";
       // Whoever is outside the picture gets no tail: it would point into nothing.
       const on = p && p.on && (!wide || p.x > 0 && p.x < innerWidth && p.y > 0 && p.y < innerHeight);
-      b.tx = p && p.on ? p.x : NaN; b.ty = p && p.on ? p.y : NaN;
       settle(el, b, on && (b.to === "his" && aims.rest || p));
-      const x = on && p.x - b.x, y = on && p.y - b.y, off = Math.max(-y, y - b.h);
+      const q = on && onLeft(b) ? aims.lips : p;
+      b.tx = p && p.on ? q.x : NaN; b.ty = p && p.on ? q.y : NaN;
+      const x = on && q.x - b.x, y = on && q.y - b.y, off = Math.max(-y, y - b.h);
       b.flat = on && wide ? off >= (b.flat ? 10 : 24) : undefined;   // once from the top or bottom, not from the side at the next nod
       const gap = p?.gap && Math.max(8, Math.min(p.gap, (b.flat ? off : Math.max(-x, x - b.w)) - 20));   // his head nods towards the words: the tail gives way, and stays
       const d = SK.balloon.path(b.w, b.h, b.kind, hash(b.text), b.face ? { x: b.w + 36, y: b.h * .5 + 5, max: 30, gap: 5 } : on ? { x, y, flat: b.flat, gap, max: { wide: WIDE_TAIL, tall: 64, side: talkBox.classList.contains("minded") ? 50 : 130 }[root.dataset.shape] } : null);
@@ -353,7 +361,7 @@
     const aim = p => {
       // The picture has gone from whoever spoke last to somebody else: their words go with it.
       if (T && p.who && p.who !== aims.who) for (const [el, b] of drawn) if (b.to === "mouth" && b.who !== p.who && el.classList.contains("past")) { drawn.delete(el); el.remove(); }
-      aims.who = p.who; aims.others = p.others || [];
+      aims.who = p.who; aims.others = p.others || []; Object.assign(aims.lips, p.lips);
       for (const k of ["mouth", "his"]) { aims[k].x = p[k].x; aims[k].y = p[k].y; aims[k].on = p[k].on; aims[k].gap = p[k].gap; }
       aims.rest = p.rest?.on ? { x: p.rest.x, y: p.rest.y, gap: p.his.gap } : null;
       if (!T || T.dream) return;
@@ -361,7 +369,7 @@
       if (talkBox.classList.contains("leftward") !== !!p.left) { talkBox.classList.toggle("leftward", !!p.left); layout(); }
       for (const [el, b] of drawn) {
         if (!b.to) continue;
-        const to = aims[b.to], on = to.on && (b.to === "his" || aims.who === b.who);
+        const to = onLeft(b) ? aims.lips : aims[b.to], on = aims[b.to].on && (b.to === "his" || aims.who === b.who);
         // A new line may come with a new picture: this is the first look at it, so the balloon finds its place again.
         const fresh = b.fresh; if (fresh) { b.fresh = false; b.on = null; b.across = undefined; el.classList.remove("across"); }
         if (fresh || on !== !Number.isNaN(b.tx) || on && Math.hypot(to.x - b.tx, to.y - b.ty) > 3) trace(el, b);
