@@ -243,7 +243,7 @@ allocation-free frame loop, pooled effects, nothing truncated, keyboard, touch a
 | js/videos.js | PoWBoT's public clips by country | `SK.videos` |
 | js/audio.js | synthesised music and cues, and the ears | `SK.audio` |
 | js/robot-voice.js | how PoWBoT speaks: the tune of a line, whistled, without words | `SK.robotVoice` |
-| js/recordings.js, js/effects.js, js/trades.js, js/soundscape.js, js/train-sound.js | the market you hear: recorded loops, sounds made in code, what stands where, and the train | `SK.recordings`, `SK.effects`, `SK.trainSound`, `SK.trades`, `SK.soundscape` |
+| js/recordings.js, js/effects.js, js/soundscape.js, js/train-sound.js | the market you hear: recorded loops, short sounds, what stands where, and the train | `SK.recordings`, `SK.effects`, `SK.trainSound`, `SK.soundscape` |
 | js/main.js | loop, input, camera, glue, save | `SK.game` |
 
 ## Finale gating
