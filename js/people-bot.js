@@ -256,7 +256,7 @@
     let humour = null, flashT = 9, hopT = 9, again = false, air = 0; const lamp = node({ matrix: mat4.create() }), flash = { node: lamp, t: 0 }; add(R.frame, lamp);
     const eyes = [["Eye left", "Eye shine left"], ["Eye right", "Eye shine right"]].map(p => ({ parts: p.map(n => G[n]), Happy: 0, Wide: 0, Shut: 0, closed: 0, open: 0 })), mouth = { parts: [G.Mouth, G.Tongue], Smile: 0, Laugh: 0, Surprised: 0, Talk: 0 };
     let speed = 0, want = 0, drive = 0, waveT = 9, nodT = 0, scanT = 0, happy = 0, idleT = 4, fidget = 0, fidgetT = 0, blinkAt = 2, talking = false, syl = 0, lips = "Smile", hold = 0, last = null, spinning = 0, rolled = [0, 0];
-    let yaw = 0, nod = 0, tilt = 0, twist = 0, pivot = 0, eyeX = 0, eyeZ = 0, scan = 0, beat = 0, going = 0, peer = 0, act = null, actT = 0, stood = 0, aside = 0, whirled = 0, bag = [], did = null, lately = null;
+    let yaw = 0, nod = 0, tilt = 0, twist = 0, pivot = 0, eyeX = 0, eyeZ = 0, scan = 0, beat = 0, going = 0, peer = 0, stroke = 0, act = null, actT = 0, stood = 0, aside = 0, whirled = 0, bag = [], did = null, lately = null;
     const s0 = { yaw: 0, nod: 0, tilt: 0, bob: 0, lean: 0, turn: 0, hop: 0, whirl: 0, wagLeft: 0, wagRight: 0, blink: 0, eyeX: 0, eyeZ: 0, scan: 0, arms: 0, elbows: 0, pump: 0 }, S0 = { ...s0, face: null }, shownS = { ...s0 }, left = { ...s0 };
     const weight = () => ({ x: 0, v: 0 }), pitch = weight(), roll = weight(), mast = [weight(), weight()], spot = { x: 0, y: 0, z: 0 }; let look = null;
     // Each arm: springs at the shoulder, the elbow and the wrist, forward and outward, and the angles they come to.
@@ -288,6 +288,7 @@
       get flash() { if (flashT >= 0.6 || dig <= way.takes || !root.visible) return null; flash.t = flashT; return flash; },
       // Starts one of the movements for standing about, by name (for looking at them; he picks his own).
       play(name) { if (ACTS[name]) { act = name; actT = 0; fidgetT = 0; } else { act = null; fidget = 1 + SMALL.indexOf(name); fidgetT = 2.6; } },
+      pats: false,   // his left hand rests on the back of something that lies beside him, and strokes it
       calm: false,   // for whoever asks for less motion: only the quiet ones
       // The face he keeps when he isn't speaking: "Smile", "Laugh" or "Surprised"; nothing is his own business again.
       feel(name) { humour = name || null; },
@@ -306,7 +307,7 @@
         for (let i = 0; i < 3; i++) ear[i] = (on(i * 4) + H[i * 4 + 2]) * 0.7;
       },
       update(dt, t) {
-        const step = Math.max(dt, 1e-3), still = want < 0.06 && drive < 0.06, free = still && !wantPhone && !talking && scanT <= 0 && !(look && hold > 0) && hopT >= HOP.over;
+        const step = Math.max(dt, 1e-3), still = want < 0.06 && drive < 0.06, free = still && !bot.pats && !wantPhone && !talking && scanT <= 0 && !(look && hold > 0) && hopT >= HOP.over;
         // Left standing, he finds something to do: a quiet thing first, then anything he hasn't done lately. He dozes only once he has stood a while.
         stood = free ? stood + dt : 0; if (act && (!free || actT > ACTS[act].time)) { act = null; idleT = 4 + rand() * 5; } actT += dt;
         const s = S0; for (const k in s0) s[k] = 0; s.face = null; const lit = s.flash; s.flash = false; if (act) ACTS[act].run(s, actT, aside);
@@ -374,7 +375,7 @@
         // His arms. They stay behind when he sets off and run on when he stops, hang straight down however he leans, are flung outward in a bend
         // and wrung round when he turns on the spot. The forearm follows the arm, and the hand the forearm, each a little later.
         const X = MOVES.arm, E = MOVES.elbow, H = MOVES.wrist, S = MOVES.sway, side = -spinning * speed;
-        const glee = happy > 0 ? smooth(0, 0.4, happy) : 0, loosen = idle && fidget === 5 ? on * 0.42 : 0; peer += ((idle && fidget === 6 ? on : 0) - peer) * damp(12, dt); if (peer < 0.001) peer = 0;
+        const glee = happy > 0 ? smooth(0, 0.4, happy) : 0, loosen = idle && fidget === 5 ? on * 0.42 : 0; peer += ((idle && fidget === 6 ? on : 0) - peer) * damp(12, dt); if (peer < 0.001) peer = 0; stroke += ((bot.pats && still && !dig ? 1 : 0) - stroke) * damp(4, dt); if (stroke < 0.001) stroke = 0;
         for (const a of arms) {
           const l = a.sign > 0, q = a.s, one = Math.sin(beat + (l ? 0 : 2.7)), two = Math.sin(beat * (l ? 0.57 : 0.66) + (l ? 1 : 4));
           const back = -push * X.lag - pitch.x * X.hang - speed * X.trail + a.sign * wring * X.spin * 0.12, away = a.sign * side * X.bend + Math.min(0.2, spinning * spinning * 0.012);
@@ -384,6 +385,7 @@
           q.elbowOut = clear(spring(a.elbowOut, away * 0.6 - a.armOut.v * 0.03, E.quick, E.calm + 0.1, dt), E.inward);
           q.wrist = soft(spring(a.wrist, -(a.arm.v + a.elbow.v) * 0.05 * H.follow, H.quick, H.calm, dt), H.most); q.wristOut = clear(spring(a.wristOut, -(a.armOut.v + a.elbowOut.v) * 0.03, H.quick, H.calm, dt), H.inward);
           if (l && peer) { q.arm += 0.45 * peer; q.elbow += 0.85 * peer; }
+          if (l && stroke) { const k = Math.sin(t * 1.9) * between(t % 9, 0.5, 1.4, 4.6, 5.6); q.arm += (-0.15 + 0.07 * k) * stroke; q.armOut += 0.12 * stroke; q.elbow += (0.85 + 0.05 * k) * stroke; }
           let loosely = 1 - smooth(0, way.takes, dig), wide = 0;
           a.pose.set(loose.arms[a.side]);
           if (dig > 0) { const keys = l ? way.left : way.keys, first = keys[0][1]; A.loosen(a.side, a.pose); first.set(a.pose); if (l) keys[1][1].set(a.pose); const from = l ? keys[1][0] : 0; A.fasten(a.side, A.track(a.pose, keys, dig), smooth(from, from + 0.18, dig) * (1 - smooth(way.done - 0.25, way.done, dig)) * 0.75); if (l) { const T = way.done; loosely = 1 - smooth(keys[1][0], T - 0.3, dig); wide = smooth(keys[1][0], T - 0.4, dig) * (1 - smooth(T - 0.22, T, dig)); } }
