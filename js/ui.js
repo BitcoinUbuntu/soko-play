@@ -345,7 +345,7 @@
       el.style.animation = ""; el.style.transition = "";
     };
     const balloon = (el, kind, text, { to = null, who = null, face = null } = {}) => {
-      const fall = s("path", { class: "fall", transform: "translate(5 5)" }), body = s("path", { class: "body" }), b = { kind, text, to, who, face, fall, body };
+      const fall = s("path", { class: "fall", transform: "translate(5 5)" }), body = s("path", { class: "body" }), b = { kind, text, to, who, face, fall, body, fresh: true };
       el.prepend(s("svg", { class: "shape", "aria-hidden": "true" }, fall, body));
       drawn.set(el, b);
       measure(el, b);
@@ -362,7 +362,9 @@
       for (const [el, b] of drawn) {
         if (!b.to) continue;
         const to = aims[b.to], on = to.on && (b.to === "his" || aims.who === b.who);
-        if (on !== !Number.isNaN(b.tx) || on && Math.hypot(to.x - b.tx, to.y - b.ty) > 3) trace(el, b);
+        // A new line may come with a new picture: this is the first look at it, so the balloon finds its place again.
+        const fresh = b.fresh; if (fresh) { b.fresh = false; b.on = null; b.across = undefined; el.classList.remove("across"); }
+        if (fresh || on !== !Number.isNaN(b.tx) || on && Math.hypot(to.x - b.tx, to.y - b.ty) > 3) trace(el, b);
       }
     };
     // With the panel open there is a face where narration usually goes: it moves under their balloon, if that leaves room.
