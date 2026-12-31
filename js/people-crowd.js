@@ -304,7 +304,7 @@
     for (const n of [cart, bike, moto, ...spin]) n.castShadow = false;
     const things = [{ thing: cart, owner: pusher }, { thing: bike, owner: rider }, { thing: moto, owner: boda }];
     let busy = 1, stands = false, joined = null;
-    const lane = { on: false, x: 0, z: 0 };
+    const lane = { on: false, x: 0, z: 0, wide: 1.3 };
     const setBusy = k => { busy = clamp(k); const show = Math.ceil(busy * n); for (let i = 0; i < n; i++) ranked[i].node.visible = i < show || !!ranked[i].trip; if (stands) for (const p of joined || passers) p.node.visible = false; for (const p of people) if (p.other && !p.other.node.visible) p.node.visible = false; };
     const setEvening = on => { stands = on; for (const p of evening) p.node.visible = on && !p.out && (!p.late || !!joined); setBusy(busy); };
     const hide = (p, out) => { p.out = out; p.node.visible = stands && !out && (!p.late || !!joined); };
@@ -443,7 +443,7 @@
       for (const p of people) {
         if (!p.node.visible) continue;
         // Nobody walks between the camera and two people talking.
-        if (lane.on && !p.peels && !p.touches && !p.leaves) { const vx = eye.x - lane.x, vz = eye.z - lane.z, k = ((p.x - lane.x) * vx + (p.z - lane.z) * vz) / (vx * vx + vz * vz || 1); p.aside = k > -0.1 && k < 1.5 && Math.hypot(p.x - lane.x - vx * k, p.z - lane.z - vz * k) < 1.3; } else p.aside = false;
+        if (lane.on && !p.peels && !p.touches && !p.leaves) { const vx = eye.x - lane.x, vz = eye.z - lane.z, k = ((p.x - lane.x) * vx + (p.z - lane.z) * vz) / (vx * vx + vz * vz || 1); p.aside = k > -0.1 && k < 1.5 && Math.hypot(p.x - lane.x - vx * k, p.z - lane.z - vz * k) < lane.wide; } else p.aside = false;
         const d = Math.hypot(p.x - eye.x, p.z - eye.z), every = !SK.math.PHONE ? 1 : d > 60 ? 6 : d > 34 ? 3 : 1, rest = p.node.away ? 4 : every; // nobody sees them: every fourth picture is enough
         p.slow += dt;
         // Near: every part, and a plain figure for the shadow. Further off: the plain figure alone. Past that, nobody.

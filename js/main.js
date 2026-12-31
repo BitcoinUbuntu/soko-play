@@ -436,10 +436,19 @@
     wantLook.x = me.x; wantLook.y = h + over; wantLook.z = me.z;
     wantEye.x = me.x + dx * room; wantEye.z = me.z + dz * room; wantEye.y = Math.max(h + dy * room + over, world.groundAt(wantEye.x, wantEye.z) + EYE_LOW);
   };
-  const frameTitle = () => {
-    const t = ui.calm ? 0 : elapsed * 0.05, tall = canvas.clientHeight > canvas.clientWidth;
-    wantEye.x = world.spawn.x + 3.5 + Math.sin(t) * 2.5; wantEye.y = 3.4 + Math.sin(t * 0.7) * 0.4; wantEye.z = world.spawn.z - (tall ? 1 : 5);
-    wantLook.x = -1; wantLook.y = tall ? 2 : 4.2; wantLook.z = 0;
+  // The title: the gate at dusk, every bulb lit, and PoWBoT in front of it, waving at whoever is there. In a wide window he
+  // stands to the right of the words, in a tall one between them and the menu.
+  const DUSK = [0.92];
+  let hail = 2.2;
+  const frameTitle = dt => {
+    const t = ui.calm ? 0 : elapsed * 0.16, wide = canvas.clientWidth / Math.max(1, canvas.clientHeight), side = smooth(0.85, 1.35, wide), far = lerp(lerp(4.5, 3.5, smooth(0.5, 0.75, wide)), 2.75, side);
+    wantEye.x = Math.sin(t) * 0.12; wantEye.y = lerp(0.8, 0.95, side) + Math.sin(t * 0.7) * 0.04; wantEye.z = 36.7;
+    me.x = Math.min(lerp(0, 0.5, side) * far * tangent * wide, 2.3); me.z = wantEye.z - far; me.y = world.groundAt(me.x, me.z);
+    me.yaw = Math.atan2(wantEye.x - me.x, far);
+    wantLook.x = 0.25 * side; wantLook.y = lerp(0.1, 1.7, side); wantLook.z = 20;
+    bot.look(wantEye.x, wantEye.y + 0.1, wantEye.z);
+    people.holdStill(me, 3.9); // nobody walks between him and us, or up close behind the words
+    if (!ui.calm && cam.fade > 0.6 && (hail -= dt) < 0) { bot.wave(); hail = 11 + Math.random() * 6; }
   };
   const WAKE = 2.8, GLIDE = 0.42; // seconds
   let woke = false, wokeAt = 0, framed = "", glide = 0;
@@ -448,7 +457,7 @@
     env.key.reach = 0; lookOut();
     if (over) { wantEye.x = over[0]; wantEye.y = over[1]; wantEye.z = over[2]; wantLook.x = over[3]; wantLook.y = over[4]; wantLook.z = over[5]; }
     else if (talkTo && sight) { const s = ui.shape === "tall" ? sight.tall : sight; [wantEye.x, wantEye.y, wantEye.z] = s.eye; [wantLook.x, wantLook.y, wantLook.z] = s.look; if (sight.key) { [env.key.x, env.key.y, env.key.z] = sight.key; env.key.reach = 2.2; } }
-    else if (talkTo) frameTalk(); else if (fly.on) frameFly(); else if (playing) frameWalk(dt); else frameTitle();
+    else if (talkTo) frameTalk(); else if (fly.on) frameFly(); else if (playing) frameWalk(dt); else frameTitle(dt);
     frameEyes(dt);
     // Walking, the camera trails, but out of his own eyes it must not; in a talk every change of shot is one short move that arrives and stops.
     const shotNow = talkTo && !over ? `${subject} ${shot} ${ui.shape} ${raised()} ${ui.paying}` : "";
@@ -502,7 +511,7 @@
     if (bot.air) aloft = true; else if (aloft) { aloft = false; audio.land(); if (!ui.calm && world.groundAt(me.x, me.z) < 0.02 && !inside) dust.land(ground); }
     dust.update(dt, ground, TOP, TOP * RUN, ui.calm);
     // The story moves the day on slowly. Whoever is looking about picks an hour, and it comes in under a second.
-    const target = DAYS[hour >= 0 ? hour : morning() ? 1 : state.count], pace = dt * (hour < 0 ? 0.022 : 0.2);
+    const target = playing ? DAYS[hour >= 0 ? hour : morning() ? 1 : state.count] : DUSK[0], pace = dt * (hour < 0 ? 0.022 : 0.2);
     if (day !== target) day += clamp(target - day, -pace, pace);
     SK.ink.daylight(day, env);
     env.time = elapsed; if (ui.busy) spoke = elapsed; env.botX = me.x; env.botZ = me.z; env.shadowX = fly.on ? fly.x : talkTo || playing ? me.x : 0; env.shadowZ = fly.on ? fly.z : talkTo || playing ? me.z : 26;
@@ -559,6 +568,7 @@
     else state = SK.story.create(read());
     ui.setState(state); listen(); settle(true);
     playing = true; cut = true; cam.fade = 0;
+    bot.look(null); people.holdStill(null);
     audio.open();
     const wake = !state.has("story.awake");
     const at = world.stalls.ziada?.front || { x: cast.ziada.node.position.x + 1.6, z: cast.ziada.node.position.z + 1.2 };
@@ -632,6 +642,7 @@
   bot.node.position.x = me.x; bot.node.position.z = me.z;
   if (LOOK) lookAbout();
   else {
+    day = DUSK[0];
     ui.title({ onStart: () => start(true), onContinue: () => start(false), hasSave: !!read() });
     // Typing `god` on the title goes straight to looking about.
     let typed = "";
@@ -639,7 +650,7 @@
   }
   if (DEBUG) window.__soko = { dust,
     frozen: false, cover, hooks, state: () => state, me, orbit, cam, env, world, people, ui, ink, audio, start, talk, find, update,
-    setDay(v) { day = v; DAYS.fill(v); }, at(...v) { over = v.length ? v : null; }, go(x, z, yaw = me.yaw) { me.x = x; me.z = z; me.yaw = yaw; orbit.yaw = turn(yaw + Math.PI); cut = true; },
+    setDay(v) { day = v; DAYS.fill(v); DUSK[0] = v; }, at(...v) { over = v.length ? v : null; }, go(x, z, yaw = me.yaw) { me.x = x; me.z = z; me.yaw = yaw; orbit.yaw = turn(yaw + Math.PI); cut = true; },
     onboard(...ids) { for (const id of ids) state.setFlag("onboard." + id); settle(true); }, dream, showDream, draw() { SK.station.look(cam.position); ink.render(root, cam, env); aim(); }
   };
   requestAnimationFrame(frame);

@@ -105,7 +105,7 @@
       root, bot, cast, crowd, feet,
       setBusy: crowd.setBusy,
       // Chisomo stops where he is, and nobody passes in front of whoever is speaking at `p`; without one, all go on.
-      holdStill(p) { still = !!p; crowd.lane.on = !!p; if (p) { crowd.lane.x = p.x; crowd.lane.z = p.z; run.speed = 0; } },
+      holdStill(p, wide = 1.3) { still = !!p; crowd.lane.on = !!p; crowd.lane.wide = wide; if (p) { crowd.lane.x = p.x; crowd.lane.z = p.z; run.speed = 0; } },
       update(dt, elapsed, eye) {
         frame++;
         const b = bot.node.position; botEye.x = b.x; botEye.y = b.y + bot.headY; botEye.z = b.z;
