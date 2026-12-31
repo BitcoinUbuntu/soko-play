@@ -153,9 +153,11 @@
     };
   };
   // Plays the short sounds of a soundscape straight to `out`: what PoWBoT himself does.
-  const hands = (ctx, out, scape) => ({ once(name, loud, rate = 0.95 + random() * 0.1, wait = 0, which = Math.floor(random() * SK.effects[name].length)) {
+  const hands = (ctx, out, scape, last = {}) => ({ once(name, loud, rate = 0.95 + random() * 0.1, wait = 0, which = -1) {
+    // Never the same one twice running.
+    const n = SK.effects[name].length; if (which < 0) which = n > 1 && name in last ? (last[name] + 1 + Math.floor(random() * (n - 1))) % n : Math.floor(random() * n); last[name] = which;
     const b = scape.short(), [at, long] = SK.effects[name][which]; if (!b) return;
-    const n = ctx.createBufferSource(), g = ctx.createGain(); n.buffer = b; n.playbackRate.value = rate; g.gain.value = loud; n.connect(g); g.connect(out); n.start(ctx.currentTime + wait, at, long); n.onended = () => g.disconnect();
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = loud; s.connect(g); g.connect(out); s.start(ctx.currentTime + wait, at, long); s.onended = () => g.disconnect();
   } });
   SK.soundscape = { create, hands, PLACES, CRIES };
 })();
