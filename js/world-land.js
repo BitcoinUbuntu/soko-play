@@ -69,7 +69,7 @@
     // Thirteen kinds of home made in Blender (the studio's 017-soko-town), each in a few coats of paint. They stand on a foot FOOT deep, because the hill
     // falls away in front: [half width with its terrace, how far back, low enough for the front row]. Nothing here casts a shadow, so their eaves are shaded by paint.
     const FOOT = 5, near = (x, z, m) => road.some(([a, b]) => Math.hypot(a - x, b - z) < m), nearRoad = near, { shape } = SK.ours, coats = SK.townModels.paints;
-    const KINDS = { tana: [3.9, 7], eave: [4.8, 6.2], villa: [5.2, 7.6], kivu: [4.6, 6.6], stairs: [4.6, 6.2], kigali: [5.3, 6.4, 1], flat: [4.4, 6.4], lamu: [4.4, 6.8], rising: [4.5, 6.4], row: [5.2, 5, 1], asmara: [4.7, 6.6], shop: [4.5, 6.2], hut: [4.7, 5.4, 1] };
+    const KINDS = { tana: [3.9, 7], eave: [4.8, 6.2], villa: [5.2, 7.6], kivu: [4.6, 6.6], stairs: [5.0, 6.2], kigali: [5.6, 6.4, 1], flat: [4.4, 6.4], lamu: [4.4, 6.8], rising: [4.5, 6.4], row: [5.2, 5, 1], asmara: [4.7, 6.6], shop: [4.5, 6.2], hut: [4.7, 5.4, 1] };
     const key = (x, z) => K + Math.floor((Math.atan2(z, x) + 1.6) * 2.2), stand = (name, x, z, yaw, coat, up = 0) => { for (const s of shape("town-" + name, coat || undefined)) put(s.g, x, height(x, z) - FOOT + 0.35 + up, z, yaw, 1, { glow: 0.2 }, key(x, z)); };
     // What a town is known by from far off: a church, a mosque and a water tank on legs. Then the homes, row above row, no two alike side by side.
     const taken = [[84, -141, 10.5], [80, -133, 7], [57, -138, 9], [104, -158, 5]], homes = [];
@@ -84,8 +84,8 @@
         const low = r < 105, pick = names.filter(n => (!low || KINDS[n][2]) && !last3.includes(n) && !below.some(q => q.name === n && Math.abs(q.a - a) * r < 13)).sort((p, q) => (used[p] || 0) - (used[q] || 0)), name = pick[Math.floor(rnd() * Math.min(4, pick.length))], [half, back] = KINDS[name];
         const step = (half * 2 + 0.5 + rnd() * 1.6) / r, m = a + half / r, q = r + (rnd() - 0.5) * 2.2, x = Math.cos(m) * q, z = Math.sin(m) * q, d = Math.hypot(x - TOWN.x, z - TOWN.z), lone = rnd(), lean = (rnd() - 0.5) * 0.26; a += step;
         if (lone > (low ? 0.3 : smooth(76, 34, d) * 1.2) || near(x, z, half + 2.6) || SK.rail.near(x, z, 8) || taken.some(t => Math.hypot(t[0] - x, t[1] - z) < t[2] + half * 0.55)) { if (d < 74 && !near(x, z, 4)) homes.push([x, z, 0]); continue; }
-        const yaw = Math.atan2(-x, -z) + lean, box = [x, z, yaw, half, back / 2 + 0.9, 0.8];
-        if (clash(box) || road.some(([u, v]) => Math.hypot(u - x, v - z) < 11 && Math.abs((u - x) * Math.cos(yaw) - (v - z) * Math.sin(yaw)) < half + 1.9 && Math.abs((u - x) * Math.sin(yaw) + (v - z) * Math.cos(yaw)) < back / 2 + 2.4)) { a = m - half / r + 0.9 / r; continue; }
+        const yaw = Math.atan2(-x, -z) + lean, box = [x + Math.sin(yaw) * 0.5, z + Math.cos(yaw) * 0.5, yaw, half, back / 2 + 1.3, 0.4];
+        if (clash(box) || road.some(([u, v]) => Math.hypot(u - x, v - z) < 11 && Math.abs((u - x) * Math.cos(yaw) - (v - z) * Math.sin(yaw)) < half + 1.9 && Math.abs((u - x) * Math.sin(yaw) + (v - z) * Math.cos(yaw)) < back / 2 + 2.4)) { a = m - half / r + 0.4 / r; continue; }
         stood.push(box); const n = used[name] = (used[name] || 0) + 1, coat = [null, ...(coats["town-" + name] || [])][(n - 1) % ((coats["town-" + name] || []).length + 1)];
         stand(name, x + Math.sin(yaw) * back / 2, z + Math.cos(yaw) * back / 2, yaw, coat); row.push({ name, a: m }); last3.push(name); if (last3.length > 3) last3.shift(); homes.push([x, z, half, yaw]);
       }
