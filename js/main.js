@@ -70,6 +70,7 @@
   // The day after the bad ending, until "by evening": it is light, the van and the crowd are gone, and everybody is at their own stall.
   let dusk = false, sight = null;
   const morning = () => state.has("fin.dawn") && !state.has("story.done") && !dusk;
+  const knows = () => stage.know(state.has("story.done"), state.has("end.secret"), state.has("fin.lied"));
   const settle = instant => {
     const n = state.count;
     for (const id of SK.story.TRADERS) { const lit = state.has("onboard." + id); world.setTaking(id, lit, instant); audio.layer(id, lit); }
@@ -79,7 +80,7 @@
     const evening = finale && !state.has("fin.dawn");
     const stands = evening ? "evening" : state.has("fin.dawn") ? "left" : state.has("story.done") ? "names" : ""; // what is left of it the day after
     if (instant) { stage.set(stands); if (morning()) day = DAYS[1]; } else stage.want(stands);
-    stage.know(state.has("story.done"), state.has("end.secret"), state.has("fin.lied"));
+    knows();
     stage.line(evening && (LOOK || state.has("seen.professor.offer")));
     cast.professor.node.visible = evening && (stage.on || cast.professor.node.visible);
     cast.professor.wear(finale && state.has("seen.professor.speech"));
@@ -113,7 +114,7 @@
       if (who === talkTo) bot.feel(how === "laugh" ? "Laugh" : how === "angry" ? "Surprised" : "Smile");
       // Named by Graça, he takes his black hat out of the bag and puts it on, and all eyes are on him.
       if (who === "*" && talkTo === "professor" && /\bputs the hat on\b/.test(text)) { cast.professor.wear(true, true); subject = "professor"; cut = true; people.holdStill(cast.professor.node.position); }
-      const counts = who === "LEDGER" && talkTo === "professor" && /^Forty-three hands/.test(text); // a voice in his head, but the picture shows what it counts
+      const counts = talkTo === "professor" && (who === "LEDGER" && /^Forty-three hands/.test(text) || who === "STATIC" && /^The goat has one bad ear/.test(text)); // a voice in his head, but the picture shows what it counts
       if (who === "*" || cast[who] || counts) {
         let s = (who === "*" || counts) && talkTo === "professor" ? stage.tell(text) : null;
         if (typeof s === "string") { if (subject !== s) { subject = s; cut = true; people.holdStill(cast[s].node.position); } s = null; }
@@ -132,6 +133,7 @@
       if (talkTo && !who) for (const id in cast) { cast[id].setTalking(false); cast[id].lookAt(null); cast[id].setMood("neutral"); }
       if (!who) { bot.setTalking(false); bot.feel(null); people.holdStill(null); if (mark.on) { me.x = came.x; me.z = came.z; me.yaw = came.yaw; } mark.on = base.on = false; }
       if (who === "professor" && !stage.on && stage.asked) { stage.set("evening"); settle(false); cut = true; }
+      if (!who) knows(); // whoever ran away does not come back when it is over
       gather(who === "professor" && cast.professor.node.visible);
       for (const id in cast) cast[id].attend?.(!!who && (id === who || homes.size > 0));
       talkTo = subject = who; sight = null; letters = 0; sayTill = 0; if (!who) audio.quiet();
@@ -535,7 +537,8 @@
     }
     if (sayTill && elapsed > sayTill) { sayTill = 0; if (speaking === "you") bot.setTalking(false); }
     view(dt); if (stage.update(eye, look, dt)) settle(false);
-    bot.phone(ui.reading, eye); bot.calm = ui.calm; env.flash = bot.flash; env.wheels = bot.wheels; env.feet = people.feet; env.folk = people.crowd.people;
+    { const s = stage.next(); if (s && talkTo && sight) { sight = s; cut = true; people.holdStill({ x: s.at[0], z: s.at[1] }); } } // the picture changes in the middle of a line
+    bot.phone(ui.reading, eye); bot.calm = ui.calm; bot.pats = stage.pats(me); env.flash = bot.flash; env.wheels = bot.wheels; env.feet = people.feet; env.folk = people.crowd.people;
     world.update(dt, env);
     people.update(dt, elapsed, eye);
     bot.shine(eye, env.coinShine, env.earShine);
