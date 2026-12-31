@@ -248,7 +248,7 @@
     // The market is the page. What is said aloud is in balloons over it, with a tail to whoever is saying it; PoWBoT's own
     // head is the dark panel, where the voices speak and the answers wait. Everything said is also kept in `log`, to read back.
     const shapeOf = () => innerHeight > innerWidth * 1.05 ? "tall" : innerHeight <= 520 ? "side" : "wide";
-    const log = h("div.log"), aims = { who: null, mouth: { x: 0, y: 0, on: false }, his: { x: 0, y: 0, on: false } };
+    const log = h("div.log"), aims = { who: null, others: [], mouth: { x: 0, y: 0, on: false }, his: { x: 0, y: 0, on: false } };
     let unread = 0;
     const bookButton = () => { const b = h("button.tool.journal", { onclick: () => notebook(), title: "Journal (J)" }, icon("book")); counted(b); return b; };
     const counted = b => { b.querySelector(".new")?.remove(); if (unread) b.append(h("span.new", { "aria-hidden": "true" }, String(unread))); b.setAttribute("aria-label", unread ? `Journal, ${unread} new` : "Journal"); };
@@ -282,30 +282,64 @@
     // ---- Drawing the balloons ----
     // Each is measured once, standing still; after that only its tail follows the speaker.
     const drawn = new Map();
-    // In a wide window their words hang beside the face. They move up a little to clear a mouth below them, or down until the
-    // mouth is level with them, so that the tail points and never hooks.
-    const settle = (el, b, p) => {
-      let lift = 0;
-      if (p && b.who && b.to === "mouth" && root.dataset.shape === "wide" && !root.classList.contains("paying")) {
-        const m = p.y - b.y0;
-        lift = m - b.h >= 44 ? 0 : m - b.h >= 8 ? Math.max(-18, m - b.h - 44) : Math.max(0, Math.min(48, m - b.h * .7));
+    // In a wide window the words move a little from where they hang, so that the tail is short and points, and never hooks:
+    //   theirs, beside the face: up to clear a mouth below them, or down until the mouth is level with them;
+    //   theirs, with the phone out: on the free side of the face, level with the mouth, or the tail would end at the knees;
+    //   his, at the foot: up after him when he stands far off, or down to clear a mouth just above them.
+    // Where they go is settled once for a picture: a nod doesn't move them, only a new shot does.
+    const WIDE_TAIL = 150, PLATE = 106, beside = () => innerHeight * .082; // PLATE: clear of the name plate; beside: from the mouth to past the cheek
+    // How many other faces the words would lie over there: on the last evening somebody may stand beside whoever speaks.
+    const hides = (b, x, y) => aims.others.filter(o => o.x + o.r > x && o.x - o.r < x + b.w && o.y + o.r > y && o.y - o.r < y + b.h).length;
+    const spotOf = (b, p) => {
+      if (b.to === "his") {
+        const m = b.y0 - p.y, most = innerHeight * .158, clear = p.gap + 34, left = Math.max(0, p.x + clear + 6 - b.x0);
+        if (m > most) return [0, Math.max(most, clear) - m];
+        if (m >= clear - 50) return [0, Math.max(0, clear - m)];
+        return [left, Math.max(-60, Math.min(0, -36 - m))];   // no room under his chin: beside it
       }
-      if (Math.abs(lift - b.lift) > 6 || !lift) { b.lift = lift; el.style.translate = lift ? `0 ${lift.toFixed(1)}px` : ""; }
-      b.y = b.y0 + b.lift;
+      const m = p.y - b.y0, level = m - b.h * .7;
+      if (root.classList.contains("paying") || b.across) {
+        const left = p.x - beside() - b.w, y = Math.max(PLATE, p.y - b.h * .6);
+        return [left - b.x0, (hides(b, left, y) > hides(b, left, PLATE) ? PLATE : y) - b.y0];
+      }
+      // In a big window they come nearer, for the tail to reach.
+      const x = Math.min(0, p.x + Math.max(122, beside() + 36) - b.x0), y = m - b.h >= 44 ? Math.max(0, m - b.h - 70) : m - b.h >= 8 ? Math.max(-18, m - b.h - 44) : Math.max(0, Math.min(48, level)), high = 78 - b.y0;
+      return [x, m - high - b.h >= 26 && hides(b, b.x0 + x, b.y0 + y) > hides(b, b.x0 + x, 78) ? high : y];
+    };
+    const settle = (el, b, p) => {
+      if (!p || !b.who || root.dataset.shape !== "wide") { if (!b.on) { b.x = b.x0; b.y = b.y0; } return; }
+      if (!b.on || Math.hypot(p.x - b.on.x, p.y - b.on.y) > Math.max(24, (p.gap || 0) * 1.3)) {
+        let [x, y] = spotOf(b, p);
+        if (b.across === undefined && b.to === "mouth") {
+          const left = p.x - beside() - b.w;
+          b.across = left > 20 && hides(b, b.x0 + x, b.y0 + y) > hides(b, left, b.y0 + y);
+          if (b.across) { [x, y] = spotOf(b, p); el.classList.add("across"); }
+        }
+        const first = !b.on; if (first) el.style.transition = "none";   // it appears in its place, and only slides from there
+        b.on = { x: p.x, y: p.y }; b.x = b.x0 + x; b.y = b.y0 + y;
+        el.style.translate = x || y ? `${x.toFixed(1)}px ${y.toFixed(1)}px` : "";
+        if (first) { void el.offsetWidth; el.style.transition = ""; }
+        if (b.to === "mouth") tuck();
+      }
     };
     const trace = (el, b) => {
-      const p = b.to && !T.dream && (b.to === "his" || aims.who === b.who) && aims[b.to], on = p && p.on;
-      b.tx = on ? p.x : NaN; b.ty = on ? p.y : NaN;
+      const p = b.to && !T.dream && (b.to === "his" || aims.who === b.who) && aims[b.to], wide = root.dataset.shape === "wide";
+      // Whoever is outside the picture gets no tail: it would point into nothing.
+      const on = p && p.on && (!wide || p.x > 0 && p.x < innerWidth && p.y > 0 && p.y < innerHeight);
+      b.tx = p && p.on ? p.x : NaN; b.ty = p && p.on ? p.y : NaN;
       settle(el, b, on && p);
-      const d = SK.balloon.path(b.w, b.h, b.kind, hash(b.text), b.face ? { x: b.w + 36, y: b.h * .5 + 5, max: 30, gap: 5 } : on ? { x: p.x - b.x, y: p.y - b.y, max: { wide: 150, tall: 64, side: talkBox.classList.contains("minded") ? 50 : 130 }[root.dataset.shape] } : null);
+      const x = on && p.x - b.x, y = on && p.y - b.y, off = Math.max(-y, y - b.h);
+      b.flat = on && wide ? off >= (b.flat ? 10 : 24) : undefined;   // once from the top or bottom, not from the side at the next nod
+      const gap = p?.gap && Math.max(8, Math.min(p.gap, (b.flat ? off : Math.max(-x, x - b.w)) - 20));   // his head nods towards the words: the tail gives way, and stays
+      const d = SK.balloon.path(b.w, b.h, b.kind, hash(b.text), b.face ? { x: b.w + 36, y: b.h * .5 + 5, max: 30, gap: 5 } : on ? { x, y, flat: b.flat, gap, max: { wide: WIDE_TAIL, tall: 64, side: talkBox.classList.contains("minded") ? 50 : 130 }[root.dataset.shape] } : null);
       b.fall.setAttribute("d", d); b.body.setAttribute("d", d);
-      if (on) { el.style.setProperty("--ox", `${p.x - b.x}px`); el.style.setProperty("--oy", `${p.y - b.y}px`); }
+      if (on) { el.style.setProperty("--ox", `${x}px`); el.style.setProperty("--oy", `${y}px`); }
     };
     const measure = (el, b) => {
       el.style.animation = "none"; el.style.transition = "none"; el.style.translate = "";
       const r = el.getBoundingClientRect(), face = b.face && b.face.getBoundingClientRect();
       if (!r.width) return;
-      b.x = r.left; b.y0 = r.top; b.lift = 0; b.h = el.offsetHeight; b.w = face ? face.left - r.left - 34 : el.offsetWidth;
+      b.x = b.x0 = r.left; b.y = b.y0 = r.top; b.on = null; b.h = el.offsetHeight; b.w = face ? face.left - r.left - 34 : el.offsetWidth;
       trace(el, b);
       void el.offsetWidth;
       el.style.animation = ""; el.style.transition = "";
@@ -317,8 +351,10 @@
       measure(el, b);
     };
     const aim = p => {
-      aims.who = p.who;
-      for (const k of ["mouth", "his"]) { aims[k].x = p[k].x; aims[k].y = p[k].y; aims[k].on = p[k].on; }
+      // The picture has gone from whoever spoke last to somebody else: their words go with it.
+      if (T && p.who && p.who !== aims.who) for (const [el, b] of drawn) if (b.to === "mouth" && b.who !== p.who && el.classList.contains("past")) { drawn.delete(el); el.remove(); }
+      aims.who = p.who; aims.others = p.others || [];
+      for (const k of ["mouth", "his"]) { aims[k].x = p[k].x; aims[k].y = p[k].y; aims[k].on = p[k].on; aims[k].gap = p[k].gap; }
       if (!T || T.dream) return;
       // Their words lie on their side of the window, and PoWBoT's on his.
       if (talkBox.classList.contains("leftward") !== !!p.left) { talkBox.classList.toggle("leftward", !!p.left); layout(); }
@@ -327,6 +363,12 @@
         const to = aims[b.to], on = to.on && (b.to === "his" || aims.who === b.who);
         if (on !== !Number.isNaN(b.tx) || on && Math.hypot(to.x - b.tx, to.y - b.ty) > 3) trace(el, b);
       }
+    };
+    // With the panel open there is a face where narration usually goes: it moves under their balloon, if that leaves room.
+    const tuck = () => {
+      const note = T.said.querySelector(".caption"), words = T.said.querySelector(".speech"), b = drawn.get(words); if (!note) return;
+      const under = b && b.x0 !== undefined && !T.head.hidden && root.dataset.shape === "wide" ? words.offsetTop + words.offsetHeight + Math.max(0, b.y - b.y0) + 16 : 0, fits = under && under + note.offsetHeight < innerHeight - T.head.offsetHeight + 6;
+      note.classList.toggle("under", !!fits); note.style.setProperty("--under", `${under}px`); note.style.setProperty("--along", `${fits ? b.x : 0}px`);
     };
     // Where the words may go. On an upright phone they rest on whatever is below them.
     const layout = () => {
@@ -340,10 +382,8 @@
       if (paper) paper.style.animation = "";
       const note = T.said.querySelector(".caption");
       talkBox.style.setProperty("--slips", root.dataset.shape === "wide" && note && T.head.hidden ? `${note.offsetTop + note.offsetHeight + 14}px` : "");
-      // With the panel open there is a face where narration usually goes: it moves under their balloon, if that leaves room.
-      const words = T.said.querySelector(".speech"), under = note && words && !T.head.hidden && root.dataset.shape === "wide" ? words.offsetTop + words.offsetHeight + Math.max(0, drawn.get(words)?.lift || 0) + 16 : 0, fits = under && under + note.offsetHeight < innerHeight - T.head.offsetHeight + 6;
-      note?.classList.toggle("under", !!fits); note?.style.setProperty("--under", `${under}px`);
       for (const [el, b] of drawn) if (el.isConnected) measure(el, b); else drawn.delete(el);
+      tuck();
       more();
     };
     addEventListener("resize", layout);
@@ -527,7 +567,7 @@
       L.quick = who === "*";
       live.textContent = who === "*" ? text : `${VOICE[who]?.name || nameOf(who)}: ${text}`;
       // A line that shows a place or a thing has the picture to itself: the last words said would lie over it.
-      if (call("onLine", who, text, T.moods[who] || "neutral") && who === "*" && T.said.querySelector(".speech")) { drop(T.said, ".speech"); layout(); }
+      if (call("onLine", who, text, T.moods[who] || "neutral") && T.said.querySelector(".speech")) { drop(T.said, ".speech"); layout(); }
       setFoot(null);
       if (!T.dream) tip("tap", coarse.matches ? "Tap anywhere to hear what comes next." : "Click anywhere, or press Space, to hear what comes next.");
       type();

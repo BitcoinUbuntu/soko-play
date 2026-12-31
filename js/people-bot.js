@@ -292,6 +292,11 @@
       // The face he keeps when he isn't speaking: "Smile", "Laugh" or "Surprised"; nothing is his own business again.
       feel(name) { humour = name || null; },
       look(x, y, z) { if (x === null || x === undefined) { look = null; return; } spot.x = x; spot.y = y; spot.z = z; look = spot; hold = 0.4; },
+      // Where his mouth is in the world just now, or `under` metres below it on his face.
+      mouthAt(out, under = 0) {
+        const H = at.Head, m = G.Mouth, q = m.z - under / SIZE, a = root.rotation.y, c = Math.cos(a), s = Math.sin(a), on = i => (H[i] * m.x + H[4 + i] * m.y + H[8 + i] * q + H[12 + i]) * SIZE, x = on(0), y = on(1);
+        out.x = root.position.x + x * c - y * s; out.y = root.position.y + on(2); out.z = root.position.z - x * s - y * c; return out;
+      },
       // Where his reflections fall, for somebody looking from `eye`: straight on, they lie as they do in his picture.
       shine(eye, coin, ear) {
         const H = at.Head, a = root.rotation.y, c = Math.cos(a), s = Math.sin(a), wx = eye.x - root.position.x, wy = eye.y - root.position.y - bot.headY, wz = eye.z - root.position.z, l = 1 / Math.hypot(wx, wy, wz);

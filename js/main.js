@@ -383,15 +383,31 @@
     env.key.x = kx + Math.sin(ang + 0.35) * 1.25; env.key.z = kz + Math.cos(ang + 0.35) * 1.25; env.key.y = hy + 0.45; env.key.reach = 2.2;
   };
   // Where the mouths are in the window, for the tails of the balloons.
-  const point = () => ({ x: 0, y: 0, on: false }), aims = { who: null, mouth: point(), his: point() };
+  const point = () => ({ x: 0, y: 0, on: false }), aims = { who: null, mouth: point(), his: point() }, lips = point(), chin = point();
   const put = (p, x, y, z) => { p.on = ink.project(x, y, z, p); };
+  // The other faces in the picture of the last evening: middle and half a head, for the words to keep clear of.
+  const faces = () => {
+    const out = [];
+    for (const id in cast) if (id !== subject && cast[id].node.visible) {
+      const n = cast[id].node.position, p = point(), q = point();
+      put(p, n.x, n.y + cast[id].headY - 0.02, n.z); if (!p.on) continue;
+      put(q, n.x, n.y + cast[id].headY + 0.12, n.z); out.push({ x: p.x, y: p.y, r: Math.abs(p.y - q.y) });
+    }
+    return out;
+  };
   const aim = () => {
     if (!talkTo || ui.mind.on) return;
     const c = cast[subject], n = c.node.position, wall = poster() && subject === talkTo, sin = Math.sin(ang), cos = Math.cos(ang), b = bot.node.position;
     aims.who = wall ? null : subject; aims.left = !wall && ui.shape === "tall" && recipe(homes.size ? "" : subject, "tall").px < 0.5;
     if (!wall) put(aims.mouth, n.x + sin * 0.08, n.y + c.headY - 0.07, n.z + cos * 0.08);
     if (inside) aims.his.on = false;
-    else put(aims.his, b.x + sin * 0.2, b.y + bot.headY - (ui.shape === "tall" ? 0.13 : 0.02), b.z + cos * 0.2);
+    else if (ui.shape !== "wide") put(aims.his, b.x + sin * 0.2, b.y + bot.headY - (ui.shape === "tall" ? 0.13 : 0.02), b.z + cos * 0.2);
+    else {
+      // His own mouth, and how far below it his chin is: the tail stops there, and not on his smile.
+      const m = bot.mouthAt(lips); put(aims.his, m.x, m.y, m.z); bot.mouthAt(lips, 0.1); put(chin, m.x, m.y, m.z);
+      aims.his.gap = Math.max(14, Math.hypot(chin.x - aims.his.x, chin.y - aims.his.y));
+    }
+    aims.others = homes.size ? faces() : [];
     ui.aim(aims);
   };
   // Looking about (`?look=1`): the eye goes where it is steered, through anything but the ground.
