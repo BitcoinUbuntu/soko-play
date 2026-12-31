@@ -113,8 +113,9 @@
       if (who === talkTo) bot.feel(how === "laugh" ? "Laugh" : how === "angry" ? "Surprised" : "Smile");
       // Named by Graça, he takes his black hat out of the bag and puts it on, and all eyes are on him.
       if (who === "*" && talkTo === "professor" && /\bputs the hat on\b/.test(text)) { cast.professor.wear(true, true); subject = "professor"; cut = true; people.holdStill(cast.professor.node.position); }
-      if (who === "*" || cast[who]) {
-        let s = who === "*" && talkTo === "professor" ? stage.tell(text) : null;
+      const counts = who === "LEDGER" && talkTo === "professor" && /^Forty-three hands/.test(text); // a voice in his head, but the picture shows what it counts
+      if (who === "*" || cast[who] || counts) {
+        let s = (who === "*" || counts) && talkTo === "professor" ? stage.tell(text) : null;
         if (typeof s === "string") { if (subject !== s) { subject = s; cut = true; people.holdStill(cast[s].node.position); } s = null; }
         if (s !== sight) { sight = s; cut = true; people.holdStill(s ? s.at && { x: s.at[0], z: s.at[1] } : !subject || poster() && subject === talkTo ? null : cast[subject].node.position); }
         if (who === "*" && morning() && /^By evening/.test(text)) { dusk = true; day = DAYS[6]; people.setBusy(1); cut = true; }

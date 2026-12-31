@@ -16,7 +16,7 @@
     ["mixer", MIXER.x, MIXER.z, MIXER.y, 0]
   ];
   // Nobody walks through them: middle, half the width, half the depth, turn.
-  const SOLID = [[...by(TABLE, 0, -0.3), 0.72, 0.68, TABLE.yaw], [BOARD.x, BOARD.z, 0.92, 0.28, BOARD.yaw], [LORRY.x, LORRY.z, 1.2, 3.25, LORRY.yaw], [VAN.x, VAN.z, 0.9, 2.2, VAN.yaw]];
+  const SOLID = [[...by(TABLE, 0, -0.3), 0.72, 0.68, TABLE.yaw], [BOARD.x, BOARD.z, 0.92, 0.28, BOARD.yaw], [LORRY.x, LORRY.z, 1.2, 3.25, LORRY.yaw], [VAN.x, VAN.z, 0.9, 2.2, VAN.yaw], SK.eveningHands.SOLID];
 
   // ---- Mzee Kito and Chisomo. While the evening stands, this is where they are to be found and spoken to ----
   const kito = { x: 4.1, z: -31.05 }, chiso = { x: 3.1, z: -30.75 };
@@ -48,6 +48,7 @@
   { const [x, z] = by(BOARD, 2.15, -0.10); man(x, z, facing(x, z, ...by(BOARD, 1.2, 0.5)), { fem: false, face: 6, wear: "straw", cloth: "#d8432f", print: 0, out: true }); }
   // The man at the back who nearly goes home, his basket on the ground beside him.
   const LEAVER = [3.3, -22.3, facing(3.3, -22.3)]; man(...LEAVER, { fem: false, face: 1, wear: "crop", cloth: "#4f9a6a", print: 0, leaves: true });
+  for (const f of SK.eveningHands.FOLK) FOLK.push(f); // and those who come for the hands (js/evening-hands.js): last, for the same reason
 
   // ---- Building ----
   // All of it, or what is there the morning after: the table, empty but for a paper pinned to it (`"left"`, the bad ending), or the
@@ -242,6 +243,7 @@
     };
 
     // ---- Bosco and his lorry, and where the Professor goes ----
+    const hands = SK.eveningHands.create({ crowd, folk, world, baba: folk.find(p => p.act === "watch" && Math.hypot(p.from[0] - 4.1, p.from[1] + 26.9) < 0.01) });
     const { lorry, wheels, tin: putDown } = world.evening, books = SK.eveningBook.create({ prof: cast.professor, mulenga, root: crowd.root, goes: (...v) => goes(...v), robot: cast.other.node }), tells = SK.eveningReader.create({ njeri: cast.njeri, prof: cast.professor, speciose: cast.speciose, books, goes: (...v) => goes(...v) }), bosco = folk.find(p => p.peels), below = folk.find(p => p.out), prof = cast.professor, WAY_OUT = 6.4; // metres it backs away
     const drive = { t: -1 };
     // ---- The names on the blackboard. He stands at its right end and writes with his left hand: the other one keeps the cane. ----
@@ -360,11 +362,11 @@
     const goes = (c, x, z, yaw) => { const n = c.node; n.position.x = x; n.position.z = z; n.position.y = world.groundAt(x, z); n.rotation.y = yaw; };
     // Everything as it is when the evening begins.
     const fresh = () => {
-      k.to = ""; basketIs(""); board.wrote = false; sums(""); board.sum(""); written(false); board.set(""); reads(false); drive.t = -1; drives(0); peels(true); crowd.hide(bosco, false); crowd.hide(below, true); putDown.visible = loud.visible = false; cone.position.z = 0; turned(false); books.begin(on === "evening"); const h = prof.home; goes(prof, h.x, h.z, h.yaw);
+      hands.down(); hands.away(false); hands.bread.eyes = null; k.to = ""; basketIs(""); board.wrote = false; sums(""); board.sum(""); written(false); board.set(""); reads(false); drive.t = -1; drives(0); peels(true); crowd.hide(bosco, false); crowd.hide(below, true); putDown.visible = loud.visible = false; cone.position.z = 0; turned(false); books.begin(on === "evening"); const h = prof.home; goes(prof, h.x, h.z, h.yaw);
       for (const p of folk) if (p.act === "watch" && !p.trek) p.yaw = p.node.rotation.y = p.from[2];
     };
     // The crowd turns round to what happens behind it, or at the blackboard; not one of them quite straight.
-    const turns2 = (x, z) => { for (const p of folk) if (p.act === "watch" && !p.out) crowd.place(p, p.from[0], p.from[1], facing(p.from[0], p.from[1], x, z) + (p.seed % 1 - 0.5) * 0.4, true); };
+    const turns2 = (x, z) => { hands.bread.eyes = [x, z]; for (const p of folk) if (p.act === "watch" && !p.out && !p.bread) crowd.place(p, p.from[0], p.from[1], facing(p.from[0], p.from[1], x, z) + (p.seed % 1 - 0.5) * 0.4, true); };
     const seat = up => {
       for (const id in SEATS) {
         const c = cast[id], n = c.node, s = SEATS[id];
@@ -401,7 +403,7 @@
     };
     // Whoever speaks in the queue turns out of it, so that we see her face.
     const speaks = who => {
-      if (who) { tells.heard(who); books.heard(who); rests(); heard(); shone(who); if (who !== "vusi") switches(false); else if (vu.up && !vu.off) vu.t = 0.9; }
+      if (who) { hands.down(); tells.heard(who); books.heard(who); rests(); heard(); shone(who); if (who !== "vusi") switches(false); else if (vu.up && !vu.off) vu.t = 0.9; }
       if (mu.up && who === "mulenga") mu.shy = 0;
       if (z.at === "beside" && z.row) { if (z.t >= 0 && who) isAt("beside"); if (z.t < 0) ziada.node.rotation.y = who === "ziada" ? -0.95 : z.yaw; }
       if (hers.row && all.indexOf(adjoa) < inLine && adjoa.load) adjoa.node.rotation.y = who !== "adjoa" ? hers.yaw : all[0] === adjoa ? 2.05 : 3.55; };
@@ -409,11 +411,14 @@
     const set = up => {
       asked = up; if (on === up) return;
       const was = on === "evening", is = up === "evening"; on = up;
-      world.setEvening(up); bench(); if (up === "names") written(lied); if (was !== is) { crowd.setLong(null); stretch(0); fresh(); crowd.setEvening(is); seat(is); basketIs(""); }
+      world.setEvening(up); bench(); if (up === "names") written(lied); if (was !== is) { crowd.setLong(null); stretch(0); fresh(); crowd.setEvening(is); seat(is); basketIs(""); hands.update(0); }
     };
     // What a line of the story does to it: people join the queue and leave it. For some lines the picture shows something other than
     // whoever speaks: where the eye is, what it looks at, and the same for an upright window.
     const SIGHTS = {
+      hands: { eye: [3.72, 2.10, -29.05], look: [3.35, 1.50, -25.5], tall: { eye: [4.95, 2.25, -29.0], look: [3.35, 1.42, -26.2] } },
+      bread: { eye: [-3.95, 1.95, -24.95], look: [-4.30, 1.42, -21.7], tall: { eye: [-3.5, 2.1, -26.0], look: [-3.95, 1.30, -21.7] }, at: [-3.8, -21.8], key: [-2.4, 2.8, -23.6] },
+      count: { eye: [-0.5, 3.0, -34.6], look: [0.5, 1.0, -24.0], tall: { eye: [-0.6, 3.4, -35.4], look: [2.9, 0.7, -25.5] } },
       comes: { eye: [-0.80, 2.25, -35.1], look: [0.42, 1.20, -31.0], tall: { eye: [-1.6, 2.75, -36.4], look: [0.15, 0.70, -31.3] } },
       waits: { eye: [-0.9, 1.7, -30.2], look: [0.3, 1.25, -32.6], tall: { eye: [-1.0, 1.7, -29.8], look: [0.35, 0.9, -32.6] } },
       climbs: { eye: [1.9, 1.9, -30.2], look: [-0.75, 1.75, -34.2], tall: { eye: [1.6, 2.0, -29.2], look: [-0.7, 1.4, -34.2] } },
@@ -462,6 +467,10 @@
       if (on === "left") return /^It is the next morning|^The paper on the table/.test(text) ? SIGHTS.paper : /orange robot is still on its box/.test(text) ? SIGHTS.empty : null;
       if (!on) return null;
       let m;
+      if (/^Baba Tunde puts up his hand/.test(text)) { hands.up(1); return SIGHTS.hands; }
+      if (/^At the back, the bread man/.test(text)) { hands.up(2); return SIGHTS.bread; }
+      if (/^Forty-three hands/.test(text)) { hands.up(3); return SIGHTS.count; }
+      hands.down();
       hers.reach = 0; tells.heard("*"); books.heard("*"); if (books.works === "shuts" || /^(Spéciose puts her telephone back|Adjoa puts her roll)/.test(text)) books.laptop(""); rests(); heard();
       if (/^Njeri folds her arms/.test(text)) { tells.waits(true); tells.acts("phones"); return SIGHTS.folds; }
       if (/^The Professor takes out his telephone/.test(text)) { tells.looks(true); return "professor"; }
@@ -515,7 +524,7 @@
       else if (/^(At the bottom of the blackboard|Under your sentence are two)/.test(text)) { reads(false); written(true); return SIGHTS.told2; }
       else if (/^"Move your lorry, Bosco/.test(text)) { peels(false); const x = -4.0, z = -22.3; goes(cast.njeri, x, z, facing(x, z, -2.0, -21.5)); bosco.eyes = [x, z]; return SIGHTS.told; }
       else if (/^Bosco drives his coffee lorry/.test(text)) { crowd.hide(bosco, true); drive.t = 0; return SIGHTS.leaves; }
-      else if (/^You go on waving\. The queue grows/.test(text)) { crowd.setLong(QUEUE); stretch(all.length); return SIGHTS.long; }
+      else if (/^You go on waving\. The queue grows/.test(text)) { crowd.setLong(QUEUE); hands.away(true); stretch(all.length); return SIGHTS.long; }
       else if (/^Adjoa pays the fee/.test(text)) { atTable(); hers.reach = 1; return SIGHTS.desk; }
       else if (/^The Professor writes every payment/.test(text)) { if (all[0] === adjoa) hold("tin"); return "professor"; } // the picture goes to him, though he says nothing
       return null;
@@ -527,7 +536,7 @@
       get on() { return on === "evening"; }, get asked() { return asked === "evening"; }, get inLine() { return inLine; }, YOU, get small() { return on === "evening" && vu.off; }, get looks() { return su.does === "rub" ? OUT : su.does ? [sunday.node.position.x, sunday.node.position.y + sunday.headY, sunday.node.position.z] : null; }, know, set, line, tell, gathered, speaks,
       want(up) { asked = up; },
       update(eye, look, dt) {
-        board.update(dt); if (ks.does && ks.does !== "said") rising(dt); if (z.t >= 0) comes(dt); if (su.does || su.lay >= 0) shines(dt); if (mu.t >= 0) beats(dt); if (vu.up) clicks(dt); books.update(dt); tells.update(dt);
+        board.update(dt); if (ks.does && ks.does !== "said") rising(dt); if (z.t >= 0) comes(dt); if (su.does || su.lay >= 0) shines(dt); if (mu.t >= 0) beats(dt); if (vu.up) clicks(dt); books.update(dt); tells.update(dt); hands.update(dt);
         // It shakes as the engine starts, gathers way backwards, and stops where the van can pass. On to the next line, and it is there already.
         if (drive.t >= 0) { drive.t += dt; const u = Math.min(1, Math.max(0, drive.t - 0.7) / 4.6), k = u * u * u * (u * (6 * u - 15) + 10); drives(WAY_OUT * k); lorry.position.y = Math.sin(drive.t * 46) * 0.004; lorry.rotation.x = Math.sin(Math.PI * 2 * u) * -0.010; }
         if (asked !== on && !seen(eye, look)) { set(asked); return true; } return false; }
