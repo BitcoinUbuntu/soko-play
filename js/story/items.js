@@ -1,9 +1,11 @@
 // The things people hand PoWBoT. A line ["+", "screw"] in a conversation is the moment one changes hands, and
 // ["-", "screw"] the moment it goes back. `since` is the flag that says an older save already has it.
+// `kept`: nobody hands it over. It is his from that flag on, and somebody else looks after it.
 SK.story.addItems({
   screw: { name: "A Loose Screw", from: "ziada", text: "A small screw. Its head has three sides.", since: "story.awake", until: "story.done" },
   wallet: { name: "A Phone, with a Wallet", from: "ziada", text: "Ziada's old phone. The wallet on it holds your sats, and every one of those sats is a loan.", since: "story.awake" },
   greens: { name: "Tomatoes and Onions", from: "njeri", text: "One bag of tomatoes and onions from Njeri. She weighed it fairly, and then she added one more onion.", since: "onboard.njeri" },
+  bowtie: { name: "Yellow Bow Tie", from: "chiso", kept: true, text: "It came on the night bus, from a friend. You have no neck, so Chisomo is keeping it for you.", since: "seen.njeri.stuck" },
   pie: { name: "Pie", from: "vusi", text: "A hot pie from Vusi's grill, in a paper bag. Robots don't eat pies. Chisomo does.", since: "onboard.vusi" },
   bowl: { name: "Adjoa's Bowl", from: "adjoa", text: "Hot soup and fufu, for Sunday the barber. The bowl goes back to Adjoa.", since: "onboard.adjoa" },
   cloth: { name: "Polishing Cloth", from: "sunday", text: "Sunday's second-best polishing cloth. He keeps his best cloth on his own shoulder.", since: "onboard.sunday" },

@@ -69,7 +69,7 @@ for (const id in story.files) {
   }
   for (const n in nodes) if (!reached.has(n)) say(`${id}.${n}: nothing leads here`);
 }
-if (!only.length) for (const id in story.items) if (given[id] !== 1) problems.push(`item "${id}" is handed over in ${given[id] || 0} places`);
+if (!only.length) for (const id in story.items) if ((given[id] || 0) !== (story.items[id].kept ? 0 : 1)) problems.push(`item "${id}" is handed over in ${given[id] || 0} places`);
 const partial = story.TRADERS.some(t => !story.files[t]);
 for (const [n, at] of flagsRead) {
   if (/^(trust\.|count\.onboard$|sats$)/.test(n)) continue;
@@ -104,7 +104,7 @@ if (!partial && !problems.length) for (let run = 0; run < 24; run++) {
     if (n >= 300) { problems.push(`${s.talking}.${s.node}: a conversation of 300 steps without an end`); s.leave(); }
   }
   finish.push(s.count);
-  if (s.has("story.done")) for (const id in story.items) if (s.has("item." + id) !== !returned[id]) problems.push(`run ${run}: ended with item "${id}" ${returned[id] ? "still held" : "missing"}`);
+  if (s.has("story.done")) for (const id in story.items) if (!story.items[id].kept && s.has("item." + id) !== !returned[id]) problems.push(`run ${run}: ended with item "${id}" ${returned[id] ? "still held" : "missing"}`);
   if (!s.has("story.done")) problems.push(`run ${run}: not finished after ${talks} talks; onboarded ${s.count}/7; missing ${story.TRADERS.filter(t => !s.has("onboard." + t)).map(t => `${t} (trust ${s.trust(t)})`).join(", ") || "the finale"}`);
 }
 console.log(`${Object.keys(story.files).length} characters, ${Object.values(story.files).reduce((n, f) => n + Object.keys(f.nodes).length, 0)} nodes, ${words} words, ${finish.length} playthroughs`);

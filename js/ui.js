@@ -241,9 +241,9 @@
         if (type === "trust" && T && id === T.who) { showTrust(n); return; }
         const row = news(type, id, n);
         if (!row) return;
-        if (T) T.news.push(row); else toast(...row);
+        if (T) T.news.push(row); else { toast(...row); count(unread); }
       });
-      stickers(state.count);
+      stickers(state.count); count(unread);
     };
 
     // ---- Conversation ----
@@ -253,7 +253,8 @@
     const log = h("div.log"), aims = { who: null, others: [], mouth: { x: 0, y: 0, on: false }, lips: { on: false }, his: { x: 0, y: 0, on: false } };
     let unread = 0;
     const bookButton = () => { const b = h("button.tool.journal", { onclick: () => notebook(), title: "Journal (J)" }, icon("book")); counted(b); return b; };
-    const counted = b => { b.querySelector(".new")?.remove(); if (unread) b.append(h("span.new", { "aria-hidden": "true" }, String(unread))); b.setAttribute("aria-label", unread ? `Journal, ${unread} new` : "Journal"); };
+    // On the button: the notes not read yet, and whatever else was written down since the journal was last open.
+    const counted = b => { const n = unread + state.newNotes; b.querySelector(".new")?.remove(); if (n) b.append(h("span.new", { "aria-hidden": "true" }, String(n))); b.setAttribute("aria-label", n ? `Journal, ${n} new` : "Journal"); };
     const count = n => { unread = n; for (const b of root.querySelectorAll(".journal")) counted(b); };
     const pips = n => h("span.pips", { role: "img", "aria-label": `Trust ${n} of 5` }, Array.from({ length: 5 }, (_, i) => h("i" + (i < n ? ".on" : ""))));
     const showTrust = change => {
@@ -308,7 +309,8 @@
         return [left - b.x0, (hides(b, left, y) > hides(b, left, PLATE) ? PLATE : y) - b.y0];
       }
       // In a big window they come nearer, for the tail to reach.
-      const x = Math.min(0, p.x + Math.max(122, beside() + 36) - b.x0), y = m - b.h >= 44 ? Math.max(0, m - b.h - 70) : m - b.h >= 8 ? Math.max(-18, m - b.h - 44) : Math.max(0, Math.min(48, level)), high = 78 - b.y0;
+      // In a picture of its own, such as Chisomo with a parcel, the face may stand further right: there the words give way to it.
+      const near = p.x + Math.max(122, beside() + 36) - b.x0, x = near > 0 && aims.scene ? Math.min(near, innerWidth - 24 - b.w - b.x0) : Math.min(0, near), y = m - b.h >= 44 ? Math.max(0, m - b.h - 70) : m - b.h >= 8 ? Math.max(-18, m - b.h - 44) : Math.max(0, Math.min(48, level)), high = 78 - b.y0;
       const now = hides(b, b.x0 + x, b.y0 + y); if (!now) return [x, y];
       if (m - high - b.h >= 26 && hides(b, b.x0 + x, 78) < now) return [x, high];
       // Or up only as far as it takes, with the mouth still beside the words.
@@ -321,10 +323,12 @@
       if (!b.on || Math.hypot(p.x - b.on.x, p.y - b.on.y) > Math.max(24, (p.gap || 0) * .8)) {
         let [x, y] = spotOf(b, p);
         if (b.across === undefined && b.to === "mouth") {
+          // In a picture of its own there may be no room for them beside the face on the right.
+          const tight = aims.scene && p.x + Math.max(122, beside() + 36) + b.w > innerWidth - 24;
           const left = leftOf(p) - b.w;
           // Once over there, the next words of the same speaker stay there while the picture is the same.
           const there = hides(b, left, b.y0 + y), here = hides(b, b.x0 + x, b.y0 + y), stay = crossed.who === b.who && Math.abs(crossed.x - p.x) < 24;
-          b.across = left > 20 && (here > there || stay && aims.others.length && here === there); crossed.who = b.across ? b.who : null; crossed.x = p.x;
+          b.across = left > 20 && (tight || here > there || stay && aims.others.length && here === there); crossed.who = b.across ? b.who : null; crossed.x = p.x;
           if (b.across) { [x, y] = spotOf(b, p); el.classList.add("across"); }
         }
         const first = !b.on; if (first) el.style.transition = "none";   // it appears in its place, and only slides from there
@@ -343,7 +347,7 @@
       b.tx = p && p.on ? q.x : NaN; b.ty = p && p.on ? q.y : NaN;
       const x = on && q.x - b.x, y = on && q.y - b.y, off = Math.max(-y, y - b.h);
       b.flat = on && wide ? off >= (b.flat ? 10 : 24) : undefined;   // once from the top or bottom, not from the side at the next nod
-      const gap = p?.gap && Math.max(8, Math.min(p.gap, (b.flat ? off : Math.max(-x, x - b.w)) - 20));   // his head nods towards the words: the tail gives way, and stays
+      const gap = p?.gap && !(on && onLeft(b)) && Math.max(8, Math.min(p.gap, (b.flat ? off : Math.max(-x, x - b.w)) - 20));   // his head nods towards the words: the tail gives way, and stays
       const d = SK.balloon.path(b.w, b.h, b.kind, hash(b.text), b.face ? { x: b.w + 36, y: b.h * .5 + 5, max: 30, gap: 5 } : on ? { x, y, flat: b.flat, gap, max: { wide: WIDE_TAIL, tall: 64, side: talkBox.classList.contains("minded") ? 50 : 130 }[root.dataset.shape] } : null);
       b.fall.setAttribute("d", d); b.body.setAttribute("d", d);
       if (on) { el.style.setProperty("--ox", `${x}px`); el.style.setProperty("--oy", `${y}px`); }
@@ -366,7 +370,7 @@
     const aim = p => {
       // The picture has gone from whoever spoke last to somebody else: their words go with it.
       if (T && p.who && p.who !== aims.who) for (const [el, b] of drawn) if (b.to === "mouth" && b.who !== p.who && el.classList.contains("past")) { drawn.delete(el); el.remove(); }
-      aims.who = p.who; aims.others = p.others || []; Object.assign(aims.lips, p.lips);
+      aims.who = p.who; aims.scene = p.scene; aims.others = p.others || []; Object.assign(aims.lips, p.lips);
       for (const k of ["mouth", "his"]) { aims[k].x = p[k].x; aims[k].y = p[k].y; aims[k].on = p[k].on; aims[k].gap = p[k].gap; }
       aims.rest = p.rest?.on ? { x: p.rest.x, y: p.rest.y, gap: p.his.gap } : null;
       if (!T || T.dream) return;
@@ -582,8 +586,9 @@
       const L = T.typing = lineNode(who, text);
       L.quick = who === "*";
       live.textContent = who === "*" ? text : `${VOICE[who]?.name || nameOf(who)}: ${text}`;
-      // A line that shows a place or a thing has the picture to itself: the last words said would lie over it.
-      if (call("onLine", who, text, T.moods[who] || "neutral") && T.said.querySelector(".speech")) { drop(T.said, ".speech"); layout(); }
+      // A line that shows a place or a thing has the picture to itself: the last words said would lie over it. Not the line itself, when somebody in that picture says it.
+      L.n.classList.add("now"); T.said.querySelectorAll(".now").forEach(n => n !== L.n && n.classList.remove("now"));
+      if (call("onLine", who, text, T.moods[who] || "neutral") && T.said.querySelector(".speech:not(.now)")) { drop(T.said, ".speech:not(.now)"); layout(); }
       setFoot(null);
       if (!T.dream) tip("tap", coarse.matches ? "Tap anywhere to hear what comes next." : "Click anywhere, or press Space, to hear what comes next.");
       type();
@@ -610,7 +615,7 @@
       const n = h("div.noted", { "data-kind": kind, "aria-hidden": "true" }, kind === "onboard" ? sticker(true) : icon(TOAST_ICON[kind]), h("p", null, h("b", null, title), text && ` ${text}`)), t = T;
       T.slips.append(n);
       setTimeout(() => {
-        if (kind !== "onboard") count(unread + 1);
+        if (kind !== "onboard") count(unread + (kind === "note" ? 0 : 1));
         if (T !== t || calm()) return n.remove();
         const a = n.getBoundingClientRect(), b = T.book.getBoundingClientRect();
         n.style.setProperty("--dx", `${b.left + b.width / 2 - a.left - a.width / 2}px`); n.style.setProperty("--dy", `${b.top + b.height / 2 - a.top - a.height / 2}px`);
@@ -919,9 +924,9 @@
     const parts = v => (Array.isArray(v) ? v : [v]).filter(x => typeof x === "string" && x).map(x => h("p", null, x));
     const PAGES = {
       notes: { name: "Notes", make() {
-        const rows = state.notes(), total = Object.keys(SK.story.notes).length;
+        const rows = state.notes().sort((a, b) => state.isNew(b.id) - state.isNew(a.id)), total = Object.keys(SK.story.notes).length;
         return [h("p.count", null, rows.length ? `${rows.length} of ${total} things you can now say and mean.` : "Nothing yet. Every trader knows something you don’t. Ask, and it is written here."),
-          h("div.cards", null, rows.map(n => h("article.note", null, h("h4", null, n.title), parts(n.text ?? n.card ?? n.body), parts(n.more), n.from && h("p.from", null, `From ${nameOf(n.from)}`))))];
+          h("div.cards", null, rows.map(n => h("article.note", { "data-note": n.id }, state.isNew(n.id) && h("span.fresh", null, "New"), h("h4", null, n.title), parts(n.text ?? n.card ?? n.body), parts(n.more), n.from && h("p.from", null, `From ${nameOf(n.from)}`))))];
       } },
       blocks: { name: "Bad blocks", make() {
         const rows = state.blocks(), order = { fixed: 0, open: 1, cleared: 2 }, tag = { open: "Not verified", fixed: "Corrected. Go and own it", cleared: "Cleared" };
@@ -940,14 +945,29 @@
         }))];
       } }
     };
+    // A new note has been read once the mouse has rested on it for a moment. Where nothing hovers, on a phone or with the keys alone, once it has stood in view for a while.
+    const reads = (sheet, tab) => {
+      const noHover = matchMedia("(hover: none)"), waits = new Map();
+      const stop = c => { clearTimeout(waits.get(c)); waits.delete(c); };
+      const read = c => { stop(c); seen?.unobserve(c); const tag = c.querySelector(".fresh"); if (!tag || !c.isConnected) return; state.noteRead(c.dataset.note); tag.classList.add("gone"); setTimeout(() => tag.remove(), calm() ? 0 : 320); count(unread); tab(); };
+      const wait = (c, ms) => { if (!waits.has(c)) waits.set(c, setTimeout(read, ms, c)); };
+      const seen = typeof IntersectionObserver === "function" ? new IntersectionObserver(all => { for (const e of all) if (!noHover.matches && !byKeys) stop(e.target); else if (e.intersectionRatio > .7 || e.intersectionRect.height > sheet.clientHeight * .6) wait(e.target, 2500); else stop(e.target); }, { root: sheet, threshold: [0, .3, .5, .7, .9] }) : null;
+      let byKeys = false;
+      const cards = [...sheet.querySelectorAll(".note")].filter(c => c.querySelector(".fresh"));
+      for (const c of cards) { c.addEventListener("pointerenter", e => e.pointerType === "mouse" && wait(c, 450)); c.addEventListener("pointerleave", e => e.pointerType === "mouse" && stop(c)); c.addEventListener("click", () => read(c)); seen?.observe(c); }
+      sheet.addEventListener("keydown", () => { if (byKeys) return; byKeys = true; for (const c of cards) if (c.querySelector(".fresh:not(.gone)")) { seen?.unobserve(c); seen?.observe(c); } });
+      return () => { seen?.disconnect(); for (const c of [...waits.keys()]) stop(c); };
+    };
     const notebook = (which = page) => {
       if (cover) return;
       page = PAGES[which] ? which : "notes";
       count(0);
       const sheet = h("div.sheet", { tabindex: "0", role: "tabpanel" });
       const tabs = Object.keys(PAGES).map(id => h("button.tab", { role: "tab", onclick: () => show(id) }, PAGES[id].name, id === "blocks" && (() => { const n = state.blocks().filter(b => b.state !== "cleared").length; return n > 0 && h("i", null, String(n)); })()));
-      const show = id => { if (sheet.firstChild) call("onPage", "notebook", null); page = id; tabs.forEach((t, i) => t.setAttribute("aria-selected", Object.keys(PAGES)[i] === id)); closeUp?.disconnect(); sheet.replaceChildren(); add(sheet, PAGES[id].make()); for (const c of sheet.querySelectorAll(".cards > *")) closeUp?.observe(c); sheet.scrollTop = 0; };
-      openModal("notebook", "Journal", [h("header", null, h("h2", null, letters("Journal"))), h("div.tabs", { role: "tablist" }, tabs), sheet]);
+      const fresh = () => { tabs[0].querySelector("i")?.remove(); if (state.newNotes) tabs[0].append(h("i", null, String(state.newNotes))); };
+      let done = null; fresh();
+      const show = id => { if (sheet.firstChild) call("onPage", "notebook", null); page = id; tabs.forEach((t, i) => t.setAttribute("aria-selected", Object.keys(PAGES)[i] === id)); closeUp?.disconnect(); done?.(); sheet.replaceChildren(); add(sheet, PAGES[id].make()); done = id === "notes" ? reads(sheet, fresh) : null; for (const c of sheet.querySelectorAll(".cards > *")) closeUp?.observe(c); sheet.scrollTop = 0; };
+      openModal("notebook", "Journal", [h("header", null, h("h2", null, letters("Journal"))), h("div.tabs", { role: "tablist" }, tabs), sheet], { onclose() { done?.(); closeUp?.disconnect(); } });
       show(page);
     };
 
@@ -957,7 +977,7 @@
       if (cover) return;
       const rows = state.items();
       openModal("bag", "Inventory", [h("header", null, h("h2", null, letters("Inventory")), h("p.purse", null, icon("coin"), h("b", null, sats(state.sats)), " sats")),
-        h("div.sheet", { tabindex: "0" }, rows.length ? h("div.shelf", null, rows.map(i => h("article.item", null, SK.items.art(i.id), h("h4", null, i.name), h("p", null, i.text), h("p.from", null, `From ${nameOf(i.from)}`)))) : h("p.count", null, "Your hands are empty."))]);
+        h("div.sheet", { tabindex: "0" }, rows.length ? h("div.shelf", null, rows.map(i => h("article.item", null, SK.items.art(i.id), h("h4", null, i.name), h("p", null, i.text), h("p.from", null, `${i.kept ? "Kept by" : "From"} ${nameOf(i.from)}`)))) : h("p.count", null, "Your hands are empty."))]);
     };
 
     // ---- Stall screens ----

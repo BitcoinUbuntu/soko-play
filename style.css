@@ -372,6 +372,9 @@ kbd { display: grid; place-items: center; min-width: 1.9em; height: 1.9em; paddi
 .cards article { position: relative; padding: 13px 16px 15px; border: var(--line) solid var(--ink); background: var(--paper); box-shadow: 5px 5px 0 var(--ink); }
 .cards article:nth-child(3n + 1) { rotate: -.5deg; }
 .cards article:nth-child(3n + 2) { rotate: .45deg; }
+/* Not read yet: a label stuck over the corner. */
+.fresh { position: absolute; z-index: 1; right: 10px; top: -13px; padding: .12em .7em .16em; border: 2.5px solid var(--ink); background: var(--red); color: #fff; font-weight: 800; font-size: .88rem; rotate: 3deg; transition: opacity .3s, scale .3s; }
+.fresh.gone { opacity: 0; scale: .7; }
 .cards h4 { font-size: 1.1rem; line-height: 1.25; font-weight: 900; margin-bottom: 5px; }
 .cards p + p { margin-top: 6px; }
 .cards .from { font-size: .9rem; color: var(--grey); font-weight: 700; }
