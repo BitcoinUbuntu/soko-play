@@ -329,6 +329,7 @@
       (out?.stand || []).forEach(([x, z, yaw, kid], i) => { const p = person({ land: out.flat, fem: i % 2 === 1, kid }); place(p, x, z, yaw); });
       for (let i = 0; i < SK.train.COUNT; i++) { const p = person({ land: SK.train.LAND, fem: i % 2 === (i >> 2) }), [x, z, yaw] = SK.train.start(i); place(p, x, z, yaw); SK.train.passenger(p, i, track); walkers.push(p); if (i % 4 === 1 || i === 6) basket(p, i & 1, pick(["#e6bf73", "#7ec4b0", "#d9a35a"])); }
       (out?.platform || []).forEach(([x, z, yaw, kid], i) => { const p = person({ land: out.raised, fem: i % 2 === 0, kid }); place(p, x, z, yaw); });
+      if (out?.guard) { const p = person({ fem: false, wear: "cap", cloth: "#2f5f8f", print: 0 }); place(p, ...out.guard); }
       rand = inside; }
     // The last evening's crowd (js/evening.js): out of sight till then, and never thinned out for a talk. They have a hat of their own as well.
     const evening = [];

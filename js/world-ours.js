@@ -123,7 +123,7 @@
     // smith and the carpenter follow the curve by the taxi rank, noodles and drums the one across from it. Places from the studio's 012-soko-market/edge.
     shop("spiceshop", -46.2, -37.97, E, 8.06, 1.15, 4.6, { edge: true, folk: [[0.4, -2.1, 0.2, "browse"], [2.4, -2.3, 1.5, "stand"]] }), shop("chocolate", -41.94, -43.4, 0, 7.92, 1.25, 4.4, { edge: true, folk: [[0.7, -2.1, 0.2, "browse", true]] }),
     shop("lampshop", 46.2, -6.47, -E, 6.9, 1.18, 4.0, { edge: true, folk: [[-1.2, -2.0, 0.2, "browse"]] }), shop("juicebar", 46.2, 14.69, -E, 7.56, 0.92, 4.1, { edge: true, folk: [[-1.4, -1.8, 0.1, "browse"], [-0.3, -2.0, -0.3, "stand"]] }),
-    shop("silversmith", 37.59, 45.18, -2.7576, 6.6, 1.82, 4.6, { edge: true, folk: [[1.0, -2.6, 0.2, "browse"]] }), shop("drummaker", -41.13, 44.44, 2.6093, 7.4, 1.48, 4.5, { edge: true, folk: [[-0.9, -2.5, 0.3, "browse", true], [1.6, -2.3, -0.2, "stand"]] }),
+    shop("silversmith", 47.0, -49.9, -E, 6.6, 1.82, 4.6, { edge: true, folk: [[1.0, -2.6, 0.2, "browse"]] }), shop("drummaker", -41.13, 44.44, 2.6093, 7.4, 1.48, 4.5, { edge: true, folk: [[-0.9, -2.5, 0.3, "browse", true], [1.6, -2.3, -0.2, "stand"]] }),
 
     // Toys and cashews behind the stage; perfume across the third cut corner; the post office and the blankets stand up on the coffee terrace, behind the
     // co-operative; the sign painter has his back to its bare wall, with the water kiosk beside him. Newspapers are sold where the minibuses wait.
@@ -132,7 +132,7 @@
     { ...shop("postoffice", -46.8, -24.57, E, 7.8, 1.36, 4.69, { edge: true }), lift: 2.4 }, { ...shop("blanketshop", -46.8, -16.88, E, 7.38, 1.73, 4.6, { edge: true }), lift: 2.4 },
     shop("signpainter", -37.2, -32.65, PI, 6.62, 1.76, 4.08, { folk: [[1.4, -2.6, 0.2, "browse"], [-0.6, -2.9, 0.5, "stand", true]] }),
     shop("waterkiosk", -44.1, -31.3, E, 2.82, 1.07, 2.25, { folk: [[-0.5, -1.7, 0.1, "browse"], [0.6, -1.9, -0.2, "stand", true]] }),
-    shop("newsstand", 37.6, 38.4, -2.2, 3.33, 1.0, 1.81, { folk: [[0.2, -1.7, 0, "browse"]] }),
+    shop("newsstand", 41.4, 31.6, -1.75, 3.33, 1.0, 1.81, { folk: [[0.2, -1.7, 0, "browse"]] }),
 
     // West of the plaza, two rings of four stalls with their backs together, and sellers on the ground beside them.
     { ...stall("suya", -17.2, 7.7, 1.0, [-1.4, 0.62, "cap"], [-1.0, -0.1, 0.78, 0.36], [0.95, 0.3, 0.98, 0.66]), hot: [-0.55, -0.1, 1.05, 0.38] }, stall("hats", -19.4, 3.8, 2.9, [-0.3, 0.74, "cap"], [0, 0.05, 1.45, 0.9], [-1.95, 0, 0.34, 0.98], [1.9, -0.05, 0.2, 0.48]),
@@ -165,10 +165,10 @@
 
     // Sellers on the open sand by the school and the rank.
     stall("shoes", -22.8, 38.4, 2.95, [-0.3, 0.72, "cap"], [0, 0, 1.35, 0.85]), { ...stall("clothes", -28.0, 36.9, 2.6, [1.4, 0.1, ""], [-0.2, 0, 1.4, 0.9]), lift: 0.016 },
-    stall("sunglasses", 17.4, 40.0, 2.95, [0.8, 0.68, "cap"], [0.15, 0.25, 1.75, 0.7]), stall("popcorn", 29.0, 42.2, 3.0, [-0.25, 0.72, "cap"], [0.1, 0.1, 0.95, 0.6]),
+    stall("sunglasses", 17.4, 40.0, 2.95, [0.8, 0.68, "cap"], [0.15, 0.25, 1.75, 0.7]), stall("popcorn", 32.6, 42.0, 3.35, [-0.25, 0.72, "cap"], [0.1, 0.1, 0.95, 0.6]),
 
     // The minibus rank, and motorbikes waiting for a fare by the gate.
-    { at: [22.5, 38.6], yaw: 0.12 + E, things: [["minibus", 0, 0, 0, 0]], solid: [[0, 0, 1.0, 2.45]] }, { at: [30.2, 35.6], yaw: 2.7 + E, things: [["minibus", 0, 0, 0, 0, SUN]], solid: [[0, 0, 1.0, 2.45]] }, { at: [30.6, 27.6], yaw: 0.35 + E, things: [["minibus", 0, 0, 0, 0, GREEN]], solid: [[0, 0, 1.0, 2.45]] },
+    { at: [22.6, 36.9], yaw: 0.05 + E, things: [["minibus", 0, 0, 0, 0]], solid: [[0, 0, 1.0, 2.45]] }, { at: [28.9, 40.3], yaw: 1.66 + E, things: [["minibus", 0, 0, 0, 0, SUN]], solid: [[0, 0, 1.0, 2.45]] }, { at: [30.6, 27.6], yaw: 0.35 + E, things: [["minibus", 0, 0, 0, 0, GREEN]], solid: [[0, 0, 1.0, 2.45]] },
     { at: [9.6, 40.8], yaw: 2.7, things: [["boda", 0, 0, 0, 0], ["boda", 1.15, 0.2, 0, 8, BLUE]], solid: [[0.55, 0.1, 1.0, 0.95], [-1.24, 0, 0.36, 0.95]] },
     { at: [-10.2, 36.8], yaw: 2.6 - E, things: [["bicycle", 0, 0, 0, 0]], solid: [[0, 0, 0.32, 0.95]] },
     { at: [15.4, 42.8], yaw: 2.6, things: [["wheelbarrow", 0, 0, 0, 0]], solid: [[0, 0, 0.4, 0.8]] },
@@ -185,6 +185,8 @@
     // chairs: three at each table of the terrace (the same sums as in world.js), and some for whoever wants to talk,
     ...[[-33.6, -26.4], [-33.5, -13.9], [-37.6, -27]].flatMap(([x, z], i) => [0.6, 2.6, 4.4].map((a, k) => bits(x + Math.cos(a) * 0.85, z + Math.sin(a) * 0.85, -a - E, [[(i + k) % 3 ? "chair-blue" : "chair-orange", 0, 0, 2.4, 0, [null, CHAIR.white, CHAIR.green][(i * 2 + k) % 3]]]))),
     bits(13.55, 11.25, 2.4, [["chair-blue", 0, 0, 0, 0, CHAIR.white]], [0, 0, 0.28, 0.28]), bits(14.3, 10.2, 1.2, [["chair-orange"]], [0, 0, 0.28, 0.28]), bits(-25.6, 4.4, 0.7, [["chair-blue"]], [0, 0, 0.28, 0.28]), bits(-26.6, 4.9, 1.6, [["wooden-chair"]], [0, 0, 0.24, 0.24]), bits(15.6, -28, 2.8, [["chair-blue", 0, 0, 0, 0, CHAIR.pink]]),
+    // the way out for the minibuses: the boom (shut), its guard, and what the guard has painted for somebody on two wheels,
+    { ...bits(...SK.road.GATE, SK.road.YAW, [["boom", -3.42], ["boom-hut", -4.85, 0.95], ["boom-sign", 3.95, -0.75, 0, 8], ["speed-hump", 0, 2.35, 0.018]], [-0.2, 0, 5.9, 0.12], [-3.45, 0, 0.51, 0.46], [-4.85, 0.95, 0.78, 0.8], [3.0, 0, 0.23, 0.23], [3.95, -0.75, 0.27, 0.27]), lamp: [-4.2, 0.1, 2.1, 5] },
     // where the minibuses stop, and the pump over the railway,
     bits(17.6, 34.2, 0.9, [["bus-shelter"]], [0, 1.2, 1.9, 0.42], [-2.04, 0.65, 0.2, 1], [2.04, 0.65, 0.2, 1], [-1.62, -0.3, 0.24, 0.24], [1.62, -0.3, 0.24, 0.24]), bits(43.5, -66.2, 0.2, [["borehole"]]),
     // crates on their way to a stall, barrows, and what the music comes out of,
@@ -203,7 +205,7 @@
     bits(42.2, 14.2, -E, [["plank-bench"]], [0, 0, 0.7, 0.16]), bits(34.4, -12.6, -2.3, [["plank-bench"]], [0, 0, 0.7, 0.16]), bits(-17.4, 43.7, PI, [["wash-stand"]], [0, 0, 0.22, 0.22]), bits(-33.6, 3.4, 1.3, [["water-jar", -0.2, 0], ["water-jar", 0.24, 0.08, 0, 50]], [0, 0, 0.42, 0.22]),
     bits(-14.0, 11.2, 0.6, [["bin"]], [0, 0, 0.28, 0.34]), bits(16.9, -28.4, -0.6, [["bin"]], [0, 0, 0.28, 0.34]), bits(-6.9, -32.4, 0.4, [["bin"]], [0, 0, 0.28, 0.34]), bits(32.7, 31.2, -1, [["bin"]], [0, 0, 0.28, 0.34]),
     // green along the walls, a plant at the hotel's door, and a wheel for the wind by the borehole.
-    bush(-43.8, 10.6, E, 1), bush(41.03, 43.0, -2.33, 1),
+    bush(-43.8, 10.6, E, 1),
     bits(33.1, -40.9, 0, [["potted-plant"]], [0, 0, 0.22, 0.22]), bits(48.3, -65.2, -0.3, [["wind-wheel"]], [0, 0, 0.6, 0.5]),
     INFO
   ];
@@ -211,7 +213,7 @@
   // Something in every opening between two buildings of the edge, so that nobody can walk out there. Place, turn, width, kind, height of the floor.
   // Where something shows behind: iron bars, diamond wire (`wire`), planks (`plank` rough, `boards` straight) or poles. In a slit with nothing to see: a wall.
   const FENCES = [
-    [14.67, 46.85, PI, 0.37, "wall"], [21.83, 46.85, PI, 0.97, "iron"], [28.37, 46.85, PI, 0.75, "boards"], [34.42, 46.82, -3.068, 0.87, "wire"], [42.67, 42.35, -2.329, 5.77, "iron"], [46.61, 32.5, -1.741, 0.58, "wall"], 
+    [14.67, 46.85, PI, 0.37, "wall"], [21.83, 46.85, PI, 0.97, "iron"], [28.37, 46.85, PI, 0.75, "boards"], [34.42, 46.82, -3.068, 0.87, "wire"], [35.88, 46.29, SK.road.YAW, 2.6, "iron"], [46.61, 32.5, -1.741, 0.58, "wall"], 
     [46.65, 24.96, -E, 0.33, "wall"], [46.65, 18.47, -E, 0.47, "wall"], [46.65, 10.91, -E, 0.48, "wall"], [46.65, -10.15, -E, 0.68, "iron"], [46.65, -17.78, -E, 0.82, "wire"], [46.65, -24.15, -E, 0.52, "wall"], 
     [46.65, -31.34, -E, 0.49, "wall"], [-13.24, -43.85, 0, 0.32, "wall"], [-21.19, -43.85, 0, 0.63, "wall"], [-27.66, -43.85, 0, 0.95, "wire"], [-36.55, -43.85, 0, 3.87, "iron"], 
     [-46.06, -42.71, 1.091, 2.69, "plank"], [-46.65, -6.09, E, 0.89, "plank"], [-46.65, 18.07, E, 0.84, "pole"], [-46.65, 24.31, E, 0.67, "wall"], [-46.65, 27.28, E, 0.69, "iron"], [-46.6, 34.99, 1.677, 0.98, "boards"], 
@@ -273,16 +275,17 @@
   const ROAD = { resolve(x, z, r, out) { for (const [a, b] of SK.train.POSTS) { const dx = x - a, dz = z - b, d = Math.hypot(dx, dz), m = r + 0.1; if (d < m && d > 1e-4) { x = a + dx / d * m; z = b + dz / d * m; } } out.x = x; out.z = z; return out; }, groundAt(x, z) { const r = Math.hypot(x, z); return r < 77 ? 0.03 + SK.rail.ramp(x, z) : SK.land.height(x, z) + 0.35 * Math.min(1, (r - 76) / 3); } };
   const OUTSIDE = {
     walks: [
-      { many: 10, side: [0.2, 0.6], pts: [[53.2, 34], [52.8, 25.5], [62, 24], [68.3, 26.5], [68.3, 39], [62.5, 45], [54.5, 46.5], [50, 51.3], [44, 54.6], [33, 55], [30, 57.5], [30, 68.3], [10, 68.3], [10, 55], [28, 53], [42, 52.3], [48, 49], [52, 43]] },
+      { many: 10, side: [0.2, 0.6], pts: [[50.4, 26.5], [50.5, 34], [50.1, 40.5], [48, 43.2], [45.9, 43.6], [39.0, 49.0], [36.6, 51.6], [28, 52.2], [10, 53.2], [10, 54.4], [28, 53.0], [36.6, 52.7], [39.4, 50.5], [46.4, 44.9], [48.8, 43.6], [50.6, 40.8], [51.0, 34], [50.9, 26.5]] },
       { many: 5, side: [0.02, 0.08], pts: [[-41.5, -57.5], [-27.2, -57.5], [-26.6, -51.8], [-28.9, -51.9], [-29.2, -56.85], [-41.5, -56.9]] },
       { many: 11, side: [0.45, 0.1], road: true, pts: [[28, -49], [28.3, -54], [28.5, -65.5], [28.5, -68], [30.6, -70.8], [33.2, -73.8], [47.5, -85.3], [50.6, -100], [49.4, -100.3], [46.3, -86.6], [31.6, -75], [27, -69.6], [26.4, -68], [26.4, -65.5], [26.4, -54], [26.7, -49]] },
-      { many: 5, side: [0.15, 0.4], pts: [[49, -56.4], [51, -47], [52.4, -38], [52.2, -20.6], [51.8, -22], [51.4, -38], [49.8, -47.6], [48.4, -56]] },
+      { many: 5, side: [0.15, 0.4], pts: [[49, -56.6], [52.9, -55.2], [53.9, -50], [53.3, -44], [52.4, -38], [52.2, -20.6], [51.8, -22], [51.6, -38], [52.5, -44.4], [52.9, -50], [52.3, -54.4], [48.6, -56.1]] },
       { many: 4, side: [0.05, 0.25], pts: [[-51.6, -47.4], [-51.3, -31], [-52.3, -28.6], [-54, -26.4], [-53.8, -10], [-66, -10.1], [-66.4, -12], [-66, -28], [-64, -28.2], [-64, -47.4]] },
       { many: 5, side: [0.05, 0.2], pts: [[-52.3, 2.2], [-52.1, 9], [-52.1, 17], [-52.3, 30.5], [-55, 36], [-55.2, 47], [-50, 52.5], [-44, 53.3], [-46, 51.5], [-52, 47], [-53.5, 37], [-54, 31.2], [-66, 30.4], [-66, 2.2]] },
-      { many: 5, side: [0.05, 0.3], pts: [[52.1, 4.4], [51.9, -8], [52.2, -20.2], [64.8, -20.2], [64.8, 4.4], [52.4, 4.4], [51.6, 12], [52.4, 22.8], [64.9, 22.6], [64.9, 4.6]] }
+      { many: 5, side: [0.05, 0.3], pts: [[52.1, 4.4], [51.9, -8], [52.2, -20.2], [64.8, -20.2], [64.8, 4.4], [52.4, 4.4], [51.6, 12], [51.4, 19.2], [51.9, 19.2], [52.1, 12], [52.5, 4.6]] }
     ],
-    pairs: [[45.6, 46.4, 46.4, 47.0], [-27.9, -50.4, -27.1, -50.1], [8.35, -48.5, 9.1, -48.3], [-50.2, -33.4, -49.9, -32.5]],
-    stand: [[51.4, 7.6, -1.9], [50.2, 44.6, -2.4], [22.4, -47.9, 0.3], [44.6, 49.6, 2.6, true], [-29.7, -54.9, 1.2, true], [-8.6, -65.0, 0.3], [2.3, -65.3, -0.2], [22.3, -67.9, 1.3]],
+    pairs: [[47.0, 42.2, 47.7, 42.6], [-27.9, -50.4, -27.1, -50.1], [8.35, -48.5, 9.1, -48.3], [-50.2, -33.4, -49.9, -32.5]],
+    stand: [[51.4, 7.6, -1.9], [36.9, 50.6, -2.4], [22.4, -47.9, 0.3], [35.9, 50.3, 2.2, true], [-29.7, -54.9, 1.2, true], [-8.6, -65.0, 0.3], [2.3, -65.3, -0.2], [22.3, -67.9, 1.3]],
+    guard: [...SK.road.at(-0.9, 2.2), SK.road.YAW + 0.3], // by the boom; he stands inside
     platform: [[5.2, -55.2, 0.6]] // the passengers are in world-train.js
   };
 

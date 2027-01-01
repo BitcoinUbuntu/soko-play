@@ -22,6 +22,7 @@ Then open http://127.0.0.1:8090. Any static file server will do.
 | `js/ink.js`, `js/ink-sky.js`, `js/kit.js`, `js/math.js` | the ink renderer, the sky, the geometry kit and the maths |
 | `js/world*.js`, `js/people*.js` | the market and everyone in it |
 | `js/world-rail.js` | the railway behind the north wall: the line, the crossing and the station |
+| `js/world-road.js` | the tar road of the taxis: in through the gap in the south-east corner, and the junction behind it |
 | `js/world-train.js` | the train that comes and goes, the crossing's poles and the passengers |
 | `js/ui.js`, `style.css` | conversations, the inventory, the journal, the phone, the video screens |
 | `js/videos.js`, `js/clips.js` | PoWBoT's public clips by country |

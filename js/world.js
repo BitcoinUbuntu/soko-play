@@ -250,7 +250,7 @@
     // Boards: the Professor on one side, and since he ran away somebody else has used the other. The one by Ziada keeps him to the front: Ziada has it read out.
     const paper = (k, n, side) => k.picture({ patch: P[n] || SK.ours.poster(n), w: 0.98, at: [0, 1.06, 0.04 * side], rot: [0, side > 0 ? 0 : PI, 0] });
     for (const [x, z, yaw, name, behind] of [[-8.6, 29.5, 0.6, "poster1", "poster-sunday"], [15.6, 20.2, -0.7, "poster-football-board", "poster3"], [-25.4, 12.6, 1.2, "poster-football-print", "poster2"], [31.8, 5.2, -1.2, "poster-bao", "poster5"], [10.2, -20.4, -0.5, "poster2", "poster-ziada"], [-9.8, -18.6, 0.5, "poster-bus", "poster4"]]) { const k = kit.mesh(); k.box({ size: [1.1, 1.62, 0.07], at: [0, 1.05, 0], color: C.wood }); paper(k, name, 1); paper(k, behind, -1); for (const s of [-0.5, 0.5]) k.box({ size: [0.08, 1.9, 0.08], at: [s, 0.95, 0], color: C.bark }); put(k.done(), x, 0, z, yaw); solid(x, z, 0.55, 0.12, yaw); }
-    for (let i = 0; i < 110; i++) { const a = rnd() * TAU, r = 14 + rnd() * 30, x = Math.cos(a) * r, z = Math.sin(a) * r; if (level(x, z) || LANES.some(l => apart(l, a) < 1.8 / r)) continue; put(G.tuft(i % 2 ? "#8fae3f" : "#b0a848"), x, 0, z, a, 0.8 + rnd() * 0.7); }
+    for (let i = 0; i < 110; i++) { const a = rnd() * TAU, r = 14 + rnd() * 30, x = Math.cos(a) * r, z = Math.sin(a) * r; if (level(x, z) || LANES.some(l => apart(l, a) < 1.8 / r)) continue; const s = 0.8 + rnd() * 0.7; if (SK.road.off(x, z) > 0.3) put(G.tuft(i % 2 ? "#8fae3f" : "#b0a848"), x, 0, z, a, s); }
     const pebble = G.rock(); for (let i = 0; i < 90; i++) { const a = rnd() * TAU, r = 10 + rnd() * 34, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!level(x, z)) put(pebble, x, 0, z, a, 0.4 + rnd() * 0.9); }
 
     // ---- the town that holds it in ------------------------------------------------------------------------------------
@@ -299,15 +299,15 @@
       for (const [i, y] of [[1, 4.9], [3, 4.9]]) put(G.flagLine(8.2, 0.5, [C.yellow, C.red, C.teal, C.cream, C.pink, C.cobalt], 0.42), L[i][0], y, L[i][2], 0, 1, null, "wire");
       // Over the lane at the station, from the shops' backs to posts by the line.
       const S = [-24, -15.2, -6.4].map(x => pole(x, -57.5, 5.2)), B = [[-19.8, 4.3, -46.75], [-11.2, 4.3, -47.3]]; string(S[0], B[0], 0.7); string(B[0], S[1], 0.7); string(S[1], B[1], 0.7); string(B[1], S[2], 0.7);
-      const far = [pole(26, 26, 5.4), pole(35, 36.5, 5.4), pole(16.6, 39.6, 5.4), pole(-29, 30, 5), pole(-20, 37.4, 5), pole(33.8, 12.6, 5.2), pole(35.4, -3.4, 5.2), pole(31.4, -15.9, 5.2)]; string(far[0], far[1], 1); string(far[1], far[2], 1); string(far[2], far[0], 1); string(far[3], far[4], 1); string(far[3], [-35.6, 4.6, 26.6], 0.4); string(far[5], far[6], 1.2); string(far[6], far[7], 1.4);
+      const far = [pole(26, 26, 5.4), pole(36.4, 34.0, 5.4), pole(16.6, 39.6, 5.4), pole(-29, 30, 5), pole(-20, 37.4, 5), pole(33.8, 12.6, 5.2), pole(35.4, -3.4, 5.2), pole(31.4, -15.9, 5.2)]; string(far[0], far[1], 1); string(far[1], far[2], 1); string(far[2], far[0], 1); string(far[3], far[4], 1); string(far[3], [-35.6, 4.6, 26.6], 0.4); string(far[5], far[6], 1.2); string(far[6], far[7], 1.4);
       // The grid, such as it is.
-      const U = [[-42.6, 37.55], [-42.8, 12], [-42.6, -6.1], [-21.35, -41.6], [21.9, -41.3], [43, -32.55], [43, -8.9], [42.8, 23.95], [42.4, 43], [14.75, 44.4], [-16.25, 44.4]].map(([x, z], i) => { put(G.utility(8.4), x, 0, z, i > 2 && i < 5 || i > 8 ? E : 0); round(x, z, 0.25); return [x, 8.1, z]; });
+      const U = [[-42.6, 37.55], [-42.8, 12], [-42.6, -6.1], [-21.35, -41.6], [21.9, -41.3], [43, -32.55], [43, -8.9], [42.8, 23.95], [44.1, 43.0], [14.75, 44.4], [-16.25, 44.4]].map(([x, z], i) => { put(G.utility(8.4), x, 0, z, i > 2 && i < 5 || i > 8 ? E : 0); round(x, z, 0.25); return [x, 8.1, z]; });
       for (let i = 0; i < U.length; i++) { if (i === 9) continue; const a = U[i], b = U[(i + 1) % U.length]; wire(a, b, 1.1, 0.02); wire([a[0], a[1] - 0.65, a[2]], [b[0], b[1] - 0.65, b[2]], 1.4, 0.02); }
-      for (const [i, x, y, z] of [[1, -31, 4.6, -4], [3, -22, 3.6, -25], [4, 22.6, 3.95, -24.6], [7, 32, 6.2, -1], [10, -17.3, 3.5, 34.2], [8, 30, 5.4, 36]]) wire(U[i], [x, y, z], 0.8, 0.014);
+      for (const [i, x, y, z] of [[1, -31, 4.6, -4], [3, -22, 3.6, -25], [4, 22.6, 3.95, -24.6], [7, 32, 6.2, -1], [10, -17.3, 3.5, 34.2], [8, 36.4, 5.3, 34.0]]) wire(U[i], [x, y, z], 0.8, 0.014);
     }
 
     SK.ours.build({ put, solid, lamp, root, smoke: (x, y, z, size) => smokes.push({ x, y, z, size }) });
-    SK.rail.build({ put, lamp }); SK.train.build({ put, lamp, solid, root, smokes, G, kit });
+    SK.road.build({ root, G }); SK.rail.build({ put, lamp }); SK.train.build({ put, lamp, solid, root, smokes, G, kit });
     SK.station.build({ put, solid, wall, lamp, root, P, kit, G });
     const evening = SK.evening.build({ root, G }); solids.push(...evening.solids); // in nobody's way until it stands
     // Bake.
