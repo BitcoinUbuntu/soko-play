@@ -231,7 +231,7 @@
         rain.play(dream === "rain" ? RAIN : 0, dream === "rain" ? 0.3 : 1.1); water.play(box.wet * WATER, 0.25); road.play(box.ride * ROAD, 0.25);
         market.gain.setTargetAtTime(dream ? 0 : crowd * (talking ? 0.22 : 1), t, 0.4);
         around.night = SK.math.smooth(0.85, 1, day); around.dawn = 1 - SK.math.smooth(0.12, 0.3, day); around.prayer = PRAYER.some(p => Math.abs(day - p) < 0.05) ? 1 : 0; around.hush = talking || dream || !crowd ? 1 : 0; around.height = height;
-        train.update(SK.train.now, SK.train.gate); scenes.update();
+        train.update(SK.train.now, SK.train.gate, x, z); scenes.update();
         scape.update(dt, x, z, yaw, around);
         musicBus.gain.setTargetAtTime(dream ? 0 : volume.music * (t < hushed ? 0.05 : talking ? 0.45 : 1), t, dream || t < hushed ? 0.15 : 0.9);
         if (dream === "hum" && t > humAt) humAt = sing(t + (humAt ? 0 : 0.9));
