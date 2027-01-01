@@ -202,6 +202,7 @@
         musicBus.gain.setTargetAtTime(dream ? 0 : volume.music * (t < hushed ? 0.05 : talking ? 0.45 : 1), t, dream || t < hushed ? 0.15 : 0.9);
         if (dream === "hum" && t > humAt) humAt = sing(t + (humAt ? 0 : 0.9));
         if (!notes) return;
+        if (dream) { now = null; fresh = true; when = t + 0.6; return; } // it waits for the dream to end, and then begins
         if (when < t - 1) when = t + 0.1; // back from a hidden tab: pick the song up from now
         while (when < t + AHEAD) {
           if (!now) { if (fresh || !queue.length) queue = rounds(band, done); if (fresh && done) queue = queue.slice(-1); fresh = false; now = begin(); step = 0; }
