@@ -312,7 +312,7 @@
   // The same as sheets of painted tin, nailed to a wall or a fence anywhere: which, the middle of the wall behind it, which way it faces, how high, how wide.
   const TIN = [["hbWide", 8.55, -47.604, PI, 2.13, 2.95], ["dgafBees", 46.96, -55.5, -E, 0.34, 1.9], ["hb", -18.48, 34.61, -0.4208, 1.0, 1.3]];
   // And painted straight on a wall: the same numbers.
-  const PAINTED = [["dontCare", 20.1, -45.7, E, 1.72, 2.34], ["plebs", -21.576, 12.135, 2.4908, 0.83, 1.86]];
+  const PAINTED = [["sawaSawa", 20.1, -45.7, E, 1.72, 2.34], ["plebs", -21.576, 12.135, 2.4908, 0.83, 1.86]];
   const tin = put => {
     for (const [name, x, z, yaw, h, w] of TIN) {
       const M = SK.signs[name], high = w * M.size[1] / M.size[0], back = SK.kit.mesh().box({ size: [w, high, 0.03], at: [0, high / 2, 0], color: "#8a4a2c" }).done(), at = d => [x + Math.sin(yaw) * d, h, z + Math.cos(yaw) * d, yaw];
