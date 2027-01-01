@@ -35,9 +35,8 @@
       const D = { R: reach(c, x, z), bow: 0.14, gaze: toTable(c, x, z) }, UP = h(0.170, 1.160, 0.320, [-0.40, 0.05, 0.91], [-0.90, 0.05, -0.40], "grip", 1); lent.length = 0; lent.push({ a, t: 0 }); // in a talk the table is at the right hand, whichever hand works with the tool
       acts.play(c, { looks: true, keys: [[0, { R: null, bow: 0, gaze: DOWN }], [0.55, D], [0.70, D], [1.3, { R: UP, bow: 0, gaze: DOWN }], [2.1, { R: UP, bow: 0, gaze: shows ? G : DOWN }], [2.8, D], [3.0, D], [3.7, { R: null, bow: 0, gaze: G }]], things: [{ of: c.id === "mulenga" ? "driverBlue" : "driver", in: [0, -0.012, -0.01, 0, -PI / 2, 0], keys: [[0, ""], [0.62, "R"], [2.9, ""]] }] }); return face(c, "R", 1.45);
     };
-    // Both hands carry it, level, in front of the body: `y` how high.
-    const LR = (y, z, w) => h(w, y, z, [-0.10, 0.05, 0.99], [-0.86, 0.50, 0.02], "ease", 1.0);
-    const carries = (c, of, o = {}) => { const y = o.y ?? 1.00, z = o.z ?? 0.330, H = LR(y, z, o.w ?? 0.115), Z = LR(y - 0.10, z - 0.12, o.w ?? 0.115); acts.play(c, { stays: !o.long, long: o.long, looks: true, keys: [[0, { L: Z, R: Z, gaze: DOWN, bow: 0.05 }], [0.6, { L: H, R: H, gaze: DOWN, bow: 0 }], [1.6, { L: H, R: H, gaze: o.gaze || G, bow: 0 }]], things: [{ of, size: o.size, between: o.between || [0, -0.02, 0.09], keys: [[0, "LR"]] }, ...(o.more || [])] }); return close(c, near(c, 0, y + (o.see ?? 0.17), z + 0.09), o.far || 1.15, o.side ?? 0.25, o.up ?? 0.42); };
+    // Both hands carry it, level, in front of the body, as `CARRY` in js/acts.js says: `y` and `z` are for the picture.
+    const carries = (c, of, o = {}) => { const y = o.y ?? 1.00, z = o.z ?? 0.330, H = SK.acts.carry(of), Z = SK.acts.carry(of, 0, -0.03); acts.play(c, { stays: !o.long, long: o.long, looks: true, keys: [[0, { ...Z, gaze: DOWN, bow: 0.05 }], [0.6, { ...H, gaze: DOWN, bow: 0 }], [1.6, { ...H, gaze: o.gaze || G, bow: 0 }]], things: [{ of, size: o.size, between: SK.acts.CARRY[of].between, keys: [[0, "LR"]] }, ...(o.more || [])] }); return close(c, near(c, 0, y + (o.see ?? 0.17), z + 0.09), o.far || 1.15, o.side ?? 0.25, o.up ?? 0.42); };
     // Written on the spot: the paper lies on the table and the pencil runs over it.
     const drafts = (c, of, x, z, o = {}) => { put(c, of, x, z, { turn: 1.0, ...o }); const T = toTable(c, x, z), P = i => { const r = reach(c, x + 0.03 * Math.sin(i * 2.1), z + 0.03 * Math.cos(i * 1.3), 0.075 + (i % 2) * 0.008); return [r[0], r[1], r[2], "pinch", 1.0]; }; acts.play(c, { looks: true, keys: [[0, { R: P(0), bow: 0.18, gaze: T }], ...Array.from({ length: 13 }, (_, i) => [0.2 + i * 0.2, { R: P(i), bow: 0.18, gaze: T }]), [3.4, { R: null, bow: 0, gaze: G }]], things: [{ of: "pencil", in: [0, 0.01, 0.03, 0.9, 0, 0], keys: [[0, "R"], [3.0, ""]] }] }); return table(c, x, z, o.far || 0.62, o.up); };
     const raises = (c, m = "R") => { const U = h(0.300, 1.700, 0.090, [0.12, 0.99, 0.02], [-0.10, 0.02, 0.99], "flat", 0.9); acts.play(c, { stays: true, looks: true, keys: [[0, { [m]: null, gaze: G }], [0.8, { [m]: U, gaze: G }], [3, { [m]: U, gaze: G }]] }); return face(c, m, 1.7); };
@@ -60,7 +59,7 @@
       njeri: [
         [/^Njeri takes a roll of banknotes out/, () => holds(C.njeri, "roll", "shows", { from: "apron", size: 1.3, in: [0, 0.018, 0, 0, 0, 0] })],
         [/^Njeri weighs a bag of tomatoes/, () => { const c = C.njeri; put(c, "bagVeg", 0.21, 0.44, { turn: 1.1 }); const T = toTable(c, 0.21, 0.44), U = reach(c, 0.19, 0.42, 0.30), D = reach(c, 0.19, 0.42, 0.21); acts.play(c, { looks: true, keys: [[0, { R: "apron", gaze: T, bow: 0 }], [0.5, { R: "reads", gaze: DOWN, bow: 0 }], [1.3, { R: U, gaze: T, bow: 0.08 }], [1.7, { R: D, gaze: T, bow: 0.10 }], [1.9, { R: D, gaze: T, bow: 0.10 }], [2.6, { R: null, gaze: G, bow: 0 }]], things: [{ of: "onion", in: [0, 0.03, 0], keys: [[0, "R"], [1.75, at(c, 0.165, TOP + 0.158, 0.415, 0.4)]] }] }); return table(c, 0.18, 0.44, 0.95); }],
-        [/^Njeri does not answer your greeting/, () => fresh("bagVeg", "onion") || carries(C.njeri, "bagVeg", { y: 1.0, w: 0.105, between: [0, -0.05, 0.08] })],
+        [/^Njeri does not answer your greeting/, () => fresh("bagVeg", "onion") || carries(C.njeri, "bagVeg", { y: 1.0 })],
         [/^Njeri looks at your face/, () => looks(C.njeri)],
         [/^Njeri stops weighing/, () => looks(C.njeri)]
       ],
@@ -68,18 +67,18 @@
         [/^Vusi takes a folded list out/, () => holds(C.vusi, "slip", "shows", { from: h(0.105, 1.20, 0.20, [-0.55, 0.60, 0.35], [-0.25, 0.10, -0.96]) })],
         [/^Vusi takes the list from you, and he writes/, () => writes(C.vusi, "slip")],
         [/^Vusi opens a big book to put the list away/, () => {
-          const c = C.vusi, fall = Array.from({ length: 12 }, (_, i) => { const u = i / 11, y = 1.0 * (1 - u) + 0.012; return [0.9 + u * 1.5, near(c, 0.06 + Math.sin(u * 9) * 0.10 * (1 - u * 0.5), y, 0.36 + u * 0.12, u * 2.6 + Math.sin(u * 9) * 0.5).map((v, q) => q === 5 ? Math.cos(u * 9) * 0.5 * (1 - u) : v)]; }), H = LR(1.10, 0.30, 0.125);
-          acts.play(c, { stays: true, looks: true, keys: [[0, { L: H, R: H, gaze: DOWN }], [1.1, { L: H, R: H, gaze: DOWN }], [2.2, { L: H, R: H, gaze: [0, 0.75] }]], things: [{ of: "notebook2", size: 1.15, between: [0, -0.02, 0.09], keys: [[0, "LR"]] }, { of: "slipPink", keys: [[0, ""], ...fall], size: 1.15 }] }); return close(c, near(c, 0, 0.78, 0.34), 1.9, 0.30, 0.95); }],
+          const c = C.vusi, fall = Array.from({ length: 12 }, (_, i) => { const u = i / 11, y = 1.0 * (1 - u) + 0.012; return [0.9 + u * 1.5, near(c, 0.06 + Math.sin(u * 9) * 0.10 * (1 - u * 0.5), y, 0.36 + u * 0.12, u * 2.6 + Math.sin(u * 9) * 0.5).map((v, q) => q === 5 ? Math.cos(u * 9) * 0.5 * (1 - u) : v)]; }), H = SK.acts.carry("notebook2");
+          acts.play(c, { stays: true, looks: true, keys: [[0, { ...H, gaze: DOWN }], [1.1, { ...H, gaze: DOWN }], [2.2, { ...H, gaze: [0, 0.75] }]], things: [{ of: "notebook2", size: 1.15, between: SK.acts.CARRY.notebook2.between, keys: [[0, "LR"]] }, { of: "slipPink", keys: [[0, ""], ...fall], size: 1.15 }] }); return close(c, near(c, 0, 0.78, 0.34), 1.9, 0.30, 0.95); }],
         [/^Vusi tips the coffee pot/, () => { const c = C.vusi, L = h(0.090, 1.030, 0.340, [-0.80, 0.05, 0.58], [-0.10, 0.97, 0.05], "flat", 1.0), up = [-0.62, 0.05, 0.78]; acts.play(c, { stays: true, looks: true, keys: [[0, { L, R: h(0.190, 1.150, 0.290, up, [-0.75, 0.05, -0.62], "grip", 1), gaze: DOWN }], [1.0, { L, R: h(0.150, 1.215, 0.310, [-0.66, 0.35, 0.66], [-0.66, 0.05, -0.74], "grip", 1), gaze: DOWN }], [2.6, { L, R: h(0.150, 1.215, 0.310, [-0.66, 0.35, 0.66], [-0.66, 0.05, -0.74], "grip", 1), gaze: DOWN }], [3.3, { L, gaze: G }]], things: [{ of: "cup", in: [0, 0.042, 0], keys: [[0, "L"]] }, { of: "potCoffee", size: 0.9, in: [0, 0.02, 0.02, 0, 0, 0], keys: [[0, "R"]] }] }); return face(c, "L", 1.0); }]
       ],
       adjoa: [
-        [/^Adjoa turns her back to the benches and takes the lid off/, () => carries(C.adjoa, "maizeTin", { y: 1.02, w: 0.135, between: [0, -0.10, 0.10], up: 0.60 })],
+        [/^Adjoa turns her back to the benches and takes the lid off/, () => carries(C.adjoa, "maizeTin", { y: 1.02, up: 0.60 })],
         [/^Adjoa takes the sticker from Chisomo/, () => holds(C.adjoa, "sticker", "shows", { size: 1.35 })],
-        [/^Then she pours the cold soup back into the pot|^Adjoa puts a bowl of hot soup into your hands/, () => carries(C.adjoa, "fufu", { y: 1.02, w: 0.130, between: [0, -0.02, 0.10] })],
+        [/^Then she pours the cold soup back into the pot|^Adjoa puts a bowl of hot soup into your hands/, () => carries(C.adjoa, "fufu", { y: 1.02 })],
         [/^The blue tin stands on the bench beside her/, () => counts(C.adjoa)],
         [/^Adjoa holds the phone to her ear/, () => { const c = C.adjoa, E = h(0.150, 1.440, 0.050, [-0.10, 0.96, -0.25], [-0.98, -0.08, 0.10], "piece", 1.0); acts.play(c, { stays: true, looks: true, keys: [[0, { L: "reads", R: null, gaze: DOWN }], [0.8, { L: E, R: h(-0.105, 1.335, 0.120, [-0.80, 0.55, -0.20], [0.10, 0.10, -0.98], "ease", 1.0), gaze: [0.10, 0.10] }], [3, { gaze: [0.05, 0.02] }]], things: [{ of: "phonePink", keys: [[0, "L"]] }] }); return face(c, "L", 1.2); }],
         [/^Adjoa puts the phone in her apron/, () => { const c = C.adjoa; acts.play(c, { looks: true, keys: [[0, { L: "reads", gaze: DOWN }], [0.7, { L: "apron", gaze: DOWN }], [1.0, { L: "apron", gaze: DOWN }], [1.7, { L: null, gaze: G }]], things: [{ of: "phonePink", keys: [[0, "L"], [0.85, ""]] }] }); return null; }],
-        [/^Adjoa is pouring dry maize into her blue tin/, () => carries(C.adjoa, "blueTin", { y: 1.02, w: 0.135, between: [0, -0.10, 0.10], up: 0.45 })]
+        [/^Adjoa is pouring dry maize into her blue tin/, () => carries(C.adjoa, "blueTin", { y: 1.02, up: 0.45 })]
       ],
       sunday: [
         [/^Under the bench you find a comb/, () => { const c = C.sunday; for (const [of, x, z, t] of [["comb", -0.10, 0.40, 0.7], ["button", 0.06, 0.36, 0], ["wrappers", 0.10, 0.52, 0.3], ["wrappers", -0.14, 0.58, 2.2]]) acts.lay(of, at(c, x, 0.006, z, t), 1.35); return close(c, at(c, 0.02, 0.05, 0.46), 0.95, 0.15, 0.50); }],
@@ -105,7 +104,7 @@
         [/^Mulenga opens the drawer marked CRYPTO/, () => { const s = pulls(C.mulenga, "drawerFull"); return { ...s, eye: [s.eye[0], s.eye[1] + 0.12, s.eye[2]] }; }],
         [/^Mulenga turns over a receipt and draws/, () => drafts(C.mulenga, "plan", -0.035, 0.40, { turn: 1.15 })],
         [/^A tape player lies open on Mulenga's bench/, () => { put(C.mulenga, "player", 0.225, 0.44, { turn: 1.25 }); return table(C.mulenga, 0.2, 0.44, 0.65); }],
-        [/^Mulenga points at a tray of phones/, () => carries(C.mulenga, "phones", { w: 0.185, up: 0.60, far: 0.95, between: [0, -0.02, 0.10], see: 0.08 })],
+        [/^Mulenga points at a tray of phones/, () => carries(C.mulenga, "phones", { up: 0.60, far: 0.95, see: 0.08 })],
         [/^Mulenga draws thirty small boxes/, () => drafts(C.mulenga, "net", -0.035, 0.40, { turn: 1.15, far: 0.52 })]
       ],
       speciose: [

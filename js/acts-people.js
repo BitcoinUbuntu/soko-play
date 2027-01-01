@@ -23,7 +23,7 @@
     // Chisomo beside the table, with both hands full.
     const errand = (c, more, size = 1) => {
       const kid = cast.chiso, [x, , z] = near(c, 1.02, 0, 0.95), [tx, , tz] = near(c, -0.1, 0, 0.75); puts(kid, x, z, look(x, z, tx, tz)); acts.stop(kid);
-      const H = [[0.088, 1.05, 0.330], [0, 0, 1], [0, 1, 0], "under", 1.0]; acts.play(kid, { stays: true, looks: true, keys: [[0, { L: H, R: H, gaze: [0, 0.05] }], [1.6, { L: H, R: H, gaze: [0.1, -0.05] }]], things: [{ of: "parcel", size: 1.15, between: [0, 0.073, 0.010], keys: [[0, "LR"]] }, { of: more, size, between: [0, more === "bow" ? 0.138 : 0.135, 0.010], keys: [[0, "LR"]] }] });
+      const H = SK.acts.carry("parcel"); acts.play(kid, { stays: true, looks: true, keys: [[0, { ...H, gaze: [0, 0.05] }], [1.6, { ...H, gaze: [0.1, -0.05] }]], things: [{ of: "parcel", size: 1.15, between: SK.acts.CARRY.parcel.between, keys: [[0, "LR"]] }, { of: more, size, between: [0, more === "bow" ? 0.138 : 0.135, 0.010], keys: [[0, "LR"]] }] });
       return { ...close(c, near(c, 0.42, 1.10, 0.60), 1.85, 0.02, 0.42), key: near(c, 0.7, 2.0, 1.9).slice(0, 3) };
     };
     const falls = (n, to, secs, bounce = 0.06, turns = 0) => k.falls.push({ n, t: 0, from: [n.position.x, n.position.y, n.position.z], to, secs, bounce, turns, yaw: n.rotation.y, a: n.rotation.x });
@@ -57,7 +57,7 @@
         [/^Your right arm goes up and waves\.$/, () => { tin("ziada-tin-open"); arm.set("waves"); k.arm = true; return bots(); }],
         [/^Your right arm is still waving/, () => { tin("ziada-tin-open"); arm.set("held"); k.arm = true; return bots(); }],
         [/^Ziada comes out from under the pump/, () => { more.comesOut(); const c = cast.ziada, [x, z, yaw] = [-12.57, 31.93, 1.35]; puts(c, x + 0.05, z + 0.01, yaw); c.ground(true); k.sits = c; return { eye: near(c, 1.7, 1.35, 2.2).slice(0, 3), look: [x, 0.85, z], tall: { eye: near(c, 1.8, 1.5, 3.0).slice(0, 3), look: [x, 0.75, z] }, at: [x, z], key: near(c, 1.2, 2.2, 1.6).slice(0, 3) }; }],
-        [/^Ziada takes a tin from under the bench/, () => { up(); const c = cast.ziada, H = [[0.175, 0.985, 0.330], [-0.10, 0.05, 0.99], [-0.86, 0.50, 0.02], "ease", 1.0]; fresh("ziada-tin-shut", "ziada-tin-open"); acts.play(c, { stays: true, looks: true, keys: [[0, { L: H, R: H, gaze: [0, 0.42], bow: 0.05 }], [1.4, { L: H, R: H, gaze: [0, 0.12], bow: 0 }]], things: [{ of: "ziada-tin-shut", between: [0, -0.10, 0.10], keys: [[0, "LR"]] }] }); return close(c, near(c, 0, 1.16, 0.42), 1.15, 0.25, 0.45); }],
+        [/^Ziada takes a tin from under the bench/, () => { up(); const c = cast.ziada, H = SK.acts.carry("ziada-tin-shut"); fresh("ziada-tin-shut", "ziada-tin-open"); acts.play(c, { stays: true, looks: true, keys: [[0, { ...H, gaze: [0, 0.42], bow: 0.05 }], [1.4, { ...H, gaze: [0, 0.12], bow: 0 }]], things: [{ of: "ziada-tin-shut", between: SK.acts.CARRY["ziada-tin-shut"].between, keys: [[0, "LR"]] }] }); return close(c, near(c, 0, 1.16, 0.42), 1.15, 0.25, 0.45); }],
         [/^Ziada presses a button on the tape player/, () => { up(); const c = cast.ziada, s = tin("ziada-tin-open"), P = v => reach(c, 0.19, 0.43, v), T = toTable(c, 0.2, 0.44), Q = v => { const r = P(v); return [r[0], r[1], r[2], "point", 0.9]; }; acts.play(c, { looks: true, keys: [[0, { R: Q(0.28), gaze: T, bow: 0.05 }], [0.6, { R: Q(0.15), gaze: T, bow: 0.12 }], [0.9, { R: Q(0.15), gaze: T, bow: 0.12 }], [1.3, { R: Q(0.24), gaze: T, bow: 0.05 }], [2.2, { R: null, gaze: [0, 0.05], bow: 0 }]] }); return s; }],
         [/^A queue of things to mend stands/, () => {
           up();
