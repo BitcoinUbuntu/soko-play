@@ -271,7 +271,7 @@
   };
   const shape = (name, swap) => {
     const key = swap ? name + JSON.stringify(swap) : name; let s = shapes.get(key);
-    if (!s) { const pack = PACK.models[name] ? PACK : SK.eveningModels, m = pack.models[name]; if (!m) throw new Error(`no model called ${name}`); shapes.set(key, s = m.nodes.map(e => ({ name: e.name, home: e.home, g: unpack(pack, e, m.reach, swap) }))); }
+    if (!s) { const pack = [PACK, SK.townModels].find(p => p.models[name]) || SK.eveningModels, m = pack.models[name]; if (!m) throw new Error(`no model called ${name}`); shapes.set(key, s = m.nodes.map(e => ({ name: e.name, home: e.home, g: unpack(pack, e, m.reach, swap) }))); }
     return s;
   };
 
