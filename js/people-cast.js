@@ -525,7 +525,7 @@
       for (const a of kit.tools) {
         const [px, py, pz, rx, ry, rz] = s.rests[a.m > 0 ? "L" : "R"], k = own ? 1 : size * (a.hand.scale.x || 1);
         a.grip = mat4.create(); a.spot = mat4.mul(mat4.create(), M, mat4.compose(mat4.create(), { x: px, y: py, z: pz }, { x: rx, y: ry, z: rz }, { x: k, y: k, z: k }));
-        if (own) { const f = s.lie[a.m > 0 ? "L" : "R"] || s.lie, inv = mat4.create(); mat4.invert(inv, Float32Array.from(f)); mat4.mul(a.spot, Float32Array.from(a.spot), inv); }
+        if (own) { const f = s.lie[a.m > 0 ? "L" : "R"] || s.lie, inv = mat4.create(); mat4.invert(inv, Float32Array.from(f)); mat4.mul(a.spot, Float32Array.from(a.spot), inv); a.lie = inv; a.rest = [px, py, pz, ry]; }
         a.lay = node({ geometry: own ? { ...a.tool.geometry, skin: null } : a.tool.geometry /* the card keeps bones with the shape, so lying down needs a stiff one of its own */, matrix: Float32Array.from(a.spot), visible: false }); add(kit.node, a.lay);
       }
     }
