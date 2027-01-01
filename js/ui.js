@@ -126,16 +126,16 @@
   };
   const button = (label, onclick, cls = "", ic = null) => h("button.btn" + cls, { onclick }, ic && icon(ic), h("span", null, label));
 
-  // The song is off until somebody turns it on (M, or Settings): it is to be replaced. `song` marks a choice made since then,
-  // so a volume remembered from before doesn't bring it back.
+  // The song plays from the start; M, its button or Settings turn it off, and that is remembered. `song` marks the song a choice
+  // was made about: the one before this was off for everybody, so "off" remembered from then says nothing about this one.
   const readPrefs = () => {
-    const p = { text: 1, calm: null, sound: .8, music: 0, song: 1, tips: [] };
+    const p = { text: 1, calm: null, sound: .8, music: .4, song: 2, tips: [] };
     try {
       const q = JSON.parse(localStorage.getItem(PREFS_KEY));
       if ([0, 1, 2].includes(q?.text)) p.text = q.text;
       if (typeof q?.calm === "boolean") p.calm = q.calm;
       if (Array.isArray(q?.tips)) p.tips = q.tips.filter(t => t === "tap" || t === "ask");
-      for (const k of ["sound", ...(q?.song === 1 ? ["music"] : [])]) if (q?.[k] >= 0 && q[k] <= 1) p[k] = q[k];
+      for (const k of ["sound", ...(q?.song === 2 || q?.song === 1 && q.music > 0 ? ["music"] : [])]) if (q?.[k] >= 0 && q[k] <= 1) p[k] = q[k];
     } catch { /* A blocked or damaged store means the defaults. */ }
     return p;
   };
