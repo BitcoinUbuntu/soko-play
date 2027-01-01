@@ -58,7 +58,7 @@
 
   // Icons on a 24 grid: ink line, one flat fill.
   const ICON = {
-    script: "M3 4h18v12h-9l-5 5v-5H3zM7 8.500h10M7 12h6", song: "M9 18V5l11-2v13M9 9l11-2M6 15a3 3 0 1 0 .01 0zM17 13a3 3 0 1 0 .01 0z", horn: "M3 9h5l9-5v16l-9-5H3zM8 15l1.500 6h3L11 15.800M20 9v6", storm: "M6 14a4.500 4.500 0 0 1 .5-9 6 6 0 0 1 11 1.500A4 4 0 0 1 18 14M12 11l-3 5h5l-3 6", wave: "M2 12h4l2-7 4 14 3-10 2 3h5",
+    script: "M3 4h18v12h-9l-5 5v-5H3zM7 8.500h10M7 12h6", horn: "M3 9h5l9-5v16l-9-5H3zM8 15l1.500 6h3L11 15.800M20 9v6", storm: "M6 14a4.500 4.500 0 0 1 .5-9 6 6 0 0 1 11 1.500A4 4 0 0 1 18 14M12 11l-3 5h5l-3 6", wave: "M2 12h4l2-7 4 14 3-10 2 3h5",
     bag: "M5 9h14l1 12H4zM8 12V7a4 4 0 0 1 8 0v5", book: "M4 4h11a3 3 0 0 1 3 3v14H7a3 3 0 0 1-3-3zM18 7h2v14M8 9h6M8 13h6", gear: "M10 2h4l.6 3 2.6 1.4L20 5.200l2 3.500-2.300 2.100v2.500L22 15.300l-2 3.500-2.800-1.200L14.600 19l-.6 3h-4l-.6-3-2.600-1.400L4 18.800l-2-3.500 2.300-2V10.800L2 8.700l2-3.500 2.800 1.200L9.400 5zM12 8.500a3.500 3.500 0 1 0 .01 0z",
     lock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2.500", unlock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 7.800-1.200M12 15v2.500", close: "M5 5l14 14M19 5L5 19", tick: "M4 13l5.500 5.500L20 6", play: "M7 4l13 8-13 8z",
     out: "M10 5H4v15h15v-6M14 3h7v7M21 3L11 13", bolt: "M14 2L4 14h7l-2 8L20 9h-7z", key: "M8 7a5 5 0 1 0 .01 0zM13 12h9v5M18 12v4M8 11v2", paper: "M5 3h10l4 4v14H5zM15 3v4h4M8 11h8M8 15h8", photo: "M3 7h5l2-3h4l2 3h5v13H3zM12 9.500a4 4 0 1 0 .01 0z",
@@ -126,7 +126,7 @@
   };
   const button = (label, onclick, cls = "", ic = null) => h("button.btn" + cls, { onclick }, ic && icon(ic), h("span", null, label));
 
-  // The song plays from the start; M, its button or Settings turn it off, and that is remembered. `song` marks the song a choice
+  // The song plays from the start; M or Settings turn it off, and that is remembered. `song` marks the song a choice
   // was made about: the one before this was off for everybody, so "off" remembered from then says nothing about this one.
   const readPrefs = () => {
     const p = { text: 1, calm: null, sound: .8, music: .4, song: 2, tips: [], intro: false };
@@ -179,16 +179,10 @@
       if (hud.inert) stick.x = stick.y = 0;
     };
 
-    // The music button sits wherever the notebook's does. Off is remembered, and on goes back to the volume it had.
+    // Off is remembered, and M goes back to the volume it had.
     let loud = prefs.music || .4;
-    const music = () => {
-      const on = prefs.music > 0, name = on ? "Stop the music" : "Play the music";
-      for (const b of root.querySelectorAll(".music")) { b.classList.toggle("off", !on); b.setAttribute("aria-label", name); b.title = `${name} (M)`; }
-    };
-    const setMusic = v => { if (v > 0) loud = v; prefs.music = v; call("setVolume", "music", v); savePrefs(); music(); };
-    const musicButton = () => h("button.tool.music" + (prefs.music > 0 ? "" : ".off"), { onclick: () => { setMusic(prefs.music > 0 ? 0 : loud); }, "aria-label": prefs.music > 0 ? "Stop the music" : "Play the music", title: "Music (M)" }, icon("song"));
+    const setMusic = v => { if (v > 0) loud = v; prefs.music = v; call("setVolume", "music", v); savePrefs(); };
 
-    hud.querySelector(".hud-buttons").prepend(musicButton());
 
     // ---- HUD ----
     const stickers = n => {
@@ -774,7 +768,7 @@
       T.book = bookButton();
       T.bag = bagButton();
       T.slips = h("div.slips");
-      talkBox.replaceChildren(T.name, T.said, T.slips, T.head, T.next, h("div.tools", null, h("button.tool", { onclick: () => script(), "aria-label": "Read back what’s been said", title: "Read back (R)" }, icon("script")), musicButton(), T.bag, T.book, gear("Settings"), state.has("story.awake") && h("button.tool.leave", { onclick: () => leaveTalk(), "aria-label": "Leave this conversation", title: "Leave (Esc)" }, icon("close"))));
+      talkBox.replaceChildren(T.name, T.said, T.slips, T.head, T.next, h("div.tools", null, h("button.tool", { onclick: () => script(), "aria-label": "Read back what’s been said", title: "Read back (R)" }, icon("script")), T.bag, T.book, gear("Settings"), state.has("story.awake") && h("button.tool.leave", { onclick: () => leaveTalk(), "aria-label": "Leave this conversation", title: "Leave (Esc)" }, icon("close"))));
       talkBox.hidden = false; root.classList.add("talking");
       layout(); guard();
       placeBox.hidden = true; call("onTalk", who);

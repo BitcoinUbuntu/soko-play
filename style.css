@@ -908,9 +908,6 @@ button.nv-seat:hover .face { scale: 1.1; }
 }
 .cards .voice-card { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: var(--line) solid var(--ink); background: var(--white); }
 
-.music { position: relative; }
-.music.off { background: #cdbb93; }
-.music.off::after { content: ""; position: absolute; left: 4px; right: 4px; top: 50%; height: 4px; margin-top: -2px; background: var(--ink); box-shadow: 0 3px 0 #cdbb93; rotate: -45deg; }
 
 /* Something changes hands. One panel: the giver in the corner, the thing in its burst, and a title block at the foot.
    The beats are the sound's (item and handover in audio.js): who, the thing lands, its name, the words, the button. */
