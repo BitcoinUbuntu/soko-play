@@ -149,6 +149,29 @@
     low: [[0.150, 0.985, 0.420], [-0.15, -0.35, 0.92], [-0.15, -0.90, -0.40], "piece", 0.9],
     waits: [[0.175, 1.020, 0.330], [-0.35, 0.12, 0.92], [-0.60, 0.75, -0.10], "ease", 0.9]
   };
+  // A phone or a sticker is held by its top edge (Glenn, 1 Jan 2027): it hangs low in the hand, and the fingertips come over the edge, never
+  // through it. Each is fitted to one person's hand and one size. `in` is where it hangs, `f` how far the fingers bend, from the first
+  // finger on (finger4 and finger5 of the model: in most figures the little finger comes before the ring finger).
+  const EDGE = {
+    "adjoa phone 1": { f: [[0.1, 1, 0.6], [0.1, 1, 0.6], [0.3, 0.4, 0.24], [0, 1.1, 0.66]], thumb: 0, in: [-0.002, 0.006, 0.026] },
+    "adjoa sticker 1.35": { f: [[0.05, 1.3, 0.78], [0.1, 1, 0.6], [0.1, 0.5, 0.3], [0.3, 1, 0.6]], thumb: -0.1, in: [-0.002, 0.013, 0.021] },
+    "chiso phone 1": { f: [[0.15, 1, 0.6], [0.05, 1.1, 0.66], [-0.2, 0.5, 0.3], [0.1, 1.1, 0.66]], thumb: 0, in: [0.002, 0.004, 0.047] },
+    "graca phone 1.15": { f: [[0.15, 0.9, 0.54], [-0.05, 1.2, 0.72], [-0.2, 0.4, 0.24], [0.05, 1.1, 0.66]], thumb: 0.4, in: [0, 0.005, 0.048] },
+    "graca sticker 1.1": { f: [[0.05, 1.2, 0.72], [0.05, 1, 0.6], [0.1, 0.6, 0.36], [0.3, 1, 0.6]], thumb: -0.1, in: [-0.006, 0.01, 0.016] },
+    "njeri phone 1": { f: [[0.2, 0.9, 0.54], [0.05, 1.1, 0.66], [0.2, 0.5, 0.3], [0.15, 1, 0.6]], thumb: 0, in: [-0.004, 0.009, 0.038] },
+    "speciose phone 1": { f: [[0.15, 1.1, 0.66], [0.15, 1, 0.6], [0.4, 0.4, 0.24], [0.15, 1.1, 0.66]], thumb: 0, in: [-0.004, 0.009, 0.032] },
+    "vusi phone 1": { f: [[0.1, 1, 0.6], [0.15, 1, 0.6], [0, 1.1, 0.66], [0.1, 1, 0.6]], thumb: 0.2, in: [-0.012, 0.021, 0.018] },
+    "ziada phone 1": { f: [[0.15, 0.9, 0.54], [0.15, 0.9, 0.54], [0.1, 0.5, 0.3], [0.05, 1.1, 0.66]], thumb: -0.1, in: [-0.001, 0.008, 0.028] },
+    "ziada phone 1.15": { f: [[0.15, 0.9, 0.54], [0.1, 1, 0.6], [-0.2, 0.4, 0.24], [0.05, 1.1, 0.66]], thumb: 0, in: [0.004, 0.007, 0.04] },
+    "ziada sticker 1.35": { f: [[0, 1.3, 0.78], [0.15, 0.9, 0.54], [0.1, 0.5, 0.3], [0.3, 1, 0.6]], thumb: -0.1, in: [-0.006, 0.012, 0.022] }
+  };
+  const edgeOf = (c, q) => { const kind = typeof q.of !== "string" || q.in || q.far ? "" : q.of === "sticker" ? "sticker" : /^phone(?!Case)/.test(q.of) ? "phone" : "", name = `${c.id} ${kind} ${q.size || 1}`, e = kind && EDGE[name]; if (!e) return null; SK.clay.HANDS[name] ||= { f: e.f, s: -0.011, thumb: e.thumb }; return { name, in: [...e.in, 0, 0, 0], long: (kind === "phone" ? 0.076 : 0.052) * (q.size || 1) }; };
+  // With the wrist bent, as in reading, the forearm comes up under its lower end: then it swings out from the fingertips, just clear of the
+  // arm, sleeve and watch. How far, as a turn; 0 while the arm is well behind it. `ARM` is how thick that arm is, with a watch on it.
+  const ARM = 0.034, swing = (c, side, F, e) => {
+    const s = side > 0 ? "L" : "R", W = bone(c, "wrist." + s), E = bone(c, "lowerarm01." + s), y = v => F.Y[0] * v[0] + F.Y[1] * v[1] + F.Y[2] * v[2], z = v => F.Z[0] * v[0] + F.Z[1] * v[1] + F.Z[2] * v[2], w = W.map((v, i) => v - F.p[i]), d = E.map((v, i) => v - W[i]), end = e.in[2] + e.long;
+    return Math.asin(Math.min(0.45, Math.max(0, (y(w) + Math.max(0, end - z(w)) * y(d) / Math.max(0.05, z(d)) + ARM - e.in[1] + 0.008) / (2 * e.long))));
+  };
   const sided = (h, m) => typeof h === "string" ? sided(HANDS[h], m) : m > 0 ? h : [[-h[0][0], h[0][1], h[0][2]], [-h[1][0], h[1][1], h[1][2]], [-h[2][0], h[2][1], h[2][2]], h[3], h[4]];
   const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
   const between = (a, b, k) => [mix(a[0], b[0], k), unit(mix(a[1], b[1], k)), unit(mix(a[2], b[2], k)), (k < 0.5 ? a : b)[3], a[4] + (b[4] - a[4]) * k];
@@ -167,12 +190,14 @@
 
   const create = ({ root }) => {
     const M1 = mat4.create(), M2 = mat4.create(), on = new Map(), left = []; // on: who is doing something; left: things that stay where they were put
+    // In that hand now, or within a third of a second: the fingers are ready when the thing comes out.
+    const holdsSoon = (q, name, u) => q.keys.some(([s, w], i) => w === name && s <= u + 0.33 && !(q.keys[i + 1]?.[0] <= u));
     // `score`: { keys: [[second, { L, R, gaze: [side, down], bow, sink, twist }]], things: [{ of, keys: [[second, "L" | "R" | "" | [x, y, z, turns...]]], in: [offset in the hand] }], long, stays }
     const load = (c, S) => (r, t, talks) => {
       const u = S.t, K = S.keys, k = c.headY / 1.52, D = SK.move.drift;
       for (const [name, m] of [["L", 1], ["R", -1]]) {
         const [a, b, w] = span(K, name, u); if (!a || !a[1][name] && (!b || !b[1][name])) continue; const A = a[1][name], Z = b ? b[1][name] : A; if (!A && w < 0.35 || A && !Z && w > 0.65) continue;
-        const h = between(sided(A || Z, m), sided(Z || A, m), A && Z ? w : 0); r.plant(m, [h[0].map((v, i) => (i === 1 ? v * k : v) + D(t * 0.7, i + m * 3) * 0.003), h[1], h[2], h[3], h[4]]);
+        const h = between(sided(A || Z, m), sided(Z || A, m), A && Z ? w : 0), e = h[3] === "piece" && S.things.find(q => q.edge && holdsSoon(q, name, u)); r.plant(m, [h[0].map((v, i) => (i === 1 ? v * k : v) + D(t * 0.7, i + m * 3) * 0.003), h[1], h[2], e ? e.edge.name : h[3], h[4]]);
       }
       const num = n => { const [a, b, w] = span(K, n, u); return !a ? 0 : a[1][n] + ((b ? b[1][n] : a[1][n]) - a[1][n]) * w; };
       r.bow = Math.max(r.bow, num("bow")); r.sink = Math.max(r.sink, num("sink")); r.twist += num("twist");
@@ -183,13 +208,13 @@
       let at = ""; for (const [s, w] of q.keys) if (s <= u) at = w; const both = at === "LR", hand = both || at === "L" || at === "R";
       q.held.visible = hand; if (q.laid) q.laid.visible = Array.isArray(at);
       if (both) { const a = palm(c, 1, q.far, 0).p, b = palm(c, -1, q.far, 0).p, o = q.between || [0, 0, 0]; euler(q.held.matrix, (a[0] + b[0]) / 2 + o[0], (a[1] + b[1]) / 2 + o[1], (a[2] + b[2]) / 2 + o[2], 0, 0, 0, q.size || 1); } // level, between two hands
-      else if (hand) { const m = at === "L" ? 1 : -1, o = q.in || [0, 0, 0]; put(M1, palm(c, m, q.far, q.off)); M1[15] = 1; M1[3] = M1[7] = M1[11] = 0; euler(M2, (o[0] || 0) * m, o[1] || 0, o[2] || 0, o[3] || 0, (o[4] || 0) * m, (o[5] || 0) * m, q.size || 1); mat4.mul(q.held.matrix, M1, M2); }
+      else if (hand) { const m = at === "L" ? 1 : -1, P = palm(c, m, q.far, q.off), w = q.edge ? swing(c, m, P, q.edge) : 0, o = w ? [q.in[0], q.in[1] + q.edge.long * Math.sin(w), q.in[2] - q.edge.long * (1 - Math.cos(w)), -w, 0, 0] : q.in || [0, 0, 0]; put(M1, P); M1[15] = 1; M1[3] = M1[7] = M1[11] = 0; euler(M2, (o[0] || 0) * m, o[1] || 0, o[2] || 0, o[3] || 0, (o[4] || 0) * m, (o[5] || 0) * m, q.size || 1); mat4.mul(q.held.matrix, M1, M2); }
       else if (Array.isArray(at)) { const [x, y, z, a = 0, b = 0, d = 0] = at, p = q.laid.position, n = q.laid.rotation; p.x = x; p.y = y; p.z = z; n.x = a; n.y = b; n.z = d; }
     };
     const stop = c => { const S = on.get(c); if (!S) return; on.delete(c); if (c.load === S.load) c.load = S.before; for (const q of S.things) { q.held.visible = false; const i = c.body.children.indexOf(q.held); if (i >= 0) c.body.children.splice(i, 1); let at = ""; for (const [, w] of q.keys) at = w; if (q.laid && !Array.isArray(at)) q.laid.visible = false; } };
     const play = (c, score) => {
       stop(c); const S = { t: 0, looks: score.looks, keys: score.keys, long: score.long ?? Math.max(...score.keys.map(k => k[0])) + 0.6, stays: score.stays, before: c.load, things: (score.things || []).map(q => {
-        const g = typeof q.of === "object" ? q.of : shape(q.of), held = node({ geometry: g, matrix: mat4.create(), visible: false }), lies = q.keys.some(k => Array.isArray(k[1])), laid = lies ? node({ geometry: g, visible: false, scale: { x: q.size || 1, y: q.size || 1, z: q.size || 1 } }) : null; add(c.body, held); if (laid) { add(root, laid); laid.of = q.of; left.push(laid); } return { ...q, held, laid }; }) };
+        const g = typeof q.of === "object" ? q.of : shape(q.of), held = node({ geometry: g, matrix: mat4.create(), visible: false }), lies = q.keys.some(k => Array.isArray(k[1])), laid = lies ? node({ geometry: g, visible: false, scale: { x: q.size || 1, y: q.size || 1, z: q.size || 1 } }) : null; add(c.body, held); if (laid) { add(root, laid); laid.of = q.of; left.push(laid); } const edge = edgeOf(c, q); return { ...q, in: q.in || edge?.in, edge, held, laid }; }) };
       S.load = load(c, S); c.load = S.load; c.settle?.(); on.set(c, S); return S;
     };
     return {
