@@ -20,7 +20,7 @@
     ...[-43, -27, -11, 5, 21, 37].map(x => far(x, LINE, 0, "telegraph-pole")), far(53, LINE, 0, "telegraph-end"),
     // Shade: a big flame tree with a bench round it in the yard, others about, some of them only green.
     near(32.8, -53.3, 0, 1.05, "flame-tree"), near(41.25, -50.3, 1, 0.3, "flame-tree-young", GREEN), near(-23.8, -49.3, 2, 0.3, "flame-tree-young", GREEN),
-    far(-29.0, -49.7, 2, ["flame-tree-young", 0, 0, 0, 0, GREEN]), far(7.6, -69.5, 2, "flame-tree"), far(40.2, -67.2, 1, ["flame-tree-young", 0, 0, 0, 0, GREEN]), far(-12.6, -65.6, 4, ["flame-tree-young", 0, 0, 0, 0, GREEN]), far(53, -52.5, 3, "flame-tree")
+    far(-29.0, -49.7, 2, ["flame-tree-young", 0, 0, 0, 0, GREEN]), far(7.6, -69.5, 2, "flame-tree"), far(40.2, -67.2, 1, ["flame-tree-young", 0, 0, 0, 0, GREEN]), far(-12.6, -65.6, 4, ["flame-tree-young", 0, 0, 0, 0, GREEN]), far(56.8, -51.4, 3, "flame-tree")
   ];
   SK.sidings = { places };
 })();
