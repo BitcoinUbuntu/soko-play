@@ -207,7 +207,9 @@
     // green along the walls, a plant at the hotel's door, and a wheel for the wind by the borehole.
     bush(-43.8, 10.6, E, 1),
     bits(33.1, -40.9, 0, [["potted-plant"]], [0, 0, 0.22, 0.22]), bits(48.3, -65.2, -0.3, [["wind-wheel"]], [0, 0, 0.6, 0.5]),
-    INFO
+    INFO,
+    // The tables for the games (js/games-world.js).
+    ...SK.games.places,
   ];
 
   // Something in every opening between two buildings of the edge, so that nobody can walk out there. Place, turn, width, kind, height of the floor.

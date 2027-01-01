@@ -167,6 +167,30 @@ const people = Object.fromEntries(Object.entries(WHO).map(([id, w]) => [id, { na
 for (const id in VOICE) people[id] = { name: VOICE[id].name, ink: VOICE[id].ink, voice: true };
 records.unshift({ t: "meta", label, words, design, people, traders: [...story.TRADERS], tabs: TABS.filter(f => story.files[f]) });
 
+// The game tables, in a part of their own: js/games-words.js, moment by moment. `when` stands where a story scene says what leads to it.
+run("js/games-words.js");
+const G = box.SK.gameWords, games = [], file = "games";
+const plain = t => t.replace("{stake}", "[500, 1,000 or 2,000]").replace("{goal}", "3").replace("{gift}", "[his gift]").replace(/\{(\w+)\}/g, "[$1]");
+const moment = (game, title, when, say) => { const name = (game ? game + " " + title : title).toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""), anchor = `${file}-${name.replace(/_/g, "-")}`; if (anchors.has(anchor)) throw new Error("Two scenes share the address " + anchor); anchors.add(anchor); games.push({ t: "scene", file, name, anchor, top: true, title, from: [], when, say: say.map(([who, text]) => [who, plain(text)]) }); count(file, ...say.map(l => l[1])); };
+const section = title => games.push({ t: "section", file, title });
+const known = ["shark", "auntie", "office", "student", "achi", "mora", "yote", "spar"].filter(id => G.people[id].story), spoken = m => m.steps ? null : m.say || m.one.flat();
+section("Who they are");
+for (const id of known) { const p = G.people[id]; moment("", `Who ${p.name} is`, `${p.role}. Background only: the game never shows these words.${p.as ? ` Until the player has found them out, the game calls ${p.name} “${p.as}”.` : ""}`, p.story.map(t => ["*", t])); }
+// What an honest game costs: the game's own numbers, BETS in js/games-world.js.
+const BETS = vm.runInNewContext("(" + read("js/games-world.js").match(/const BETS = (\{.*?\});/)[1] + ")");
+const bets = (id, t) => { const b = BETS[id]; return b ? t.replaceAll("{bet}", b[0]).replaceAll("{pot}", b[0] * b[1]) : t; };
+const part = (id, name, later) => { for (const m of Object.values(G[id])) if (m.at && !!m.later === later) moment(name, m.at, m.when || "", (spoken(m) || m.steps.map(t => [id, t])).map(([who, t]) => [who, bets(id, t)])); };
+section("Three Cards, in the quiet corner"); part("shark", "Three cards", false);
+section("Lucky and his winners: written, and not in the game until the figures are"); part("shark", "Three cards", true);
+section("The bet at every honest table");
+{ const T = G.table, all = t => t.replaceAll("{foe}", "[the winner]"); moment("", "What the card says about the bet", `Everybody puts in the same, and the winner takes the pot. ${Object.entries(BETS).map(([id, [bet, seats]]) => `${G[id].board.name}: ${bet} each, pot ${bet * seats}`).join(". ")}.`, [T.offer, G.spar.board.offer, T.won, T.lost, T.even, T.gaveUp, `Buttons: ${[T.put, T.play, T.againFor, T.giveUp].join(" · ")}`].map(t => ["*", all(t)])); }
+for (const [id, title] of [["achi", "Achi, under the baobab"], ["mora", "Morabaraba, under the baobab"], ["yote", "Yoté, under the baobab"], ["spar", "Spar, at the honest card table"]]) { section(title + (G.people[id].story ? "" : " (who sits here is not chosen yet)")); part(id, G[id].board.name, false); }
+const gamePeople = { [file]: { name: "The game tables", role: "The card shark, his three winners, and the people at the honest tables. In our test copy of the game.", ink: "#5b3a8c" }, ...Object.fromEntries(Object.entries(G.people).map(([id, p]) => [id, { name: p.name, role: p.role || "", ink: p.ink }])) };
+Object.assign(records[0].people, gamePeople); records[0].tabs.push(file); records.push(...games);
+// The same by itself, to be added to a page that is already there and must otherwise stay as it is.
+const addition = { people: gamePeople, tab: file, words: words[file], records: games };
+
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "story.json"), "[\n" + records.map(r => JSON.stringify(r)).join(",\n") + "\n]\n");
+writeFileSync(join(out, "games.json"), JSON.stringify(addition, null, 1));
 console.log(`story.json: ${records.length} records, ${Object.values(words).reduce((a, b) => a + b, 0)} words`);
