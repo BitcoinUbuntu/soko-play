@@ -87,6 +87,7 @@
     cast.professor.node.visible = evening && (stage.on || cast.professor.node.visible);
     cast.professor.wear(finale && state.has("seen.professor.speech"));
     if (cast.other) cast.other.node.visible = finale && (stage.on || cast.other.node.visible) || state.has("end.secret");
+    little.parks(state.has("story.done") && !state.has("end.secret")); // the police left it behind, and Mulenga is making a radio out of it
     world.setGoodwill(n >= 5); // word gets round: somebody has a new coin to sell
     ui.stickers(n);
   };
@@ -123,7 +124,7 @@
       }
       if (newday && who !== "*") stage.morn.speaks();
       if (who === "*" || cast[who] || counts) {
-        let s = (who === "*" || counts) && talkTo === "professor" ? stage.tell(text) : null; if (talkTo !== "professor") { if (who === "*") s = little.tell(talkTo, text); else s = little.speaks(who, text); }
+        let s = (who === "*" || counts) && talkTo === "professor" ? stage.tell(text) || (/^The Professor's orange robot stands at Mulenga's stall now/.test(text) ? little.bench() : null) : null; if (talkTo !== "professor") { if (who === "*") s = little.tell(talkTo, text); else s = little.speaks(who, text); }
         if (typeof s === "string") { if (subject !== s) { subject = s; cut = true; people.holdStill(cast[s].node.position); } s = null; }
         if (newday && s && s !== sight) { [me.x, me.z, me.yaw] = s.bot || stage.morn.BOT; me.y = world.groundAt(me.x, me.z); mark.on = base.on = false; subject = "professor"; }
         if (s !== sight) { sight = s; cut = true; people.holdStill(s ? s.at && { x: s.at[0], z: s.at[1] } : !subject || poster() && subject === talkTo ? null : cast[subject].node.position); }

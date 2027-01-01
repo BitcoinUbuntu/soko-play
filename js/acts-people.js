@@ -102,6 +102,7 @@
     }]], parts = () => { if (k.does !== "sticker") return; k.does = ""; stuck.visible = false; bread.posed = bread.always = bread.shown = false; const i = k.out.indexOf(bread); if (i >= 0) k.out.splice(i, 1); hands.home(); crowd.hide(bread, false); };
     return {
       LINES, SAYS: { ...jobs.SAYS, chiso: rides }, get job() { return jobs.on || k.does === "sticker"; },
+      parks: on => more.parks(on), bench: () => more.bench(),
       // The next line is somebody else's: whoever only stood in that one picture has gone.
       bends: (b, dt) => { more.bends(b, dt); jobs.bends(b); },
       next(told) { parts(); jobs.next(); also.next(); more.next(told); if (k.moved.has(cast.vusi)) home(cast.vusi); k.after = null; if (k.said) { k.said = false; home(cast.chiso); } if (k.arm) { arm.set(arm.S.does === "held" ? "held" : ""); if (arm.S.does !== "held") k.arm = false; } if (k.sits) return; if (goat.on) { goat.off(); if (k.bite) k.bite.visible = false; } if (k.does === "rides") { off(); k.does = ""; } if (k.does === "leans") { leaves(baba); k.out.splice(k.out.indexOf(baba), 1); k.does = ""; } if (k.fast && k.fast.trek && k.fast.trek.to) { k.fast.trek = null; leaves(k.fast); k.out.splice(k.out.indexOf(k.fast), 1); drops(); k.fast = null; } },

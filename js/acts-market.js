@@ -149,6 +149,7 @@
         who = id; if (text === "TOP") return this.top(id); const V = visitors(), row = (LINES[id] || []).find(([w]) => w.test(text)) || (V.LINES[id] || []).find(([w]) => w.test(text)); V.next(true); acts.each(c => V.keeps(c) || acts.away(c)); if (!row) return null; last = text; const s = row[1](text); return s?.eye ? s : null;
       },
       // Somebody speaks. Whoever holds something up goes on doing so while they talk about it, and puts it away when PoWBoT has answered.
+      parks: on => { if (on || others) visitors().parks(on); }, bench: () => visitors().bench(),
       speaks(id, text) { if (!cast[id]) return null; const V = visitors(), job = id === who || !who ? (V.SAYS[id] || []).find(([w]) => w.test(text)) : null; if (job) { V.next(true); acts.each(c => V.keeps(c) || acts.away(c)); last = text; who = id; const s = job[1](text); if (s?.eye) return s; } else if (V.job) { last = ""; V.next(); acts.each(c => V.keeps(c) || acts.away(c)); return V.says(id); } const s = V.says(id); if (last && id === who) last = ""; else if (!s) { V.next(); acts.each(c => V.keeps(c) || acts.away(c)); } return s; },
       // True when something was about that is gone now: then the picture must change at once.
       over() { who = last = ""; const was = acts.busy || acts.lying || lent.length || (others ? others.here : 0); others?.over(); acts.clear(); for (const l of lent) l.a.lent = false; lent.length = slides.length = 0; return !!was; },
