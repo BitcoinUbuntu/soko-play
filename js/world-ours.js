@@ -151,7 +151,7 @@
 
     // The minibus rank, and motorbikes waiting for a fare by the gate.
     { at: [22.5, 38.6], yaw: 0.12 + E, things: [["minibus", 0, 0, 0, 0]], solid: [[0, 0, 1.0, 2.45]] }, { at: [30.2, 35.6], yaw: 2.7 + E, things: [["minibus", 0, 0, 0, 0, SUN]], solid: [[0, 0, 1.0, 2.45]] }, { at: [30.6, 27.6], yaw: 0.35 + E, things: [["minibus", 0, 0, 0, 0, GREEN]], solid: [[0, 0, 1.0, 2.45]] },
-    { at: [9.6, 40.8], yaw: 2.7, things: [["boda", 0, 0, 0, 0], ["boda", 1.15, 0.2, 0, 8, BLUE]], solid: [[0.55, 0.1, 1.0, 0.95]] },
+    { at: [9.6, 40.8], yaw: 2.7, things: [["boda", 0, 0, 0, 0], ["boda", 1.15, 0.2, 0, 8, BLUE]], solid: [[0.55, 0.1, 1.0, 0.95], [-1.24, 0, 0.36, 0.95]] },
     { at: [-10.2, 36.8], yaw: 2.6 - E, things: [["bicycle", 0, 0, 0, 0]], solid: [[0, 0, 0.32, 0.95]] },
     { at: [15.4, 42.8], yaw: 2.6, things: [["wheelbarrow", 0, 0, 0, 0]], solid: [[0, 0, 0.4, 0.8]] },
     { at: [9.0, 34.6], yaw: 0, things: [["hen", 0, 0, 0, 30], ["hen", 0.75, -0.45, 0, -70], ["chick", 0.25, -0.35, 0, 10], ["chick", 0.02, -0.48, 0, 80], ["chick", 0.42, -0.72, 0, -40]] },
