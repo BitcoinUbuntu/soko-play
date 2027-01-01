@@ -164,8 +164,10 @@
     const G = shapes ||= build(), root = node(), people = [], pick = l => l[Math.floor(rand() * l.length)];
     const spot = { x: 0, z: 0 }, tints = new Map(), tint = c => { let v = tints.get(c); if (!v) tints.set(c, v = hex(c)); return v; };
     const mk = (geometry, o) => node({ geometry, ...o });
+    // A child gets a child's face: no beard, no lines, no grey hair. By the number that was drawn: first the boys' faces, then the girls'.
+    const YOUNG = [[0, 4, 6, 0, 4, 6, 6], [0, 1, 0, 3, 1, 3, 6]];
     const person = o => {
-      const fem = o.fem, kid = o.kid, fi = o.face ?? Math.floor(rand() * 7), face = G.faces[fi * 2 + (fem ? 1 : 0)], old = fi === 2 || fi === 5, skin = face.skin, size = (kid ? 0.70 : fem ? 0.96 : 1.02) * (0.96 + rand() * 0.08), wide = kid ? 0.95 : 0.94 + rand() * 0.20;
+      const fem = o.fem, kid = o.kid, drawn = o.face ?? Math.floor(rand() * 7), fi = kid ? YOUNG[fem ? 1 : 0][drawn] : drawn, face = G.faces[fi * 2 + (fem ? 1 : 0)], grey = drawn === 2 || drawn === 5, old = grey && !kid, skin = face.skin, size = (kid ? 0.70 : fem ? 0.96 : 1.02) * (0.96 + rand() * 0.08), wide = kid ? 0.95 : 0.94 + rand() * 0.20;
       const cloth = tint(o.cloth || pick(CLOTHS)), printN = o.print ?? (rand() < (fem ? 0.72 : 0.38) ? 1 + Math.floor(rand() * 7) : 0), shift = G.prints[printN], under = fem && (o.baby || rand() < 0.72) && !o.legs;
       const ink = Math.floor(rand() * 200), body = node({ position: { x: 0, y: WAIST, z: 0 } }), n = node({ scale: { x: size, y: size, z: size } });
       const p = { node: n, body, ink, fem, kid, size, seed: rand() * 100 };
@@ -175,7 +177,7 @@
       p.head = put(p.torso, fem ? G.headF : G.headM, { uvShift: face.shift, position: { x: 0, y: 0.450, z: 0.012 }, scale: { x: hs / wide, y: hs, z: hs / wide } });
       const nape = Math.min(hs / wide, 1.06); p.neck = put(p.torso, G.neck, { uvShift: face.shift, position: { x: 0, y: 0.450, z: 0.010 }, scale: { x: nape, y: hs, z: nape } }); // never wider than the collar
       // Hair or headwear.
-      const hairTint = tint(old ? GREY : pick(DARKS)), roll = o.wear || (fem ? pick(["scarf", "wrap", "hood", "braids", "bun", "afro", "scarf", "braids"]) : pick(["crop", "crop", "cap", "straw", "crop", "cap", "afro"]));
+      const hairTint = tint(old ? GREY : grey ? DARKS[0] : pick(DARKS)), roll = o.wear || (fem ? pick(["scarf", "wrap", "hood", "braids", "bun", "afro", "scarf", "braids"]) : pick(["crop", "crop", "cap", "straw", "crop", "cap", "afro"]));
       p.wears = roll;
       if (G.wear[roll]) { put(p.head, G.wear[roll], { tint: roll === "straw" ? tint("#e6bf73") : printN || roll === "hood" ? tint(pick(CLOTHS)) : cloth, castShadow: roll !== "scarf" }); if (roll !== "hood") put(p.head, G.hair.crop, { tint: hairTint, castShadow: false, scale: { x: 0.985, y: 0.985, z: 0.985 } }); }
       else put(p.head, G.hair[roll], { tint: hairTint, castShadow: roll === "afro" });
