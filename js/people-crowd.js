@@ -224,6 +224,8 @@
     // One pushes a handcart, one rides a bicycle, one waits on a motorbike.
     const pusher = person({ wear: "cap", cloth: "#f6c23a" }), cart = mk(G.cart); onWalk(pusher, 0.5, 3); pusher.act = "push"; pusher.pace = pusher.go = 0.85; pusher.lane = 0.15; add(pusher.node, cart); grip(pusher, "bar"); left--;
     const rider = person({ wear: "straw", cloth: "#f4e8d2", print: 1, legs: true }), bike = node({ geometry: G.bicycle }), spin = [node({ geometry: G.wheel, position: { x: 0, y: 0.335, z: -0.52 } }), node({ geometry: G.wheel, position: { x: 0, y: 0.335, z: 0.56 } })]; onWalk(rider, 1.6, 3); rider.act = "ride"; rider.pace = rider.go = 2.5; rider.lane = 0.05; grip(rider, "bar"); rider.wheels = spin; rider.crank = mk(G.crank, { castShadow: false, position: { x: 0, y: SK.move.BIKE.crank[0], z: SK.move.BIKE.crank[1] } }); add(bike, ...spin, rider.crank); add(rider.node, bike); left--;
+    // Somebody of the evening's gets on a bicycle like his, with `load` behind him, and off it again.
+    const rides = (p, load, on) => { const q = p.ridden ||= (() => { const bike = node({ geometry: G.bicycle, visible: false }), spin = [-0.52, 0.56].map(z => node({ geometry: G.wheel, position: { x: 0, y: 0.335, z } })), crank = mk(G.crank, { castShadow: false, position: { x: 0, y: SK.move.BIKE.crank[0], z: SK.move.BIKE.crank[1] } }); add(bike, ...spin, crank, node({ geometry: load })); add(p.node, bike); return { bike, spin, crank }; })(); q.bike.visible = on; p.wheels = q.spin; p.crank = q.crank; p.ph ||= 0; p.bank = 0; p.node.rotation.z = 0; grip(p, on ? "bar" : "rest"); };
     const boda = person({ sit: true, wear: "cap", cloth: "#1fa0a0", print: 0 }), moto = node({ geometry: G.boda }); left--;
     { const s = world.spawn || { x: 0, z: 40, yaw: PI }; place(boda, s.x + 5.5, s.z - 5, -2.2); boda.act = "boda"; grip(boda, "bar"); add(boda.node, moto); }
     // Browsers beside the stalls, away from the screen and from where the player stands to talk.
@@ -476,7 +478,7 @@
     };
     for (const p of people) { p.slow = 0; for (let i = 0; i < 12; i++) step(p, 0.05, i * 0.05, 1e4, 1e4); stand(p); }
     SK.train.crowd(people);
-    return { root, people, update, setBusy, setEvening, setLong, hide, shapes: G, evening, place, grip, lane, birds, beasts, little };
+    return { root, people, update, setBusy, setEvening, setLong, hide, shapes: G, evening, place, grip, rides, lane, birds, beasts, little };
   };
   SK.crowd = { create };
 })();

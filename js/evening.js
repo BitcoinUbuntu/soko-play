@@ -483,13 +483,25 @@
     let turned2 = null; // the picture that comes in the middle of a line
     const WORDS = { two: 2, three: 3, four: 4, six: 6 };
     const acts = SK.acts.create({ root: crowd.root }), morn = SK.eveningMorning.create({ world, cast, crowd, folk, hands, acts, root: crowd.root }), night = SK.eveningNight.create({ world, cast, crowd, acts, root: crowd.root, goes, arm }), scene = SK.eveningStage.create({ world, cast, crowd, folk, acts, arm, you, goes, where, root: people.crowd.root, hands, table: TABLE }); Object.assign(world.evening, { morn, acts, night, scene });
+    // LOST GOAT, on the board at the gate: somebody has been there with a pen, and so has the goat.
+    let pen = null; const found = () => {
+      if (!pen) {
+        const K = () => SK.kit.mesh(), Y = -0.45, c = Math.cos(Y), s = Math.sin(Y), m = SK.math.mat4.create(), k = K(); SK.acts.upright(m, 6.6 + s * 0.060, 1.75, 37.2 + c * 0.060, Y); const A = SK.acts, U = v => -v;
+        A.letters(k, "FOUND", -0.33, U(0.150), 0.155, 0, "#2457c5", 0.026); for (const [a, b, d, e] of [[-0.335, 0.440, 0.000, 0.470], [-0.330, 0.474, 0.004, 0.440]]) A.line(k, [[a, U(b)], [d, U(e)]], 0.014, 0.0004, "#2457c5");
+        // The bites: one piece of the board's colour over the corner, with a row of round hollows along the paper.
+        const bite = [[0.566, -0.100]], from = [0.566, 0.090], to = [0.345, -0.100]; for (let i = 0; i < 4; i++) for (let j = i ? 1 : 0; j <= 6; j++) { const t = (i + j / 6) / 4, q = Math.sin(j / 6 * PI) * 0.034; bite.push([from[0] + (to[0] - from[0]) * t - q * 0.66, from[1] + (to[1] - from[1]) * t + q * 0.75]); }
+        k.face({ points: bite.map(([x, y]) => [x, 0.0012, U(y)]), color: "#2f4a45" });
+        pen = node({ geometry: k.done(), matrix: m, castShadow: false }); add(crowd.root, pen);
+      }
+      pen.visible = true; return { eye: [6.6 - 0.435 * 1.55 + 0.10, 2.02, 37.2 + 0.90 * 1.55], look: [6.66, 1.98, 37.2], tall: { eye: [6.6 - 0.435 * 2.5 + 0.06, 1.98, 37.2 + 0.90 * 2.5], look: [6.66, 1.72, 37.2] }, at: [6.2, 38.2], key: [5.6, 3.0, 39.4] };
+    };
     const tell = text => {
       const early = morn.tell(text); if (early !== undefined) return early;
-      if (on === "names") return /^The blackboard is still here/.test(text) ? SIGHTS.sheet : null;
+      if (on === "names") return /^The blackboard is still here/.test(text) ? SIGHTS.sheet : /^Somebody has crossed out the word LOST/.test(text) ? found() : null;
       if (on === "left") cast.ziada.attend?.(true); // she has put her work down before he gets to her
       if (on === "left" && /^At her bench, Ziada is not humming/.test(text)) return SIGHTS.tin;
       if (on === "left" && /^Ziada puts the screw back into the tin/.test(text)) { tied = true; bench(); return SIGHTS.shut; }
-      if (on === "left") return /^It is the next morning|^The paper on the table/.test(text) ? SIGHTS.paper : /orange robot is still on its box/.test(text) ? SIGHTS.empty : null;
+      if (on === "left") return /^It is the next morning|^The paper on the table/.test(text) ? SIGHTS.paper : /orange robot is still on its box/.test(text) ? (cast.other.spends(true), SIGHTS.empty) : null;
       if (!on) {
         if (/^The stage is empty\. You go up the steps/.test(text)) return arms("", SIGHTS.stands);
         if (/^From the stage you can see all seven/.test(text)) return arms("", SIGHTS.oversees);

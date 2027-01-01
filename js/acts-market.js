@@ -146,12 +146,14 @@
       acts, LINES, table, top: id => { const c = cast[id], p = at(c, 0, TOP, 0.44), e = [p[0] + 0.02, p[1] + 1.5, p[2]]; return { eye: e, look: p, tall: { eye: e, look: p } }; },
       // A line of the story while PoWBoT talks to `id`.
       tell(id, text) {
-        who = id; if (text === "TOP") return this.top(id); const V = visitors(), row = (LINES[id] || []).find(([w]) => w.test(text)) || (V.LINES[id] || []).find(([w]) => w.test(text)); V.next(); acts.each(c => V.keeps(c) || acts.away(c)); if (!row) return null; last = text; const s = row[1](text); return s?.eye ? s : null;
+        who = id; if (text === "TOP") return this.top(id); const V = visitors(), row = (LINES[id] || []).find(([w]) => w.test(text)) || (V.LINES[id] || []).find(([w]) => w.test(text)); V.next(true); acts.each(c => V.keeps(c) || acts.away(c)); if (!row) return null; last = text; const s = row[1](text); return s?.eye ? s : null;
       },
       // Somebody speaks. Whoever holds something up goes on doing so while they talk about it, and puts it away when PoWBoT has answered.
       speaks(id) { if (!cast[id]) return null; const V = visitors(), s = V.says(id); if (last && id === who) last = ""; else if (!s) { V.next(); acts.each(c => V.keeps(c) || acts.away(c)); } return s; },
       // True when something was about that is gone now: then the picture must change at once.
       over() { who = last = ""; const was = acts.busy || acts.lying || lent.length || (others ? others.here : 0); others?.over(); acts.clear(); for (const l of lent) l.a.lent = false; lent.length = slides.length = 0; return !!was; },
+      // PoWBoT himself turns, wobbles or lies down: called once his place and the way he faces are set.
+      bends(b, dt) { b.rotation.x = b.rotation.z = 0; others?.bends(b, dt); },
       update(dt) {
         others?.update(dt); acts.update(dt); for (const l of lent) { l.t += dt; l.a.lent = l.t > 0.62 && l.t < 2.9; }
         for (const s of slides) { if (s.t >= 1.6) continue; s.t += dt; const u = smooth(s.turn ? 0.2 : 0.4, 1.5, s.t); if (s.turn) s.n.rotation.y = s.turn[0] + (s.turn[1] - s.turn[0]) * u; else { s.n.position.x = s.from[0] + s.by[0] * u; s.n.position.z = s.from[1] + s.by[1] * u; } }

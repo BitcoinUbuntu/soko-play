@@ -49,7 +49,7 @@
     const lift = (p, wait) => { if (p.lifts === undefined) { p.lifts = wait; p.lift = 0; opens(p, true); } else if (p.lifts > wait) p.lifts = wait; };
     const at = p => { if (p.lifts === undefined) opens(p, true); p.lifts = -9; p.lift = 1; };
     const api = {
-      all, bike, bread,
+      all, bike, bread, rack: () => dress(rackShape()),
       // He and his bicycle somewhere else: `x`, `z` and `yaw` are his own.
       stands(x, z, yaw) { const w = yaw - bread.from[2] + BIKE.yaw, [ox, oz] = from({ x: 0, z: 0, yaw: w }, ...STANDS); bike.position.x = x - ox; bike.position.z = z - oz; bike.position.y = world.groundAt(x - ox, z - oz); bike.rotation.y = w; crowd.place(bread, x, z, yaw, true); },
       home() { bike.position.x = BIKE.x; bike.position.z = BIKE.z; bike.position.y = y0; bike.rotation.y = BIKE.yaw; bread.grasp = GRASP; crowd.grip(bread, "fist", 0); bread.eyes = null; crowd.place(bread, ...bread.from, true); },
@@ -63,7 +63,7 @@
       // The queue as far as Njeri's: whoever stood here has joined it, and the bread man waits by the table with his bicycle.
       away(gone) { for (const p of folk) if (p.added) crowd.hide(p, gone); },
       update(dt) {
-        bike.visible = bread.node.visible;
+        bike.visible = bread.node.visible && !this.away;
         if (does) for (const p of all) if (p.lifts !== undefined) { p.lifts -= dt; if (p.lifts < 0) { p.lift = Math.min(1, p.lift + dt / (0.62 + (p.seed % 0.3))); const u = p.lift; p.raise = clamp(smooth(0, 1, u)); } }
       }
     };

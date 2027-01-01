@@ -440,13 +440,15 @@
     const deck = node({ position: { x: 0, y: -1.94, z: 1.65 }, rotation: { x: PI / 2, y: 0, z: 0 }, scale: { x: FIT / SIZE, y: FIT / SIZE, z: FIT / SIZE } }), chest = node({ matrix: at.Torso }); add(deck, node({ geometry: d.done() })); add(chest, deck); add(R.frame, chest);
     const smile = { Smile: 1 }, wide = { Wide: 0.7 }; reshape(G.Mouth, smile); reshape(G.Tongue, smile); for (const n of ["Eye left", "Eye shine left", "Eye right", "Eye shine right"]) reshape(G[n], wide);
     const masts = ["left", "right"].map((s, i) => [at[`Antenna ${s}`], J[`Antenna ${s}`], i ? 24 : -6]), flat = Float32Array.from(J.Torso); for (const i of [1, 2, 4, 6, 8, 9]) flat[i] = 0; flat[0] = flat[5] = flat[10] = 1;
-    let talking = false, arm = 0;
+    let talking = false, arm = 0, spent = false;
     return {
       node: root, id: "other", x: place.x, z: place.z, headY: TALL * 0.72 * size, mood: "neutral",
       opens(g) { this.inside ||= {}; const box = this.inside; if (g) { box.old ||= deck.children[0]; box.now ||= node({ geometry: g }); deck.children[0] = box.now; } else if (box.old) deck.children[0] = box.old; }, // its chest open, on Mulenga's bench
+      spends(on) { spent = on; }, // its batteries have run down
       setMood() {}, setTalking(on) { talking = !!on; }, lookAt() {}, gesture() {},
       update(dt, t) {
         // Clockwork: it turns in jerks, and buzzes when the tape runs.
+        if (spent) t = 1.55; // everything stands still, the arm half way up
         const step = Math.floor(t * 1.4), k = smooth(0, 0.16, t * 1.4 - step), a = i => ((i * 7919) % 5 - 2) * 6;
         at.Robot.set(flat); at.Robot[12] = at.Robot[13] = at.Robot[14] = 0; at.Torso.set(flat); spin(at.Torso, 1, talking ? Math.sin(t * 52) * 0.25 : 0);
         times(at.Head, at.Torso, J.Head); spin(at.Head, 2, lerp(a(step), a(step + 1), k)); spin(at.Head, 1, 5); shift(at.Head, 0, 0, talking ? Math.abs(Math.sin(t * 17)) * 0.08 : 0);

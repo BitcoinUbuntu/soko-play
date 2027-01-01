@@ -23,7 +23,17 @@
       const m = at(c, x * 0.8, 0.64, 0.58); return { eye: sees(c, -0.34, 1.18, 0.86), look: m.slice(0, 3), at: [c.home.x, c.home.z], key: KEY(c) };
     };
 
+    // Ziada lies under a water pump: only her feet are to be seen, and she says what she says from there.
+    const under = () => { const c = C.ziada; if (!k.under) { k.under = true; c.node.visible = false; const p = near(c, 1.38, 0, 0.42, 0.25); lying(made("pump", () => node({ geometry: acts.shape("pumpOnBlocks") })), [p[0], world.groundAt(p[0], p[2]), p[2], 0, p[4], 0]); if (!root.children.includes(one.pump)) add(root, one.pump); one.pump.visible = true; } return { eye: sees(c, 1.95, 0.95, 2.25), look: sees(c, 1.25, 0.36, 0.55), tall: { eye: sees(c, 1.95, 1.15, 2.9), look: sees(c, 1.33, 0.40, 0.55) }, at: near(c, 1.38, 0, 0.6).filter((v, i) => i === 0 || i === 2), key: sees(c, 1.0, 2.0, 1.9) }; };
+    const comesOut = () => { if (!k.under) return; k.under = false; C.ziada.node.visible = true; one.pump.visible = false; };
+    // PoWBoT turns or lies down. `does`: "back" he shows his back, "wobbles" on his new wheels, "lies" on the table.
+    const bend = (does, o = {}) => { k.bend = { does, t: 0, n: 0, ...o }; }, mine = () => { const b = bot.node, y = b.rotation.y, p = b.position; return (x, u, z) => [p.x + x * Math.cos(y) + z * Math.sin(y), p.y + u, p.z - x * Math.sin(y) + z * Math.cos(y)]; };
+
     const LINES = {
+      ziada: [
+        [/^Ziada shuts her book, and she lies down under/, under], [/^You put the spanner into Ziada's hand/, under], [/^Under the pump, the hammering has stopped/, under],
+        [/^Ziada undoes a clamp/, () => { const f = mine(); bend("wobbles"); return { eye: f(-0.75, 0.62, 1.75), look: f(0, 0.46, 0), tall: { eye: f(-0.85, 0.75, 2.5), look: f(0, 0.5, 0) }, at: [bot.node.position.x, bot.node.position.z], key: f(-0.6, 1.9, 1.3) }; }]
+      ],
       kito: [
         [/^You lose in four turns\. Then you lose/, () => { const c = C.kito, P = up => K(-0.045, 0.870 + up, 0.215 - up * 0.3, [0.82, 0.52, 0.10], [0.12, 0.05, -0.99], "flat", 0.8), A = P(0), B = [[A[0][0], A[0][1], A[0][2] - 0.022], A[1], A[2], A[3], A[4]]; acts.play(c, { looks: true, keys: [[0, { R: LAP, gaze: [-0.5, 0.45] }], [0.8, { R: A, gaze: [0, 0.35] }], [0.95, { R: B }], [1.15, { R: A }], [1.32, { R: B }], [1.55, { R: A, gaze: [0, 0.10] }], [2.5, { R: LAP, gaze: [0, 0] }]] }); return null; }],
         [/^Kito takes a small white shell/, () => pits("shell", 0.28, 0.603)], [/^Kito turns the shell over/, () => pits("shell", 0.28, 0.603, true)],
@@ -41,6 +51,7 @@
         [/^Chisomo is carrying a blackboard on his head/, () => { const c = C.chiso, H = [[0.30, 1.640, 0.035], [-0.05, 0.62, 0.78], [-0.10, 0.80, -0.60], "ease", 0.7]; acts.play(c, { stays: true, looks: true, keys: [[0, { L: H, R: H, gaze: [0, 0] }]], things: [{ of: "slateBig", between: [0, 0.052, -0.06], keys: [[0, "LR"]] }] }); const y = c.headY; return { eye: sees(c, 0.85, y + 0.55, 1.95), look: sees(c, 0, y - 0.12, 0), tall: { eye: sees(c, 0.8, y + 0.1, 3.3), look: sees(c, 0, y - 0.3, 0) }, at: [c.node.position.x, c.node.position.z], key: sees(c, 0.5, y + 0.9, 1.5) }; }]
       ],
       vusi: [
+        [/^You turn round\. Vusi looks at your back/, () => { const c = C.vusi, b = bot.node.position, h0 = c.home, y = h0.yaw || 0, bx = (b.x - h0.x) * Math.cos(y) - (b.z - h0.z) * Math.sin(y), bz = (b.x - h0.x) * Math.sin(y) + (b.z - h0.z) * Math.cos(y), a = Math.atan2(bx, bz), s = bx < 0 ? 1 : -1; bend("back", { yaw: Math.atan2(b.x - h0.x, b.z - h0.z) }); acts.play(c, { stays: true, looks: true, keys: [[0, { gaze: [a * 0.5, 0.1] }], [0.9, { gaze: [a * 0.8, 0.42], bow: 0.10 }], [3, { gaze: [a * 0.8, 0.46], bow: 0.12 }]] }); return { eye: sees(c, bx - 0.12 * s, 1.34, bz - 1.85), look: sees(c, bx + 0.20 * s, 0.92, bz - 0.2), tall: { eye: sees(c, bx - 0.15 * s, 1.45, bz - 2.3), look: sees(c, bx + 0.22 * s, 0.92, bz - 0.2) }, at: [b.x, b.z], key: sees(c, bx - 0.2, 2.1, bz - 0.9) }; }],
         [/^On Vusi's wall are the words NO CREDIT/, () => {
           const c = C.vusi, X = 0.625, Z = -3.34, yaw = (c.home.yaw || 0) + PI / 2, p = (y, z) => sees(c, X + 0.004, y, z), old = made("credit", () => [...written("NO CREDIT TODAY,", 0.066, "#ffd23f", p(0.985, Z), yaw), ...written("ASK TOMORROW", 0.066, "#ffd23f", p(0.885, Z), yaw)]), line = made("pie", () => written("BAD PIE, MONEY BACK,", 0.054, "#f4f0e2", p(0.765, Z), yaw)), chalk = made("ask", () => written("ASK VUSI.", 0.054, "#f4f0e2", p(0.675, Z), yaw));
           for (const n of [...old, ...line]) shows(n); for (const n of chalk) shows(n).visible = false; k.does = "chalks"; k.t = 0; k.row = chalk;
@@ -60,6 +71,7 @@
       ],
       graca: [[/^You bend down to the floor\. Twenty pins/, () => pins(20)], [/^You roll along the front of the counter/, () => pins(30)]],
       mulenga: [
+        [/^Mulenga tips you onto your back on the bench/, () => { const c = C.mulenga, p = at(c, 0.46, TOP + 0.235, 0.46), y = at(c, 0, 0, 0)[4] + PI / 2; bend("lies", { at: p, yaw: y }); const T = [-0.55, 0.30], W = i => { const q = near(c, 0, 0, 0); return h(0.10 + (i % 2) * 0.03, 1.17, 0.42, [0.45, 0.05, 0.89], [-0.75, 0.55, 0.30], "grip", 1.0); }; acts.play(c, { stays: true, looks: true, keys: [[0, { R: W(0), gaze: T, bow: 0.14 }], [0.7, { R: W(1), gaze: T, bow: 0.18 }], [1.4, { R: W(0), gaze: T, bow: 0.14 }], [2.1, { R: W(1), gaze: T, bow: 0.18 }], [3, { R: W(0), gaze: T, bow: 0.14 }]], things: [{ of: "driver", keys: [[0, "R"]] }] }); return { eye: sees(c, 0.25, 1.72, 2.15), look: sees(c, -0.35, 1.05, 0.35), tall: { eye: sees(c, 0.3, 1.8, 2.9), look: sees(c, -0.35, 1.0, 0.35) }, at: [c.home.x, c.home.z], key: sees(c, 0.2, 2.3, 1.8) }; }],
         [/^On Mulenga's shelf, an old laptop is running/, () => { const c = C.mulenga, p = near(c, -0.95, 0.925, -3.60, 0.30); lying(own("runs", () => node({ geometry: acts.shape("laptopRuns") })), p); const Q = made("lines", () => Array.from({ length: 9 }, (_, i) => node({ geometry: kit().box({ size: [[0.23, 0.17, 0.21, 0.12, 0.22, 0.19, 0.15, 0.23, 0.10][i], 0.0085, 0.001], at: [-0.115 + [0.23, 0.17, 0.21, 0.12, 0.22, 0.19, 0.15, 0.23, 0.10][i] / 2, 0, 0], color: i % 4 === 3 ? "#f7931a" : "#d8f2e0", ink: false }).done(), castShadow: false }))); Q.forEach((n, i) => { const v = 0.202 - i * 0.0185, q = SK.acts.laptopAt(v), y = p[4]; lying(shows(n), [p[0] + Math.sin(y) * q[1], p[1] + q[0], p[2] + Math.cos(y) * q[1], -0.35, y, 0]); }); k.does = "runs"; k.t = 0; k.row = Q; return { eye: sees(c, -0.62, 1.42, -2.45), look: sees(c, -0.92, 1.06, -3.65), tall: { eye: sees(c, -0.6, 1.45, -2.2), look: sees(c, -0.92, 1.04, -3.65) }, at: [p[0], p[2]], key: sees(c, -0.4, 1.9, -2.7) }; }],
         [/^The Professor's orange robot stands on Mulenga's bench/, () => { const o = C.other, n = o.node, p = near(C.mulenga, -0.98, 0.925, -3.62, 0.35); k.robot ||= [n.position.x, n.position.y, n.position.z, n.rotation.y, n.visible]; n.position.x = p[0]; n.position.y = p[1]; n.position.z = p[2]; n.rotation.y = p[4]; n.visible = true; o.opens(acts.shape("chestOpen")); return { eye: sees(C.mulenga, -0.45, 1.62, -1.62), look: sees(C.mulenga, -0.86, 1.46, -3.6), tall: { eye: sees(C.mulenga, -0.45, 1.62, -1.35), look: sees(C.mulenga, -0.94, 1.40, -3.6) }, at: [p[0], p[2]], key: sees(C.mulenga, -0.3, 2.1, -2.3) }; }]
       ]
@@ -73,9 +85,16 @@
     });
     const pins = n => { const b = bot.node, y = b.rotation.y, p = b.position, f = (x, u, z) => [p.x + x * Math.cos(y) + z * Math.sin(y), p.y + u, p.z - x * Math.sin(y) + z * Math.cos(y)]; k.does = "pins"; k.t = 0; k.row = spots().slice(0, n); k.from = n > 20 ? 20 : 0; k.row.forEach((q, i) => { shows(q, arm.chest).visible = i < k.from; }); return { eye: f(-0.30, 0.66, 1.12), look: f(0, 0.55, 0), tall: { eye: f(-0.45, 0.95, 1.9), look: f(0, 0.62, 0) }, at: [p.x, p.z], key: f(-0.6, 1.7, 1.1) }; };
 
-    const next = () => { k.does = ""; k.after = null; k.turns = null; for (const n of k.shown) n.visible = false; k.shown.length = 0; if (k.robot) { const n = C.other.node, [x, y, z, a, v] = k.robot; n.position.x = x; n.position.y = y; n.position.z = z; n.rotation.y = a; n.visible = v; C.other.opens(null); k.robot = null; } };
+    const next = told => { if (k.bend && (told || ++k.bend.n > 1)) k.bend = null; k.does = ""; k.after = null; k.turns = null; for (const n of k.shown) n.visible = false; k.shown.length = 0; if (k.robot) { const n = C.other.node, [x, y, z, a, v] = k.robot; n.position.x = x; n.position.y = y; n.position.z = z; n.rotation.y = a; n.visible = v; C.other.opens(null); k.robot = null; } };
     return {
-      LINES, next, over: next, get here() { return k.shown.length || k.robot ? 1 : 0; },
+      LINES, next, comesOut, over() { next(true); comesOut(); }, get here() { return k.shown.length || k.robot || k.under || k.bend ? 1 : 0; },
+      says: id => id === "ziada" && k.under ? under() : null,
+      bends(b, dt) {
+        const q = k.bend; if (!q) return; const t = q.t += dt, turn = a => Math.atan2(Math.sin(a), Math.cos(a));
+        if (q.does === "back") b.rotation.y += turn(q.yaw - b.rotation.y) * smooth(0.1, 1.0, t);
+        if (q.does === "wobbles") { const w = Math.exp(-t * 0.55); b.position.y += 0.075 * (1 - smooth(0.25, 0.45, t)); const s = t - 0.45; if (s > 0) { b.rotation.y += Math.sin(s * 3.1) * 0.62 * w; b.rotation.z = Math.sin(s * 6.3) * 0.075 * w; b.position.x += Math.sin(s * 2.3) * 0.07 * w; } }
+        if (q.does === "lies") { b.position.x = q.at[0]; b.position.y = q.at[1]; b.position.z = q.at[2]; b.rotation.y = q.yaw; b.rotation.x = -1.45; }
+      },
       update(dt) {
         k.t += dt; if (k.after && (k.after[0] -= dt) <= 0) { const f = k.after[1]; k.after = null; f(); }
         if (k.robot) C.other.update(dt, performance.now() / 1000);

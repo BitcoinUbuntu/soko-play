@@ -321,7 +321,7 @@
     me.y += (world.groundAt(me.x, me.z) - me.y) * damp(14, dt);
     moving = clamp(me.speed / TOP);
     const b = bot.node;
-    b.position.x = me.x; b.position.y = me.y; b.position.z = me.z; b.rotation.y = me.yaw;
+    b.position.x = me.x; b.position.y = me.y; b.position.z = me.z; b.rotation.y = me.yaw; little.bends(b, dt);
     bot.setMove(clamp(me.speed / TOP, 0, RUN), (aim - me.speed) / TOP * (1 - way.stuck * 0.8));
   };
 
