@@ -443,6 +443,7 @@
     let talking = false, arm = 0;
     return {
       node: root, id: "other", x: place.x, z: place.z, headY: TALL * 0.72 * size, mood: "neutral",
+      opens(g) { this.inside ||= {}; const box = this.inside; if (g) { box.old ||= deck.children[0]; box.now ||= node({ geometry: g }); deck.children[0] = box.now; } else if (box.old) deck.children[0] = box.old; }, // its chest open, on Mulenga's bench
       setMood() {}, setTalking(on) { talking = !!on; }, lookAt() {}, gesture() {},
       update(dt, t) {
         // Clockwork: it turns in jerks, and buzzes when the tape runs.

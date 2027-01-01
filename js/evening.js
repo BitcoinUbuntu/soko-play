@@ -612,5 +612,5 @@
         if (asked !== on && !seen(eye, look)) { set(asked); return true; } return false; }
     };
   };
-  SK.evening = { build, direct, FOLK, SEATS };
+  SK.evening = { build, direct, FOLK, SEATS, broomShape };
 })();

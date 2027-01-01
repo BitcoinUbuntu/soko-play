@@ -14,7 +14,7 @@
     // On somebody's table: x to their left and z away from them as they stand behind it at work. In a talk they have turned to us, and the table is at their right hand.
     // Two places to measure from: how somebody stands at work, with the table before them (x to their left, z over the table), and how they
     // stand in a talk, turned to us, with that table at their right hand.
-    const WORK = { ziada: [0, 0, -1.15], njeri: [0, 0, -1.15], adjoa: [0, 0, -1.15], sunday: [0, 0, -1.15], graca: [0, 0, -1.15], mulenga: [0, 0, -1.15], speciose: [0, 0, -1.15] };
+    const WORK = { kito: [0, 0, -Math.PI / 2], ziada: [0, 0, -1.15], njeri: [0, 0, -1.15], adjoa: [0, 0, -1.15], sunday: [0, 0, -1.15], graca: [0, 0, -1.15], mulenga: [0, 0, -1.15], speciose: [0, 0, -1.15] };
     const at = (c, x, y, z, turn = 0) => turned((c.home.yaw || 0) + (WORK[c.id] ? WORK[c.id][2] : 0), c.home, x, c.id === "speciose" && y > 0.5 ? y + HIGH : y, z, turn), near = (c, x, y, z, turn = 0) => turned(c.home.yaw || 0, c.home, x, y, z, turn);
     const reach = (c, x, z, up = 0.055, m = "R") => { const p = at(c, x, 0, z), n = { position: c.home }, d = c.home.yaw || 0, k = Math.cos(d), q = Math.sin(d), dx = p[0] - n.position.x, dz = p[2] - n.position.z, s = m === "L" ? 1 : -1, bx = (dx * k - dz * q) * s, bz = dx * q + dz * k, l = Math.hypot(bx, bz) || 1, u = [bx / l, bz / l]; return h(bx - u[0] * 0.09, TOP + up + (c.id === "speciose" ? HIGH : 0), bz - u[1] * 0.09, [u[0] * 0.94, -0.30, u[1] * 0.94], [-0.30 * u[0], -0.94, -0.30 * u[1]]); };
     const toTable = (c, x, z) => { const p = at(c, x, 0, z), a = Math.atan2(p[0] - c.home.x, p[2] - c.home.z) - (c.home.yaw || 0); return [Math.max(-0.85, Math.min(0.85, Math.atan2(Math.sin(a), Math.cos(a)))), 0.40]; };
@@ -122,8 +122,7 @@
         [/^Spéciose makes two cups of coffee/, () => { const c = C.speciose; put(c, "cup", 0.215, 0.37, { y: TOP + 0.037, turn: 0.6 }); return lays(c, "cup", { from: "low", x: 0.215, z: 0.52, up: 0.037, in: [0, 0.03, 0], far: 0.85 }); }]
       ],
       kito: [
-        [/^Kito opens his hand/, () => holds(C.kito, "seeds", "gives", { from: h(0.10, 1.24, 0.17, [-0.62, 0.55, 0.40], [-0.20, 0.05, -0.97]), size: 1.2, in: [0, 0.004, 0] })],
-        [/^Kito's game board is packed away/, () => null]
+        [/^Kito opens his hand/, () => holds(C.kito, "seeds", "gives", { from: h(0.10, 1.24, 0.17, [-0.62, 0.55, 0.40], [-0.20, 0.05, -0.97]), size: 1.2, in: [0, 0.004, 0] })]
       ],
       chiso: [
         [/^Chisomo looks down at one of his phones/, () => holds(C.chiso, "phoneBlue", "reads")],
