@@ -9,9 +9,9 @@
   const row = (at, gap, many, name, loud, rate) => Array.from({ length: many }, (_, i) => [at + i * gap, name, loud, rate]);
   // A recording of the market that runs for a while: [from, { run: name, till, loud, rate }]
   const run = (name, from, till, loud, rate = 1) => [from, { run: name, till, loud, rate }];
-  const steps = (at, gap, many, loud = 1) => row(at, gap, many, "step", loud), writes = row(1.1, 0.2, 12, "pencil", 1), drafts = row(0.2, 0.2, 13, "pencil", 1), DRAWER = [[0.45, "creak", 0.35, 0.8], [0.5, "rub", 0.9, 0.7], [1.0, "rub", 0.7, 0.75], [1.55, "put-down", 0.25, 1.5]];
+  const steps = (at, gap, many, loud = 1) => row(at, gap, many, "step", loud), writes = row(1.1, 0.2, 12, "pencil", 1), drafts = row(0.2, 0.2, 13, "pencil", 1), DRAWER = [[0.4, "drawer", 1.0]];
   const TOOL = [[0.66, "small-metal", 0.8, 1.15], [2.86, "small-metal", 1.1, 0.9], [2.9, "put-down", 0.15, 1.7]], BROOM = [0, 0.92, 1.85, 2.77, 3.70, 4.62].map(t => [t, "rub", 1.1, 0.62]), ARM = (from, till) => run("motor", from, till, 0.10, 1.5);
-  const TAPE = [[0.62, "latch", 0.45, 1.5]], TIN = [[0.25, "small-metal", 0.7, 1.2], [0.6, "pan", 0.22, 1.5]], WIRE = [[0.1, "small-metal", 0.6, 1.5], [0.5, "small-metal", 0.5, 1.7], [0.95, "small-metal", 0.6, 1.4]];
+  const TAPE = [[0.62, "button", 0.9]], TIN = [[0.25, "small-metal", 0.7, 1.2], [0.6, "pan", 0.22, 1.5]], WIRE = [[0.1, "small-metal", 0.6, 1.5], [0.5, "small-metal", 0.5, 1.7], [0.95, "small-metal", 0.6, 1.4]];
 
   // What the story tells. [first words, [[when, what, how loud, how fast]...]]
   const TOLD = [
@@ -34,7 +34,7 @@
     [/^Under the pump, Ziada is hammering/, [...row(0.1, 0.62, 3, "blow", 0.25), [0.6, "small-metal", 0.6, 1.5], [1.2, "small-metal", 0.5, 1.7], [1.9, "pan", 0.25, 1.5]]],
     [/^In the tin lie a/, [[0.15, "small-metal", 0.5]]],
     [/^(You tie the wire round the tin again|Ziada puts the screw back into the tin)/, [[0.15, "pan", 0.22, 1.5], ...WIRE.map(([t, ...v]) => [t + 0.5, ...v])]],
-    [/^The screw turns three times/, [0.1, 0.7, 1.3].flatMap(t => [[t, "small-metal", 0.35, 1.3]])],
+    [/^The screw turns three times/, [0.1, 0.7, 1.3].flatMap(t => [[t, "turn", 0.8]])],
     [/^Your right arm (goes up and waves\.|goes up, and it waves|shakes|is still waving)/, [ARM(0, 1.6)]],
     [/Mulenga stands in the crowd with his laptop open/, [ARM(0, 1.2), [3.1, "put-down", 0.25, 1.8]]], [/^You lift your right arm/, [ARM(0, 1.2)]], [/^You put your arm down/, [ARM(0, 0.9)]],
     [/^Ziada comes out from under the pump/, [[0, "cloth", 0.7], [0.35, "creak", 0.5], [0.62, "put-down", 0.22, 1.6], [0.80, "put-down", 0.16, 1.7]]],
@@ -59,7 +59,7 @@
     [/^The tin is heavy/, [[0.75, "grains", 1.3], [1.35, "grains", 1.2]]], [/^The tin is lighter/, [[0.75, "grains", 0.7, 1.15], [1.3, "notes", 0.8]]],
     [/^Mr Owusu turns round/, [[0.45, "creak", 0.5], [0.5, "cloth", 0.6], [1.1, "cloth", 0.5]]],
     [/^Adjoa turns her back to the benches/, [[0.15, "pan", 0.28, 1.35], [0.9, "seeds", 0.6]]], [/^Adjoa takes the sticker|^Ziada presses an orange sticker/, [[0.4, "paper", 0.5, 1.2], [1.15, "rub", 0.7, 1.2]]],
-    [/^Then she pours the cold soup back/, [[0.1, "splash", 0.9, 1.15], [1.1, "dish", 0.7], [1.7, "splash", 0.7, 1.25]]],
+    [/^Then she pours the cold soup back/, [[0.1, "pour", 1.0, 0.85], [0.3, "splash", 0.45, 1.15], [1.3, "dish", 0.7], [1.8, "pour", 0.9, 0.9]]],
     [/^The blue tin stands on the bench beside her/, row(0.5, 0.55, 6, "notes", 0.8)], [/^Adjoa puts the phone in her apron/, [[0.75, "cloth", 0.5], [1.6, "small-metal", 0.3, 0.8]]],
     [/^Adjoa is pouring dry maize/, [[0.05, "grains", 1.3, 0.95], [0.75, "grains", 1.1], [1.7, "pan", 0.28, 1.35]]], [/^Adjoa puts down the ladle/, [[0.9, "small-metal", 0.8, 0.7], [0.95, "dish", 0.5, 0.8]]],
     [/^Adjoa turns her back, and she goes on cooking/, [run("sizzle", 0, 4, 0.22), [0.8, "small-metal", 0.25, 0.8], [2.0, "dish", 0.4, 0.85]]], [/^Adjoa puts a bowl of hot soup/, [[0.5, "dish", 0.7]]],
@@ -68,13 +68,13 @@
     [/^Next door, a phone makes a sound/, [[0.1, "ping", 1.0]]], [/^There is a new line at the bottom of Sunday's price board/, row(0.1, 0.3, 4, "chalk", 0.5)], [/^A towel hits the door/, [[0.02, "whiff", 0.9], [0.34, "sack", 0.9, 1.2], [1.0, "cloth", 0.6]]],
     // ---- Graça ----
     [/^Graça writes each number/, drafts], [/^You bend down to the floor\. Twenty pins/, row(0.6, 0.07, 20, "small-metal", 0.28, 2.1)], [/^You roll along the front of the counter/, row(0.6, 0.07, 10, "small-metal", 0.28, 2.1)],
-    [/^Graça opens the drawer under/, [[0, "rub", 0.8, 0.7], [0.45, "paper", 0.9]]], [/^Graça shuts the drawer/, [[0.1, "rub", 0.8, 0.7], [0.5, "put-down", 0.4, 1.4]]],
+    [/^Graça opens the drawer under/, [[0, "drawer", 0.9], [1.3, "paper", 0.7]]], [/^Graça shuts the drawer/, [[0.6, "shut", 1.0]]],
     [/^Graça takes out the pin/, [[0.15, "small-metal", 0.3, 2.0], [0.5, "page", 1.1]]], [/^You make a bill for seven thousand/, [[0.9, "paid", 1.0]]], [/^Chisomo holds out the roll of stickers/, [[0.1, "paper", 0.6, 1.2], [1.4, "rub", 0.7, 1.2]]],
     // ---- Mulenga ----
     [/^Mulenga (pulls a small drawer half out|takes a broken laptop down)/, DRAWER], [/^Mulenga opens the drawer marked CRYPTO/, [...DRAWER, [1.5, "small-metal", 0.5, 0.8]]],
     [/^You hold the lamp over the open radio/, [run("radio", 0, 5, 0.22), ARM(0.5, 1.0), ARM(1.4, 1.8)]], [/^Mulenga hands you a bicycle lock/, [[0.4, "small-metal", 1.0, 0.75]]],
     [/^Mulenga lets you go on as far/, row(0.3, 0.3, 7, "key", 0.7, 0.9)], [/^The lock falls open/, [[0.05, "latch", 1.0, 1.15], [0.35, "small-metal", 0.9, 0.75]]],
-    [/^Mulenga (turns over a receipt|draws thirty small boxes)/, [[0, "paper", 0.6], ...drafts]], [/^Mulenga tips you onto your back/, [[0.05, "put-down", 0.7, 1.1], [0.7, "small-metal", 0.4, 1.3], [1.4, "small-metal", 0.35, 1.4], [2.1, "small-metal", 0.4, 1.3]]],
+    [/^Mulenga (turns over a receipt|draws thirty small boxes)/, [[0, "paper", 0.6], ...drafts]], [/^Mulenga tips you onto your back/, [[0.05, "put-down", 0.7, 1.1], [0.7, "turn", 0.7], [1.4, "turn", 0.6], [2.1, "turn", 0.7]]],
     [/^On Mulenga's shelf, an old laptop is running/, [run("motor", 0, 6, 0.03, 2.2)]], [/^Mulenga points at a tray/, [[0.3, "small-metal", 0.4, 0.9]]],
     // ---- Spéciose ----
     [/^Spéciose writes one word/, [...row(0, 0.18, 4, "pencil", 1), [0.9, "page", 0.9]]], [/^You sort beans into two bowls/, [[0.3, "seeds", 0.9], [1.0, "seeds", 0.8], [1.6, "seed", 0.8], [2.3, "seeds", 0.7]]],
@@ -103,10 +103,10 @@
     [/^The people who paid a fee tonight/, [[0.4, "coins", 0.7], [1.5, "notes", 0.8], [2.4, "notes", 0.6]]], [/^Chisomo picks up his two banknotes/, [[0.5, "notes", 0.7], [1.3, "notes", 0.6]]], [/^Adjoa has carried a plate of rice/, [[1.5, "dish", 0.9, 0.85]]],
     [/^Njeri puts a bag of onions into your hands/, [[1.25, "soft", 1.0], [1.3, "paper", 0.5]]],
     [/^Adjoa pays the fee/, [[0.5, "notes", 0.9], [4.75, "coins", 0.6], [7.95, "coins", 0.5]]], [/^The Professor writes every payment/, [[0.1, "page", 0.8], ...row(0.6, 0.22, 11, "pencil", 1)]],
-    [/^Bosco drives his coffee lorry/, [[0.1, "lorry", 1.0]]],
+    [/^Bosco drives his coffee lorry/, [[0, "lorry", 1.0, 0.85]]],
     // ---- The next morning ----
     [/^It is the next morning, at Ziada's bench/, [[1.52, "sack", 0.35, 1.6]]], [/^Ziada holds out her phone, to pay him/, [[0.5, "cloth", 0.4], [3.3, "cloth", 0.5], [4.9, "paid", 1.0]]],
-    [/^Ziada turns the screw into the leg/, [...[0.1, 0.8, 1.5, 2.1].flatMap(t => [[t, "small-metal", 0.3, 1.3]]), [3.05, "creak", 0.35]]],
+    [/^Ziada turns the screw into the leg/, [...[0.1, 0.8, 1.5, 2.1].flatMap(t => [[t, "turn", 0.7]]), [3.05, "creak", 0.35]]],
     [/^Sunday does not shout\. He goes on sweeping/, BROOM], [/^At her bench, Ziada is not humming/, [[0.2, "pan", 0.15, 1.4]]]
   ];
   // What somebody does while they speak, or asks him to do.
