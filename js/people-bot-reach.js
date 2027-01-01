@@ -31,6 +31,8 @@
     const on = (c, up, y = -0.25) => aim("left", { cap: c, dir: [-0.80, y, up], palm: [-0.2, 0.35, -1], along: [-0.86, -0.42, up * 0.3], leave: [0.62, -0.75, -0.25] });
     const OVER = on([-0.15, -3.55, 3.0], -0.35), GRIP = on([-0.72, -3.30, 1.92], -0.62, 0.22);
     // Both hands before him, palms up, for something that is put into them.
+    // His left hand lifted over the table beside him.
+    const LIFT = aim("left", { cap: [2.05, -2.75, 5.9], dir: [0.45, -0.30, 0.84], palm: [0.3, -0.9, -0.2], along: [0.42, -0.30, 0.86], leave: [0.90, -0.42, 0.05] });
     const TAKES = Object.fromEntries([1, -1].map(m => [m > 0 ? "left" : "right", aim(m > 0 ? "left" : "right", { cap: [m * 1.12, -3.35, 0.15], dir: [-m * 0.62, -0.78, 0.10], palm: [-m * 0.25, 0.05, 0.97], along: [-m * 0.42, -0.90, 0.10], leave: [m * 0.78, -0.45, -0.45] })]));
     const chest = SK.math.node({ matrix: R.at.Torso }); SK.math.add(R.frame, chest); // what he holds rides on this
     const S = { does: "", t: 0, k: 0 }, a = A.pose(), b = A.pose();
@@ -44,6 +46,7 @@
     const steer = (side, o) => {
       const r = side === "right", t = S.t, d = S.does; let wide = 0;
       if (!d) return 0;
+      if (d === "lifts") { if (!r) o.set(LIFT); return 0; }
       if (d === "holds") { o.set(TAKES[side]); return 0.35; }
       if (d === "rises" && r) { const u = clamp(t / 2.6), k = smooth(0, 1, u); A.mix(b, o, HALF, k); o.set(b); shake(o, t, 0.035 * Math.min(1, t)); }
       if (d === "waves" && r) { wave(b, about(t)); o.set(b); }

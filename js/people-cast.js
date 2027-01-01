@@ -179,6 +179,8 @@
     },
     // Made whole in Blender. Between customers he brushes the hair out of his clippers.
     sunday: {
+      // On Adjoa's bench, for his soup.
+      onGround: { down: 0.43, knees: 1, feet: [[0.135, 0.420], [0.145, 0.385]], hands: [[[0.150, 0.640, 0.300], [-0.15, -0.30, 0.94], [-0.10, -0.94, -0.30], "lap", 1.3], [[-0.150, 0.645, 0.290], [0.15, -0.30, 0.94], [0.10, -0.94, -0.30], "lap", 1.3]] },
       tall: 1.77, stall: "sunday", face: { skin: "#7d4a2f" }, body: { ch: 1.02 },
       borrowed: { size: 1 },
       holds: { R: "brush", L: "clippers" }, tools: { R: "brush", L: "clippers" },
