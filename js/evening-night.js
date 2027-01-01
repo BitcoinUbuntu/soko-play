@@ -82,8 +82,8 @@
       onions() {
         if (k.does !== "wash") api.washes(); k.does = "onions"; k.t = 0; const [nx, nz] = at(3.32, 2.72), njeri = cast.njeri; njeri.led = adjoa.led = true; njeri.setWalk(0); adjoa.setWalk(0);
         goes(njeri, nx, nz, Math.atan2(YOU[0] - nx, YOU[1] - nz)); goes(adjoa, ...at(5.62, 1.30), BAR[2] - 0.95);
-        const hold = (y, f, x = 0.112) => [[x, y, f], [-0.35, -0.05, 0.93], [-0.70, 0.71, 0.05], "ease", 0.9], G = { L: hold(1.03, 0.33), R: hold(1.03, 0.33), bow: 0.06, gaze: [0, 0.35] }, P = { L: hold(0.665, 0.50), R: hold(0.665, 0.50), bow: 0.62, sink: 0.08, gaze: [0, 0.42] };
-        acts.play(njeri, { long: 2.6, looks: true, keys: [[0, G], [0.35, G], [1.15, P], [1.35, P], [1.9, { L: null, R: null, bow: 0, gaze: [0, 0.18] }]], things: [{ of: "onionBag", between: [0, 0.075, 0.085], keys: [[0, "LR"], [1.25, ""]] }] });
+        const G = { ...SK.acts.carry("onionBag"), bow: 0.06, gaze: [0, 0.35] }, P = { ...SK.acts.carry("onionBag", -0.385, 0.245), bow: 0.62, sink: 0.08, gaze: [0, 0.42] };
+        acts.play(njeri, { long: 2.6, looks: true, keys: [[0, G], [0.35, G], [1.15, P], [1.35, P], [1.9, { L: null, R: null, bow: 0, gaze: [0, 0.18] }]], things: [{ of: "onionBag", between: SK.acts.CARRY.onionBag.between, keys: [[0, "LR"], [1.25, ""]] }] });
         const T = [[-0.36, 0.98, 0.26], [-0.72, -0.40, 0.56], [-0.30, -0.80, -0.52], "point", 1.0].map((v, i) => i < 3 ? [-v[0], v[1], v[2]] : v), J = [[0.36, 0.96, 0.27], [0.70, -0.44, 0.56], [0.30, -0.78, -0.54], "point", 1.0];
         acts.play(adjoa, { stays: true, looks: true, keys: [[0, { R: null }], [1.5, { R: null }], [2.0, { R: J, gaze: [-0.35, 0.10] }], [2.35, { R: T }], [2.7, { R: J }]] });
         net.visible = false; arm.set("holds"); return SIGHTS.onions;
@@ -94,8 +94,8 @@
         k.does = "rice"; adjoa.led = true; adjoa.setWalk(0); const sx = x + Math.sin(yaw) * 0.62, sz = z + Math.cos(yaw) * 0.62, g = world.groundAt(sx, sz); if (!stool) { stool = node({ geometry: acts.shape("stool-red"), visible: false }); add(root, stool); }
         stool.position.x = sx; stool.position.z = sz; stool.position.y = g; stool.visible = true;
         const side = yaw + 1.25, ax = sx + Math.sin(side) * 0.52, az = sz + Math.cos(side) * 0.52; goes(adjoa, ax, az, side + PI);
-        const hold = (y, f, out) => [[0.118, y, f], [-0.42, -0.10, 0.90], [-0.80, 0.58, 0.10], "ease", 0.9];
-        acts.play(adjoa, { long: 3.4, looks: true, keys: [[0, { L: hold(0.98, 0.34), R: hold(0.98, 0.34), bow: 0.25, sink: 0.05, gaze: [0, 0.45] }], [0.5, { L: hold(0.98, 0.34), R: hold(0.98, 0.34), bow: 0.25, sink: 0.05, gaze: [0, 0.45] }], [1.5, { L: hold(0.505, 0.44), R: hold(0.505, 0.44), bow: 0.95, sink: 0.24, gaze: [0, 0.6] }], [1.8, { L: hold(0.505, 0.44), R: hold(0.505, 0.44), bow: 0.95, sink: 0.24, gaze: [0, 0.5] }], [2.8, { L: null, R: null, bow: 0, sink: 0, gaze: [0, 0.05] }]], things: [{ of: "rice", in: [0, 0, 0], between: [0, 0.012, 0.095], keys: [[0, "LR"], [1.65, [sx, g + 0.462, sz, 0, yaw, 0]]] }] });
+        const G = SK.acts.carry("rice"), DOWN = SK.acts.carry("rice", -0.479, 0.165);
+        acts.play(adjoa, { long: 3.4, looks: true, keys: [[0, { ...G, bow: 0.25, sink: 0.05, gaze: [0, 0.45] }], [0.5, { ...G, bow: 0.25, sink: 0.05, gaze: [0, 0.45] }], [1.5, { ...DOWN, bow: 0.95, sink: 0.24, gaze: [0, 0.6] }], [1.8, { ...DOWN, bow: 0.95, sink: 0.24, gaze: [0, 0.5] }], [2.8, { L: null, R: null, bow: 0, sink: 0, gaze: [0, 0.05] }]], things: [{ of: "rice", between: SK.acts.CARRY.rice.between, keys: [[0, "LR"], [1.65, [sx, g + 0.462, sz, 0, yaw, 0]]] }] });
         const c = Math.cos(yaw), q = Math.sin(yaw), P = (a, b, y) => [sx + a * c + b * q, y, sz - a * q + b * c];
         return { eye: P(-1.15, 1.75, 1.72), look: P(0.05, -0.12, 0.92), tall: { eye: P(-1.95, 2.0, 1.75), look: P(0.05, -0.12, 0.82) }, at: [sx, sz], key: P(-0.9, 2.1, 2.6) };
       },

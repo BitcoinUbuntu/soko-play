@@ -172,6 +172,24 @@
     const s = side > 0 ? "L" : "R", W = bone(c, "wrist." + s), E = bone(c, "lowerarm01." + s), y = v => F.Y[0] * v[0] + F.Y[1] * v[1] + F.Y[2] * v[2], z = v => F.Z[0] * v[0] + F.Z[1] * v[1] + F.Z[2] * v[2], w = W.map((v, i) => v - F.p[i]), d = E.map((v, i) => v - W[i]), end = e.in[2] + e.long;
     return Math.asin(Math.min(0.45, Math.max(0, (y(w) + Math.max(0, end - z(w)) * y(d) / Math.max(0.05, z(d)) + ARM - e.in[1] + 0.008) / (2 * e.long))));
   };
+  // Carried in both hands (Glenn, 1 Jan 2027): it rests on the palms, thumbs at its sides; something tall has one hand below it and one at
+  // its side. Each is fitted to whoever carries it in the story. `between`: where it stands from the middle of the two palms.
+  // An arm near its full length is dragged along as the body sways: a hand below the middle of a thing wants to be at 1 m or higher.
+  const UP = [0, 1, 0], AHEAD = [0, 0, 1], two = (x, y, z, f, p, shape, between) => { const H = [[x, y, z], f, p, shape, 1]; return { L: H, R: H, between }; };
+  const CARRY = {
+    parcel: two(0.088, 1.05, 0.330, AHEAD, UP, "under", [0, 0.073, 0.010]), // Chisomo
+    phones: two(0.178, 0.97, 0.330, AHEAD, UP, "under", [0, 0.0390, 0.010]), // Mulenga's tray
+    notebook2: two(0.137, 1.06, 0.330, AHEAD, UP, "under", [0, 0.0397, 0.010]), // Vusi's big book, at 1.15
+    "ziada-tin-shut": two(0.137, 0.97, 0.330, AHEAD, UP, "under", [0, 0.0282, 0.010]),
+    fufu: two(0.090, 0.97, 0.330, [-0.15, 0, 0.99], [-0.55, 0.83, 0], "cup", [0, 0.0190, 0.010]), // Adjoa's bowl
+    onionBag: two(0.085, 0.96, 0.330, [-0.15, 0, 0.99], [-0.3, 0.95, 0], "cup", [0, 0.166, 0.010]), // Njeri
+    rice: two(0.160, 0.97, 0.360, [-0.25, 0, 0.97], [-0.85, 0.52, 0], "rim", [0, 0.026, 0.010]), // Adjoa's plate: by the rim, or her hands go into the stool
+    maizeTin: { L: [[0.085, 1.01, 0.330], [-0.5, 0, 0.87], UP, "below", 1], R: [[0.082, 1.13, 0.340], [0, 0.05, 1], [-1, 0, -0.05], "round", 1], between: [0.0625, -0.0323, -0.0008] }, // Adjoa
+    bagVeg: { L: [[0.085, 1.01, 0.330], [-0.5, 0, 0.87], UP, "below", 1], R: [[0.070, 1.12, 0.340], [-0.05, -0.15, 0.99], [-1, 0, -0.05], "along", 1], between: [0.0543, -0.0228, -0.0002] } // Njeri
+  };
+  CARRY.blueTin = CARRY.maizeTin;
+  // Both hands for a key, moved up and ahead by so much; `between` belongs to the thing.
+  const carry = (of, up = 0, on = 0) => { const q = CARRY[of], at = h => [[h[0][0], h[0][1] + up, h[0][2] + on], ...h.slice(1)]; return { L: at(q.L), R: at(q.R) }; };
   const sided = (h, m) => typeof h === "string" ? sided(HANDS[h], m) : m > 0 ? h : [[-h[0][0], h[0][1], h[0][2]], [-h[1][0], h[1][1], h[1][2]], [-h[2][0], h[2][1], h[2][2]], h[3], h[4]];
   const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
   const between = (a, b, k) => [mix(a[0], b[0], k), unit(mix(a[1], b[1], k)), unit(mix(a[2], b[2], k)), (k < 0.5 ? a : b)[3], a[4] + (b[4] - a[4]) * k];
@@ -236,5 +254,5 @@
   };
   // A thing that lies flat (y up) stood against a wall: `yaw` is the way the wall faces.
   const upright = (m, x, y, z, yaw, size = 0.104) => { const k = size / 0.104, s = Math.sin(yaw), c = Math.cos(yaw), v = [c * k, 0, -s * k, 0, s * k, 0, c * k, 0, 0, -k, 0, 0, x, y, z, 1]; for (let i = 0; i < 16; i++) m[i] = v[i]; return m; };
-  SK.acts = { laptopAt, letters, wideOf, upright, create, NAMES: Object.keys(MAKE), shape, palm, bone, sided, HANDS, words, line };
+  SK.acts = { CARRY, carry, laptopAt, letters, wideOf, upright, create, NAMES: Object.keys(MAKE), shape, palm, bone, sided, HANDS, words, line };
 })();
