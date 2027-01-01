@@ -33,6 +33,10 @@
     // Both hands before him, palms up, for something that is put into them.
     // His left hand lifted over the table beside him.
     const LIFT = aim("left", { cap: [2.05, -2.75, 5.9], dir: [0.45, -0.30, 0.84], palm: [0.3, -0.9, -0.2], along: [0.42, -0.30, 0.86], leave: [0.90, -0.42, 0.05] });
+    // A fist round a ladle that stands in the pot beside him, and round tongs that point up: each thing goes across the palm, from the
+    // little finger to the thumb, 1.15 beyond where the hand begins. js/acts-jobs.js lays them there and moves them along with the arm.
+    const STIR = aim("left", { cap: [3.70, -1.77, 5.76], dir: [-0.174, -0.938, 0.296], palm: [-0.861, 0, -0.506], along: [0.15, -0.50, 0.85], leave: [0.90, -0.30, 0.30] });
+    const TONGS = aim("left", { cap: [3.43, -2.50, 5.32], dir: [-0.11, -0.953, -0.28], palm: [-0.932, 0, 0.367], along: [0.20, -0.60, 0.77], leave: [0.90, -0.42, 0.05] });
     // One hand on a broom; and both arms out to the sides, to be measured.
     const SWEEP = aim("left", { cap: [1.05, -3.30, 1.25], dir: [-0.35, -0.62, -0.70], palm: [-0.85, 0.10, 0.35], along: [-0.35, -0.88, -0.20], leave: [0.78, -0.50, -0.35] });
     const WIDE = Object.fromEntries([1, -1].map(m => [m > 0 ? "left" : "right", aim(m > 0 ? "left" : "right", { cap: [m * 4.55, -0.55, 3.05], dir: [m * 0.99, -0.10, 0.05], palm: [0, -0.20, -0.98], along: [m * 0.99, -0.10, 0.05], leave: [m * 0.97, 0.05, 0.10] })]));
@@ -47,11 +51,13 @@
     const shake = (o, t, w) => { for (let i = 10; i < 13; i++) { const d = Math.sin(t * (31 + i * 3) + i) * w; o[i] += d; o[i - 7] += d * 0.6; } };
     const track = (side, o, keys, t) => A.track(o, keys.K || (keys.K = A.align(keys.map(([s, p, f]) => [s, p.slice(), f]))), t);
     const HELD = { R: [[0, HALF, 0], [0.75, HALF, 0], [1.5, LOW, 0]], L: [[0, REST.left, 0], [0.55, OVER, 0.8], [0.85, on([-0.62, -3.55, 2.95], -0.5, 0.05), 0.3], [1.5, GRIP, 0]] };
+    const moved = (d, t) => d === "stirs" ? [Math.cos(t * 2.6) * 0.32, Math.sin(t * 2.6) * 0.28, 0] : (u => [u * 0.35, 0, u * -0.7])(Math.sin(clamp((t - 0.5) / 1.1) * Math.PI)); // how far from there, `t` seconds into it
     // `side`, the pose to change, seconds since the last picture; gives back how far the fingers of his left hand are open.
     const steer = (side, o) => {
       const r = side === "right", t = S.t, d = S.does; let wide = 0;
       if (!d) return 0;
       if (d === "lifts") { if (!r) o.set(LIFT); return 0; }
+      if (d === "stirs" || d === "turns") { if (!r) { o.set(d === "stirs" ? STIR : TONGS); const [x, y, z] = moved(d, t); o[10] += x; o[11] += y; o[12] += z; o[3] += x * 0.6; o[4] += y * 0.6; o[5] += z * 0.6; } return 0; }
       if (d === "grips") { if (!r) o.set(SWEEP); return 0; }
       if (d === "rubs") { if (!r) { o.set(RUB); const y = Math.cos(t * 5) * 0.26, z = Math.sin(t * 5) * 0.26; o[11] += y; o[12] += z; o[4] += y * 0.6; o[5] += z * 0.6; } return 0.4; }
       if (d === "wide") { o.set(WIDE[side]); return 0.5; }
@@ -66,7 +72,7 @@
       } else if (d === "waves then" && r) { const k = smooth(0, 0.5, t); wave(a, about(t + 0.45)); A.mix(b, HALF, a, k); o.set(b); }
       return wide;
     };
-    return { S, steer, chest, SIZE: 1.2 / 11.3, set(does) { S.does = does; S.t = 0; bot.steer = does ? steer : null; }, update(dt) { if (S.does) S.t += dt; } };
+    return { S, steer, chest, moved, SIZE: 1.2 / 11.3, set(does) { S.does = does; S.t = 0; bot.steer = does ? steer : null; }, update(dt) { if (S.does) S.t += dt; } };
   };
   SK.botReach = { create };
 })();
