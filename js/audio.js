@@ -1,23 +1,46 @@
 // Sound: speech blips and small cues, synthesised here; the market, his wheels and the dream are recordings (soundscape.js), and so are the instruments of the one song that grows
-// (song.js, recordings/song.flac). The song is the tune Ziada hums. It starts as a lone thumb piano; every trader who starts taking bitcoin brings an instrument. It stops where she stops,
-// until the story is done. One player has the tune at a time, and the others leave room.
+// (song.js, recordings/song.flac). The song is a set of variations on the tune Ziada hums. It starts as a lone thumb piano; every trader who starts taking bitcoin brings an instrument, and
+// some of them a tune of their own. Every section ends where she stops, and asks to go on, until the story is done.
 // Voices are built once and reused: a cue only schedules changes on one of them. Nothing is created until the visitor's
 // first press, and `update` keeps the song scheduled a little way ahead of the clock.
 (() => {
   "use strict";
   const SK = window.SK = window.SK || {};
   const SONG = SK.song, STEP = 60 / SONG.bpm / 4, STEPS = SONG.bars * 16, AHEAD = 0.28, PLAYERS = ["njeri", "vusi", "adjoa", "sunday", "graca", "mulenga", "speciose"];
-  const REST = 100, SONG_LOUD = 1, MARKET = 0.9; // after the song the market has this many seconds to itself
+  const REST = 100, SONG_LOUD = 0.8, MARKET = 0.9; // after the song the market has this many seconds to itself
   const hz = n => 440 * 2 ** ((n - 69) / 12);
-  // Who plays what, each time round the eight bars, when these traders are in the band. `done`: the story is over, and the tune goes on.
-  const rounds = (band, done) => {
-    const all = PLAYERS.every(id => band.has(id)), guitar = band.has("adjoa"), first = { ziada: ["tune", "thumbs"], njeri: ["shaker"], vusi: ["bass"], adjoa: ["fills"], sunday: ["talk"], speciose: ["drum"] };
-    const second = { ...first, ziada: ["thumbs"], adjoa: ["low tune"], graca: ["answer"], mulenga: ["bell"] }; // the guitar has the tune
-    const third = { vusi: ["bass"], speciose: ["drum"], graca: ["tune"], adjoa: ["chops"], mulenga: ["slow bell"] }; // the balafon has it
-    const last = done ? { ...second, ziada: ["last tune"], adjoa: ["last low tune"], sunday: ["last talk"], graca: [], hands: ["claps"] } : { ...second, ziada: ["tune"], hands: ["claps"] };
-    const list = [first, ...(guitar ? [second] : []), ...(band.has("graca") ? [third] : []), ...(all ? [last] : [])]; if (list.length === 1) list.push(first);
-    return list.map(r => Object.fromEntries(Object.entries(r).filter(([id, parts]) => parts.length && (id === "ziada" || id === "hands" || band.has(id)))));
+  // The song, section by section, when these traders are in the band: [name, { player: parts }]. `done`: the story is over, and the tune goes home. `newest`: who has just joined, and first plays alone with Ziada.
+  const rounds = (band, done, newest) => {
+    const has = id => band.has(id), g = has("adjoa"), b = has("graca"), v = has("vusi"), n = PLAYERS.filter(has).length, out = [];
+    const add = (name, who) => out.push([name, Object.fromEntries(Object.entries(who).filter(([id, parts]) => parts.length && (id === "ziada" || has(id) || id === "hands" && n === 7)))]);
+    const low = (...parts) => v ? [] : parts; // without the double bass her left thumb has the low notes
+    if (newest) add("duet", { ziada: ["tune", "tune 2", ...(newest === "vusi" || newest === "adjoa" ? [] : ["left", "left 2"])], [newest]: { njeri: ["steps"], vusi: ["ground", "ground 2"], adjoa: ["her tune", "her tune 2"], sunday: ["echo"], graca: ["sparks", "sparks 2"], mulenga: ["toll"], speciose: ["deep dance"] }[newest] });
+    add("theme", { ziada: ["tune", "tune 2", "left", ...(g ? [] : ["left 2"])], vusi: ["ground", "ground 2"], adjoa: ["her tune 2"], graca: g ? [] : ["sparks 2"], njeri: ["breath"], sunday: g ? [] : ["echo"], mulenga: ["stop bell"], speciose: ["deep"] });
+    const walk = { vusi: ["round bass"], njeri: ["steps"], sunday: ["echo"], mulenga: ["toll"], speciose: ["deep dance"] };
+    if (g) add("round", { adjoa: ["lead", ...low("round left")], ziada: ["follow"], ...walk }); // one begins, the other follows a bar later
+    else if (b) add("round", { ziada: ["tune", "tune 2", ...low("round left")], graca: ["high follow"], ...walk });
+    else add("runs", { ziada: ["runs", "tune 2", "sixths", ...low("left slow")], ...walk, vusi: ["ground", "ground 2"] });
+    if (g && b || n >= 3 && (g || b)) {
+      const beat = { vusi: ["ground 2 first", "ground 2"], njeri: ["dance"], sunday: ["groove"], mulenga: ["ring"], speciose: ["deep dance"] };
+      if (b) add("dance", { graca: ["high runs", "high runs 2"], adjoa: ["offbeats", "her tune 2"], ziada: ["tune 2", ...(v && g ? [] : ["left 2 first"]), ...(g ? [] : ["left 2"])], ...beat });
+      else add("dance", { adjoa: ["guitar runs", "her tune 2"], ziada: ["left 2 first", "tune 2"], ...beat });
+    }
+    if (n >= 5) { // dark and nearly empty, then the long climb over one low note
+      const dark = g ? { adjoa: ["dark lead", "build lead"], ziada: ["sighs", "stretto"], graca: ["late stretto"] } : { ziada: ["dark tune", "build tune"], graca: ["high sighs", "high stretto"] };
+      dark.ziada.push(...low("dark left", "low C")); add("build", { ...dark, vusi: ["lament", "pedal"], njeri: ["hiss"], sunday: ["drum build"], mulenga: ["dark bell", "pedal bell"], speciose: ["heart", "deep build"] });
+    }
+    if (n === 7) { // every tune at once, and then everybody on hers
+      add("together", { graca: ["great high", "her tune high"], ziada: ["quick", "tune 2"], adjoa: ["her tune", "guitar tune 2"], vusi: ["walk", "walk 2"], njeri: ["dance"], sunday: ["echo"], mulenga: ["toll"], speciose: ["deep dance"] });
+      add("great", { graca: ["great high", "try high"], ziada: ["great tune", "try"], adjoa: ["great chords", "try chords"], vusi: ["great bass", "try bass"], njeri: ["great steps", "try shaker"], sunday: ["great drum", "try drum"], mulenga: ["peal", "try bell"], speciose: ["great deep", "try deep"], hands: ["claps", "try claps"] });
+    }
+    return done ? [...out, ...homeward()] : out;
   };
+  // The rest of the tune. It has to get home, so here the whole market plays.
+  const homeward = () => [
+    ["answer", { graca: ["answer high"], ziada: ["answer", "descant"], adjoa: ["home chords", "low answer"], vusi: ["home bass", "home bass 2"], njeri: ["great steps"], sunday: ["great drum"], mulenga: ["home bell"], speciose: ["home deep"], hands: ["claps"] }],
+    ["last", { graca: ["home high", "fanfare high"], ziada: ["home", "fanfare"], adjoa: ["last chords", "last F"], vusi: ["last bass", "last low F"], njeri: ["great steps", "last shaker"], sunday: ["great drum", "last drum"], mulenga: ["home bell", "last bell"], speciose: ["home deep", "last deep"], hands: ["claps", "last claps"] }]];
+  // The moment the story is done: she hums alone and stops, as always; then everybody takes it up, and it does not stop.
+  const ending = () => [["alone", { ziada: ["tune", "left", "great tune late"], graca: ["great high late"], adjoa: ["great chords late"], vusi: ["great bass late"], njeri: ["great steps late"], sunday: ["great drum late"], mulenga: ["peal late"], speciose: ["great deep late"], hands: ["claps late"] }], ...homeward()];
   const MOTOR = 0.62, RAIN = 0.6, WATER = 0.68, ROAD = 0.2, CREAK = 0.2, PRY = 0.3; // how loud, set by measuring: each as loud to the ear as the made-up one it replaced
   const PRAYER = [0.03, 0.46, 0.62, 0.88, 1]; // the hours of the day in main.js at which the mosque calls
   const VOICE = { ziada: 176, chiso: 330, kito: 118, njeri: 232, vusi: 142, adjoa: 196, sunday: 128, graca: 208, mulenga: 134, speciose: 172, professor: 112 };
@@ -25,8 +48,8 @@
   const create = () => {
     let ctx = null, scenes = null, master, musicBus, soundBus, ambientBus, noise, plucks = [], hits = [], nextHit = 0, motor, market, scape, train, rain, water, road, hum, dream = null, humAt = 0, hushed = 0;
     let mouth = null, when = 0, talking = 0, volume = { music: 0, sound: 0.8, on: true }, dead = false;
-    // The song: its notes once they are here, the rounds still to play, the one playing (its notes by step), and whether the band has changed.
-    let notes = null, asked = false, queue = [], now = null, step = 0, fresh = false, done = false, turn = 0; const seats = {}, band = new Set();
+    // The song: its notes once they are here, the rounds still to play, the one playing (its notes by step, and when each step comes), whether the band has changed, and who is new in it.
+    let notes = null, asked = false, queue = [], now = null, step = 0, fresh = false, done = false, closing = false, joined = [], turn = 0; const seats = {}, band = new Set();
     const around = { night: 0, dawn: 0, prayer: 0, hush: 0, height: 0 };
     const open = () => {
       if (ctx || dead) return ctx;
@@ -88,15 +111,24 @@
     };
     // The instruments are only fetched for somebody who has the music on.
     const tune = () => { if (asked || !ctx || !(volume.music > 0)) return; asked = true; fetch("recordings/song.flac").then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).then(b => { notes = b; when = ctx ? ctx.currentTime + 0.6 : 0; }).catch(() => { asked = false; }); };
-    // One note, as a person plays it: a hair early or late, never twice equally hard.
+    // One note, as a person plays it: never twice equally hard, and duller when it is soft.
     const LATE = { adjoa: 0.008, graca: 0.004, vusi: 0.003 }, wobble = () => (Math.random() + Math.random() + Math.random() - 1.5) * 2;
-    const play = (id, [, what, hard, long], t) => {
-      const takes = SONG.notes[id][what], [at, lasts, loud] = takes[turn++ % takes.length], n = ctx.createBufferSource(), g = ctx.createGain(), stop = SONG.stop[id], t0 = Math.max(ctx.currentTime, t + (LATE[id] || 0) + wobble() * 0.005);
-      n.buffer = notes; n.connect(g); g.connect(seats[id]); g.gain.value = 1.414 * loud * (hard * (1 + wobble() * 0.06)) ** 1.3;
-      if (stop) { g.gain.setValueAtTime(g.gain.value, t0 + long * STEP); g.gain.setTargetAtTime(0, t0 + long * STEP, stop / 3); }
-      n.start(t0, at, stop ? Math.min(lasts, long * STEP + stop * 2) : lasts);
+    const play = (id, what, hard, long, t) => {
+      const h = Math.min(1, hard * (1 + wobble() * 0.05)), N = SONG.notes[id], takes = h > (SONG.full[id] ?? 1) && N[what + "+"] || N[what] || N[what + "+"], [at, lasts, loud] = takes[turn++ % takes.length];
+      const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), stop = SONG.stop[id], t0 = Math.max(ctx.currentTime, t);
+      n.buffer = notes; f.type = "lowpass"; f.Q.value = -3; f.frequency.value = SONG.top[id] * (0.55 + 0.55 * h); n.connect(f); f.connect(g); g.connect(seats[id]); g.gain.value = 1.414 * loud * h ** 1.3;
+      if (stop) { g.gain.setValueAtTime(g.gain.value, t0 + long); g.gain.setTargetAtTime(0, t0 + long, stop / 3); }
+      n.start(t0, at, stop ? Math.min(lasts, long + stop * 2) : lasts);
     };
-    const begin = () => { const r = queue.shift(), by = Array.from({ length: STEPS }, () => []); for (const id in r) for (const part of r[id]) for (const n of SONG.score[part]) by[n[0]].push([id, n]); return by; };
+    // The next section: for each step who plays what, and when it comes. Some beats last longer: the players broaden, or hold their breath.
+    const begin = () => {
+      const [name, who] = queue.shift(), slow = SONG.slow[name] || {}, by = Array.from({ length: STEPS }, () => []), at = [0];
+      for (let i = 0; i < STEPS; i++) at.push(at[i] + STEP * (slow[i >> 2] || 1));
+      for (const id in who) { const all = Array.from({ length: STEPS }, () => []); for (const part of who[id]) for (const n of SONG.score[part]) all[n[0]].push(n); all.forEach((list, i) => { if (list.length) by[i].push([id, list.sort((a, b) => a[1] < b[1] ? -1 : 1)]); }); }
+      return { by, at };
+    };
+    // One player's notes on one step come together; a chord is brushed, low string first.
+    const strike = (id, list, t) => { t += (LATE[id] || 0) + wobble() * 0.005; list.forEach(([s, what, hard, long], i) => play(id, what, hard, now.at[Math.min(STEPS, s + long)] - now.at[s], t + i * 0.011)); };
     const chord = (notes, gap, { at = 0, ...o } = {}) => { if (!open()) return; const t = ctx.currentTime + 0.02 + at; notes.forEach((n, i) => pluck(t + i * gap, hz(n), { gain: 0.16, long: 1.1, mix: 0.25, ratio: 3, ...o })); };
     // PoWBoT's own sounds go past the market's volume, which a talk turns down.
     let mine = null; const own = (name, loud, rate, wait, which) => mine?.once(name, loud, rate, wait, which);
@@ -172,13 +204,13 @@
         if (!base) { pluck(t, 520 + (letter % 5) * 40, { gain: 0.022, long: 0.06 }); return; }
         pluck(t, base * (0.92 + (letter % 7) * 0.035), { gain: 0.1 * loud, long: 0.095, wave: "triangle", mix: 0.5, ratio: 2 + (letter % 3), bright: 700 + (letter % 5) * 260 });
       },
-      // A new player in the band is always heard: the song starts up again for it, at the end of the eight bars if it is playing.
+      // A new player in the band is always heard: the song starts up again with it, at the end of the eight bars if it is playing.
       layer(id, active) {
         if (!PLAYERS.includes(id) || active === band.has(id)) return;
-        active ? band.add(id) : band.delete(id); if (active) again();
+        active ? band.add(id) : band.delete(id); joined = joined.filter(w => w !== id); if (active) { joined.push(id); again(); }
       },
       // The story is over, or is not: from here the tune goes on where it always stopped, and that is what is heard first.
-      finish(v) { if (v === done) return; done = v; if (v) again(); },
+      finish(v) { if (v === done) return; done = closing = v; if (v) again(); },
       // A line of the story: what is heard while it is told (scene-sound.js).
       scene(who, text) { if (ctx && ctx.state === "running") scenes.line(who, text); },
       // A talk may lead into the dream: its sounds are fetched when one begins.
@@ -207,9 +239,9 @@
         if (dream) { now = null; fresh = true; when = t + 0.6; return; } // it waits for the dream to end, and then begins
         if (when < t - 1) when = t + 0.1; // back from a hidden tab: pick the song up from now
         while (when < t + AHEAD) {
-          if (!now) { if (fresh || !queue.length) queue = rounds(band, done); if (fresh && done) queue = queue.slice(-1); fresh = false; now = begin(); step = 0; }
-          if (volume.music > 0) for (const [id, n] of now[step]) play(id, n, when + (step % 2) * 0.12 * STEP);
-          step++; when += STEP;
+          if (!now) { if (fresh || !queue.length) { queue = closing ? ending() : rounds(band, done, joined.length === 1 ? joined[0] : null); joined = []; closing = false; } fresh = false; now = begin(); step = 0; }
+          if (volume.music > 0) for (const [id, list] of now.by[step]) strike(id, list, when);
+          when += now.at[step + 1] - now.at[step]; step++;
           if (step === STEPS) { now = null; if (!fresh && !queue.length) when += REST; }
         }
       },
@@ -217,5 +249,5 @@
       dispose() { dead = true; ctx?.close(); ctx = null; }
     };
   };
-  SK.audio = { create, rounds };
+  SK.audio = { create, rounds, ending };
 })();
