@@ -151,11 +151,12 @@
     const live = h("div.sr", { "aria-live": "polite", "aria-atomic": "true" });
     const stickerRow = h("div.stickers", { role: "img" });
     const bagButton = () => h("button.tool", { onclick: () => bag(), "aria-label": "Inventory", title: "Inventory (I)" }, icon("bag"));
+    const gear = title => h("button.tool.gear", { onclick: () => settings(), "aria-label": "Settings", title }, icon("gear"));
     const promptBox = h("button.prompt", { hidden: true, onclick: () => promptAct?.() });
     const placeBox = h("div.place", { hidden: true });
     const knob = h("i"), pad = h("div.stick", { "aria-hidden": "true" }, knob);
     const hud = h("div.hud", null, stickerRow,
-      h("div.hud-buttons", null, bagButton(), h("button.tool.journal", { onclick: () => notebook(), "aria-label": "Journal", title: "Journal (J)" }, icon("book")), h("button.tool", { onclick: () => settings(), "aria-label": "Settings", title: "Settings (Esc)" }, icon("gear"))),
+      h("div.hud-buttons", null, bagButton(), h("button.tool.journal", { onclick: () => notebook(), "aria-label": "Journal", title: "Journal (J)" }, icon("book")), gear("Settings (Esc)")),
       placeBox, promptBox, pad);
     const talkBox = h("section.talk", { hidden: true, onclick: e => { if (T && T.mode !== "ask" && !e.target.closest("button")) advance(); } }), layer = h("div.layer", { hidden: true }), toasts = h("div.toasts", { role: "status" }), coverBox = h("div.cover", { hidden: true });
     root.classList.add("soko-ui");
@@ -768,7 +769,7 @@
       T.book = bookButton();
       T.bag = bagButton();
       T.slips = h("div.slips");
-      talkBox.replaceChildren(T.name, T.said, T.slips, T.head, T.next, h("div.tools", null, h("button.tool", { onclick: () => script(), "aria-label": "Read back what’s been said", title: "Read back (R)" }, icon("script")), musicButton(), T.bag, T.book, state.has("story.awake") && h("button.tool.leave", { onclick: () => leaveTalk(), "aria-label": "Leave this conversation", title: "Leave (Esc)" }, icon("close"))));
+      talkBox.replaceChildren(T.name, T.said, T.slips, T.head, T.next, h("div.tools", null, h("button.tool", { onclick: () => script(), "aria-label": "Read back what’s been said", title: "Read back (R)" }, icon("script")), musicButton(), T.bag, T.book, gear("Settings"), state.has("story.awake") && h("button.tool.leave", { onclick: () => leaveTalk(), "aria-label": "Leave this conversation", title: "Leave (Esc)" }, icon("close"))));
       talkBox.hidden = false; root.classList.add("talking");
       layout(); guard();
       placeBox.hidden = true; call("onTalk", who);

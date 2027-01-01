@@ -70,7 +70,7 @@
         if (S.way.length) {
           const [x, z] = S.way[0], halt = S.on === "nears" && S.way.length === 2, dx = x - S.x, dz = z - S.z, left = Math.hypot(dx, dz), last = S.way.length === 1 || halt, off = SK.math.turn(Math.atan2(dx, dz) - S.yaw);
           if (left < (last ? 0.02 : 0.22)) { if (!halt || (S.asks += dt) > 0.75) { S.way.shift(); S.wants = [-0.05, 0]; } else { S.speed = Math.max(0, S.speed - dt); S.wants = [-0.40, -0.75]; } } // it stops, and looks up at him
-          else { S.speed = Math.min(S.pace, last ? 0.12 + left * 2.2 : 9); S.yaw = SK.math.turn(S.yaw + Math.sign(off) * Math.min(Math.abs(off), 2.4 * dt)); const go = Math.min(left, S.speed * dt); S.x += dx / left * go; S.z += dz / left * go; const was = Math.floor(S.step * 4); S.step += go / (2 * Math.sin(REACH) * HIP / DUTY); if (Math.floor(S.step * 4) !== was) SK.sceneSound.beat("step", 0.55, 1.45); }
+          else { S.speed = Math.min(S.pace, last ? 0.12 + left * 2.2 : 9); S.yaw = SK.math.turn(S.yaw + Math.sign(off) * Math.min(Math.abs(off), 2.4 * dt)); const go = Math.min(left, S.speed * dt); S.x += dx / left * go; S.z += dz / left * go; S.step += go / (2 * Math.sin(REACH) * HIP / DUTY); } // no sound of hooves: it was a shuffle
         } else if (S.on === "nears" || S.on === "rests") {
           S.speed = Math.max(0, S.speed - dt * 0.8); if (S.speed) S.step += S.speed * dt * 0.4;
           const off = SK.math.turn(S.bed[2] - S.yaw); S.yaw += off * (1 - Math.exp(-4 * dt)); S.x += (S.bed[0] - 0.10 * (1 - smooth(0.35, 0.9, S.lies)) - S.x) * (1 - Math.exp(-6 * dt)); S.z += (S.bed[1] - S.z) * (1 - Math.exp(-4 * dt));

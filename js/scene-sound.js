@@ -10,7 +10,7 @@
   // A recording of the market that runs for a while: [from, { run: name, till, loud, rate }]
   const run = (name, from, till, loud, rate = 1) => [from, { run: name, till, loud, rate }];
   const steps = (at, gap, many, loud = 1) => row(at, gap, many, "step", loud), writes = row(1.1, 0.2, 12, "pencil", 1), drafts = row(0.2, 0.2, 13, "pencil", 1), DRAWER = [[0.4, "drawer", 1.0]];
-  const TOOL = [[0.66, "small-metal", 0.8, 1.15], [2.86, "small-metal", 1.1, 0.9], [2.9, "put-down", 0.15, 1.7]], BROOM = [0, 0.92, 1.85, 2.77, 3.70, 4.62].map(t => [t, "rub", 1.1, 0.62]), ARM = (from, till) => run("motor", from, till, 0.10, 1.5);
+  const BROOM = [0, 0.92, 1.85, 2.77, 3.70, 4.62].map(t => [t, "rub", 1.1, 0.62]), ARM = (from, till) => run("motor", from, till, 0.10, 1.5);
   const TAPE = [[0.62, "button", 0.9]], TIN = [[0.25, "small-metal", 0.7, 1.2], [0.6, "pan", 0.22, 1.5]], WIRE = [[0.1, "small-metal", 0.6, 1.5], [0.5, "small-metal", 0.5, 1.7], [0.95, "small-metal", 0.6, 1.4]];
 
   // What the story tells. [first words, [[when, what, how loud, how fast]...]]
@@ -22,7 +22,6 @@
     [/^"You should have left that thing in its box/, [[1.6, "goat", 0.5]]],
     [/^The bread man rides faster/, [[0.1, "bell", 0.5], run("motor", 0, 2.6, 0.05, 2.2)]],
     [/^Ziada holds up a mirror/, [[0.35, "small-metal", 0.5, 1.2]]],
-    [/^(Ziada picks up a screwdriver|Ziada puts down her screwdriver|Mulenga puts down his screwdriver)/, TOOL],
     [/^Ziada holds up an orange sticker/, [[0.35, "paper", 0.5, 1.2]]],
     [/^Ziada opens her book/, [[0.4, "book-open", 1.1], [1.0, "page", 0.8]]],
     [/^Ziada types on her own phone/, row(0.6, 0.26, 9, "key", 0.55, 1.25)],
