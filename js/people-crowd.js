@@ -215,7 +215,7 @@
         p.far = T.far({ fem, sit: o.sit, legs: !under, ink, wide, skin: css(skin), hair: css(worn), top, front: o.apron || top, lower: p.skirt ? dye(p.skirt.tint, 1) : css(legTint), shoe: "#4a3a44" });
       }
       add(n, body, p.far.node); add(root, n); people.push(p);
-      Object.assign(p, { land: o.land || world, seen: 1, x: 0, z: 0, yaw: 0, px: 0, pz: 0, speed: 0, go: 0, phase: rand() * 6, act: "stand", talk: 0, ox: 0, oz: 0, look: 0, lookAt: 0, order: rand(), away: 0, slow: 0, wait: 0, tick: Math.floor(rand() * 8), rate: 1 });
+      Object.assign(p, { land: o.land || world, seen: 1, sx: 0, sz: 0, x: 0, z: 0, yaw: 0, px: 0, pz: 0, speed: 0, go: 0, phase: rand() * 6, act: "stand", talk: 0, ox: 0, oz: 0, look: 0, lookAt: 0, order: rand(), away: 0, slow: 0, wait: 0, tick: Math.floor(rand() * 8), rate: 1 });
       SK.move.make(p, { fem, kid, old, sit: o.sit });
       return p;
     };
@@ -240,7 +240,7 @@
     const setOff = (p, w, s, side, more) => { p.walk = w; p.s = s; p.dir = rand() < 0.5 ? 1 : -1; p.lane = side + rand() * more; p.act = "walk"; p.veer = 0; p.go = p.pace = p.kid ? 1.0 + rand() * 0.35 : (p.skirt ? 0.80 : 0.95) + rand() * (p.skirt ? 0.25 : 0.40); along(w, p.s, where); place(p, where.x + where.dz * p.lane * p.dir, where.z - where.dx * p.lane * p.dir, Math.atan2(where.dx * p.dir, where.dz * p.dir)); walkers.push(p); };
     let left = count;
     const elder = world.stalls?.kito, seats = (world.seats || []).filter(s => !elder || span(s.x - elder.x, s.z - elder.z) > 1.9).slice(0, Math.round(9 * Math.min(1, crowd / 80))); // nobody sits in front of Mzee Kito
-    seats.forEach((s, i) => { const p = person({ fem: i % 2 === 0, sit: true }); p.act = "sit"; p.home = s; left--; place(p, s.x, s.z, s.yaw || 0, true); p.node.position.y = world.groundAt(s.x, s.z); p.seat = s.h ?? 0.45; if (i % 3 === 1) grip(p, "phone", 1), add(p.arm[1].fore, mk(G.phone, { castShadow: false })), p.reads = true; const a = s.yaw || 0, tx = s.x + Math.sin(a) * 0.65, tz = s.z + Math.cos(a) * 0.65; world.resolve(tx, tz, 0.05, spot); p.table = span(spot.x - tx, spot.z - tz) > 0.01; });
+    seats.forEach((s, i) => { const p = person({ fem: i % 2 === 0, sit: true }); p.act = "sit"; p.home = s; left--; place(p, s.x, s.z, s.yaw || 0, true); p.node.position.y = world.groundAt(s.x, s.z); p.seat = s.h ?? 0.45; p.onto = true; if (i % 3 === 1) grip(p, "phone", 1), add(p.arm[1].fore, mk(G.phone, { castShadow: false })), p.reads = true; const a = s.yaw || 0, tx = s.x + Math.sin(a) * 0.65, tz = s.z + Math.cos(a) * 0.65; world.resolve(tx, tz, 0.05, spot); p.table = span(spot.x - tx, spot.z - tz) > 0.01; });
     const nWalk = Math.round(36 * crowd / 100);
     for (let i = 0; i < nWalk; i++) {
       const load = i % 5 === 1 ? "basin" : i % 5 === 3 ? "crate" : null, p = person({ fem: load === "basin" || i % 2 === 0, kid: !load && i % 7 === 2, wear: load === "basin" ? "scarf" : undefined });
@@ -334,7 +334,7 @@
     // The last evening's crowd (js/evening.js): out of sight till then, and never thinned out for a talk. They have a hat of their own as well.
     const evening = [];
     { const inside = rand; rand = random(1907);
-      for (const s of SK.evening.FOLK) { const p = person(s); place(p, s.x, s.z, s.yaw, true); p.act = s.act; if (s.sit) { p.seat = s.seat; p.node.position.y = s.up || 0; } p.step = s.step; if (s.peels) peeler(p); if (s.baby) onBack(p, ...s.baby); p.bread = !!s.bread; p.below = !!s.out; p.added = !!s.hand; p.out = !!s.out; p.first = s.first; p.late = s.late; p.leaves = !!s.leaves; p.sings = !!s.sings; p.comes = s.comes; if (p.sings && p.skirt) { p.skirt.tint = p.torso.tint; p.skirt.uvShift = p.torso.uvShift; } p.from = [s.x, s.z, s.yaw]; p.evening = true; p.node.visible = false; evening.push(p); }
+      for (const s of SK.evening.FOLK) { const p = person(s); place(p, s.x, s.z, s.yaw, true); p.act = s.act; if (s.sit) { p.seat = s.seat; p.onto = !s.up; p.node.position.y = s.up || 0; } p.step = s.step; if (s.peels) peeler(p); if (s.baby) onBack(p, ...s.baby); p.bread = !!s.bread; p.below = !!s.out; p.added = !!s.hand; p.out = !!s.out; p.first = s.first; p.late = s.late; p.leaves = !!s.leaves; p.sings = !!s.sings; p.comes = s.comes; if (p.sings && p.skirt) { p.skirt.tint = p.torso.tint; p.skirt.uvShift = p.torso.uvShift; } p.from = [s.x, s.z, s.yaw]; p.evening = true; p.node.visible = false; evening.push(p); }
       rand = inside; }
     // Whoever walks round by the stage at other times is one of them then.
     const passers = walkers.filter(p => p.walk === walks[6] || p.walk === walks[7]);
@@ -393,6 +393,7 @@
         const mx = x - p.x, mz = z - p.z, l = span(mx, mz) || 1e-3, off = turn(Math.atan2(mx, mz) - p.yaw), go = p.speed * lerp(1, 0.4, smooth(0.35, 1.5, Math.abs(off))) * dt;
         p.veer += (clamp(off * 3.4, -quick, quick) * clamp(p.speed * 2.5) - p.veer) * damp(9, dt); p.yaw = turn(p.yaw + p.veer * dt);
         const hx = Math.sin(p.yaw) + mx / l * 0.6, hz = Math.cos(p.yaw) + mz / l * 0.6, hl = span(hx, hz) || 1; p.x += hx / hl * go; p.z += hz / hl * go;
+        if (p.sx || p.sz) { p.x += clamp(p.sx, -0.5, 0.5) * dt; p.z += clamp(p.sz, -0.5, 0.5) * dt; }
         p.s += go * p.dir * clamp(1 + (ahead2 - l) * 1.6, 0.35, 2);
         p.land.resolve(p.x, p.z, 0.28, spot); p.x += (spot.x - p.x) * damp(8, dt); p.z += (spot.z - p.z) * damp(8, dt);
         pos.x = p.x; pos.z = p.z; pos.y += (p.land.groundAt(p.x, p.z) - pos.y) * damp(10, dt); p.node.rotation.y = p.yaw;
@@ -447,9 +448,12 @@
         b.node.visible = span(b.x - eye.x, b.z - eye.z) < BEASTS;
         const dx = b.x - px, dz = b.z - pz, d = span(dx, dz); b.t -= dt;
         const scare = d < (b.kind === "hen" ? 1.7 : 1.2);
-        if (scare) { b.go = b.run * (b.kind === "hen" ? 2.4 : 1.6); b.yaw = turn(b.yaw + turn(Math.atan2(dx, dz) - b.yaw) * damp(9, dt)); b.t = 0.7; }
+        // Whatever is in the way is walked round: after a moment against it they try another side. And the boards are for those who play: a goat keeps clear of them.
+        b.slip = Math.max(0, (b.slip || 0) - dt); const off = b.slip > 0 ? b.side : 0, board = b.kind === "goat" && (SK.games?.places || []).find(g => span(b.x - g.at[0], b.z - g.at[1]) < 2.0);
+        if (scare) { b.go = b.run * (b.kind === "hen" ? 2.4 : 1.6); b.yaw = turn(b.yaw + turn(Math.atan2(dx, dz) + off - b.yaw) * damp(9, dt)); b.t = 0.7; }
+        else if (board) { b.go = b.run; b.want = Math.atan2(b.x - board.at[0], b.z - board.at[1]) + off; b.t = 0.5; }
         else if (b.t <= 0) { const q = random(Math.floor(t * 60) + Math.floor(b.seed * 1000))(); if (q < 0.42) { b.go = b.run * 0.5; b.t = 0.6 + q * 3; b.want = span(b.x - b.hx, b.z - b.hz) > b.r ? Math.atan2(b.hx - b.x, b.hz - b.z) : b.yaw + (q - 0.21) * 7; } else { b.go = 0; b.t = 1 + q * 2.4; b.want = b.yaw; } }
-        if (b.go > 0) { if (!scare && b.want !== undefined) b.yaw = turn(b.yaw + turn(b.want - b.yaw) * damp(4, dt)); world.resolve(b.x + Math.sin(b.yaw) * b.go * dt, b.z + Math.cos(b.yaw) * b.go * dt, b.kind === "hen" ? 0.12 : 0.35, spot); b.x = spot.x; b.z = spot.z; }
+        if (b.go > 0) { if (!scare && b.want !== undefined) b.yaw = turn(b.yaw + turn(b.want - b.yaw) * damp(4, dt)); world.resolve(b.x + Math.sin(b.yaw) * b.go * dt, b.z + Math.cos(b.yaw) * b.go * dt, b.kind === "hen" ? 0.12 : 0.35, spot); b.held = span(spot.x - b.x, spot.z - b.z) < b.go * dt * 0.5 ? (b.held || 0) + dt : 0; b.x = spot.x; b.z = spot.z; if (b.held > 0.25) { b.held = 0; b.side = (b.side > 0 ? -1 : 1) * (1.1 + (b.seed * 7 + t) % 1 * 0.9); b.slip = 1.3; if (!scare && !board) b.want = b.yaw + b.side; } }
         const N = b.node; N.position.x = b.x; N.position.z = b.z; N.rotation.y = b.yaw;
         const y = world.groundAt(b.x, b.z);
         if (b.kind === "hen") { const still = b.go < 0.01, p = still ? Math.max(0, Math.sin(t * 7 + b.seed)) * (Math.sin(t * 0.8 + b.seed) > 0 ? 1 : 0) : 0; b.peck += (p - b.peck) * damp(18, dt); b.head.rotation.x = b.peck * 1.9; b.head.position.z = 0.085 + (still ? 0 : Math.sin(t * 22) * 0.012); N.rotation.x = b.peck * 0.30; N.rotation.z = still ? 0 : Math.sin(t * 20 + b.seed) * 0.07; N.position.y = y; }
@@ -470,7 +474,7 @@
     };
 
     // ---- Frame ----
-    let frame = 0; const last = { x: 1e9, z: 1e9 };
+    let frame = 0; const last = { x: 1e9, z: 1e9 }, ROOM = 0.72; // how near two people come to each other, from middle to middle
     const update = (dt, t, eye) => {
       frame++;
       const px = bot.node.position.x, pz = bot.node.position.z, own = span(eye.x - px, eye.z - pz) < 0.6;
@@ -480,6 +484,9 @@
       for (let i = frame % 4; i < walkers.length; i += 4) {
         const p = walkers[i]; p.block = 0; p.bx = p.bz = 0; const sx = Math.sin(p.yaw), sz = Math.cos(p.yaw);
         for (const q of people) { if (q === p || !q.node.visible) continue; const dx = q.x - p.x, dz = q.z - p.z, a = dx * sx + dz * sz; if (a < 0 || a > 1.8) continue; const l = dx * sz - dz * sx; if (Math.abs(l) > 0.62) continue; const k = 1 - a / 1.8, s = l > 0 ? -1 : 1; p.bx += sz * s * k * 0.75; p.bz -= sx * s * k * 0.75; p.block = Math.max(0.35, a / 1.8); }
+        // And room beside and behind them too: two who came side by side walked on inside each other.
+        p.sx = p.sz = 0;
+        for (const q of people) { const dx = p.x - q.x, dz = p.z - q.z; if (q === p || Math.abs(dx) > ROOM || Math.abs(dz) > ROOM || !q.node.visible) continue; const d = span(dx, dz), k = 1 - d / ROOM; if (k <= 0) continue; const [ux, uz] = d > 0.01 ? [dx / d, dz / d] : [sz, -sx]; p.bx += ux * k * 1.2; p.bz += uz * k * 1.2; p.sx += ux * k * 0.9; p.sz += uz * k * 0.9; p.block ||= 1; }
       }
       for (const p of people) {
         if (!p.node.visible) continue;
