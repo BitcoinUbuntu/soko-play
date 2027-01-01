@@ -23,7 +23,7 @@
   const VOICE = { ziada: 176, chiso: 330, kito: 118, njeri: 232, vusi: 142, adjoa: 196, sunday: 128, graca: 208, mulenga: 134, speciose: 172, professor: 112 };
 
   const create = () => {
-    let ctx = null, master, musicBus, soundBus, ambientBus, noise, plucks = [], hits = [], nextHit = 0, motor, market, scape, train, rain, water, road, hum, dream = null, humAt = 0, hushed = 0;
+    let ctx = null, scenes = null, master, musicBus, soundBus, ambientBus, noise, plucks = [], hits = [], nextHit = 0, motor, market, scape, train, rain, water, road, hum, dream = null, humAt = 0, hushed = 0;
     let mouth = null, when = 0, talking = 0, volume = { music: 0, sound: 0.8, on: true }, dead = false;
     // The song: its notes once they are here, the rounds still to play, the one playing (its notes by step), and whether the band has changed.
     let notes = null, asked = false, queue = [], now = null, step = 0, fresh = false, done = false, turn = 0; const seats = {}, band = new Set();
@@ -63,7 +63,7 @@
         s.buffer = noise; s.loop = true; s.connect(f); f.connect(g); f.type = "bandpass"; s.start(0, i * 0.2);
         hits.push({ f, g });
       }
-      market = gain(0, ambientBus); scape = SK.soundscape.create(ctx, market, SK.math.PHONE ? { channels: 8, hrtf: false } : {}); mine = SK.soundscape.hands(ctx, soundBus, scape); train = SK.trainSound.create(scape); mouth = SK.robotVoice.create(ctx, soundBus);
+      market = gain(0, ambientBus); scape = SK.soundscape.create(ctx, market, SK.math.PHONE ? { channels: 8, hrtf: false } : {}); mine = SK.soundscape.hands(ctx, soundBus, scape); train = SK.trainSound.create(scape); scenes = SK.sceneSound.create(ctx, soundBus, scape); SK.sceneSound.beat = scenes.beat; mouth = SK.robotVoice.create(ctx, soundBus);
       // Real ones (recordings.js): the motor in his wheels; in the dream, rain on the lid, water in the box and the road under it.
       motor = scape.tape("motor", soundBus); rain = scape.tape("rain", soundBus); water = scape.tape("lapping", soundBus); road = scape.tape("ride", soundBus);
       // Somebody humming on the other side of the lid.
@@ -179,8 +179,10 @@
       },
       // The story is over, or is not: from here the tune goes on where it always stopped, and that is what is heard first.
       finish(v) { if (v === done) return; done = v; if (v) again(); },
+      // A line of the story: what is heard while it is told (scene-sound.js).
+      scene(who, text) { if (ctx && ctx.state === "running") scenes.line(who, text); },
       // A talk may lead into the dream: its sounds are fetched when one begins.
-      setTalking(v) { talking = v ? 1 : 0; if (v && ctx) for (const s of [rain, water, road]) s.ready(); },
+      setTalking(v) { talking = v ? 1 : 0; if (v && ctx) for (const s of [rain, water, road]) s.ready(); if (ctx) v ? scenes.ready() : scenes.stop(); },
       setVolume(kind, v) {
         const off = !(volume.music > 0); volume[kind] = v;
         if (!ctx) return;
@@ -197,7 +199,7 @@
         rain.play(dream === "rain" ? RAIN : 0, dream === "rain" ? 0.3 : 1.1); water.play(box.wet * WATER, 0.25); road.play(box.ride * ROAD, 0.25);
         market.gain.setTargetAtTime(dream ? 0 : crowd * (talking ? 0.22 : 1), t, 0.4);
         around.night = SK.math.smooth(0.85, 1, day); around.dawn = 1 - SK.math.smooth(0.12, 0.3, day); around.prayer = PRAYER.some(p => Math.abs(day - p) < 0.05) ? 1 : 0; around.hush = talking || dream || !crowd ? 1 : 0; around.height = height;
-        train.update(SK.train.now, SK.train.gate);
+        train.update(SK.train.now, SK.train.gate); scenes.update();
         scape.update(dt, x, z, yaw, around);
         musicBus.gain.setTargetAtTime(dream ? 0 : volume.music * (t < hushed ? 0.05 : talking ? 0.45 : 1), t, dream || t < hushed ? 0.15 : 0.9);
         if (dream === "hum" && t > humAt) humAt = sing(t + (humAt ? 0 : 0.9));

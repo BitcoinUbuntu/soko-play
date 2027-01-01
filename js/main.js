@@ -109,6 +109,7 @@
     onItem: (id, given) => audio.cue(given ? "item" : "handover", id),
     onPage: (kind, open) => open === null ? audio.flip() : audio.page(kind, open),
     onLine(who, text, how, quick) {
+      audio.scene(who, text);
       for (const id in cast) cast[id].setTalking(id === who);
       if (cast[who] && how) cast[who].setMood(how);
       if (cast[who]?.gesture && text.length > 60) cast[who].gesture("talk");

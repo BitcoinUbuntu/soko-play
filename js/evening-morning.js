@@ -72,9 +72,9 @@
           if (u < 1.5) hand(OVER, DOWN, smooth(0.4, 1.4, u)); else { hand(DOWN, REST, smooth(1.7, 2.6, u)); if (u > 1.55) { held.visible = false; laid[2].visible = true; } if (u > 2.7) bread.hands = null; }
         } else if (k.does === "pays") { // for a long time he only looks at hers; then he takes out his own
           bread.eyes = [HER[0] + 0.05, HER[1] + 0.1]; if (u > 2.6 && u < 6.6) { if (u < 3.3) hand(REST, POCKET, smooth(2.6, 3.2, u)); else if (u < 5.6) { hand(POCKET, PAYS, smooth(3.4, 4.3, u)); his.visible = u > 3.35; } else { hand(PAYS, POCKET, smooth(5.6, 6.3, u)); his.visible = u < 6.25; } } else bread.hands = null;
-        } else if (k.does === "sings") choir.forEach((p, i) => { // from foot to foot, and a clap on every other beat
-          const b = t * 1.9 * PI / 2, side = Math.sin(b), c = Math.max(0, Math.cos(b * 2)), w = 0.020 + 0.115 * (1 - c * c), n = p.node; n.position.x = p.from[0] + side * 0.045; n.rotation.z = -side * 0.030; n.rotation.y = p.from[2] + side * 0.07;
-          p.hands = [[w, 1.13 + 0.02 * c, 0.27, 0.8, -0.8, -0.2], [-w, 1.13 + 0.02 * c, 0.27, 0.8, -0.8, -0.2]]; p.nods = side; });
+        } else if (k.does === "sings") { const n = Math.floor(u * 0.95); if (n !== k.claps) { k.claps = n; for (let i = 0; i < 4; i++) SK.sceneSound.beat("clap", 0.30, 0.92 + i * 0.05); } choir.forEach((p, i) => { // from foot to foot, and a clap on every other beat
+          const b = u * 1.9 * PI / 2, side = Math.sin(b), c = Math.max(0, Math.cos(b * 2)), w = 0.020 + 0.115 * (1 - c * c), n = p.node; n.position.x = p.from[0] + side * 0.045; n.rotation.z = -side * 0.030; n.rotation.y = p.from[2] + side * 0.07;
+          p.hands = [[w, 1.13 + 0.02 * c, 0.27, 0.8, -0.8, -0.2], [-w, 1.13 + 0.02 * c, 0.27, 0.8, -0.8, -0.2]]; p.nods = side; }); }
       }
     };
     return api;
