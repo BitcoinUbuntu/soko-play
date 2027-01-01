@@ -24,6 +24,10 @@
   const lay = (name, h) => PACK.layouts[name].map(([n, x, y, up, d, s]) => [n, x, y, up + h, d, s]);
   // What a working place leaves about. Drawn things standing there give way.
   const bits = (x, z, yaw, things, ...solid) => ({ at: [x, z], yaw, things: things.map(([name, a = 0, b = 0, h = 0, deg = 0, swap]) => [name, a, b, h, deg, swap]), solid });
+  // The painted seats and the plastic chairs in other colours.
+  const paint = (from, to) => Object.fromEntries(from.map((c, i) => [c, to[i]])), SEAT = Object.fromEntries(Object.entries({ teal: ["#17918a", "#0f6c67", "#45aea7"], yellow: ["#f2b632", "#c48d1c", "#f8cf6d"], violet: ["#7a4fb0", "#5b3888", "#9a75c8"] }).map(([k, v]) => [k, paint(["216,64,47", "171,48,31", "238,109,78"], v)]));
+  const CHAIR = Object.fromEntries(Object.entries({ white: ["#f1ece0", "#cfc7b7", "#ffffff"], pink: ["#ee6fa0", "#c94c7d", "#ff9cc0"], green: ["#2f9e6b", "#237850", "#5cc092"] }).map(([k, v]) => [k, paint(["37,155,230", "24,120,189", "98,189,244"], v)]));
+  const BARROW = { blue: paint(["63,138,95", "47,106,73", "95,168,124"], ["#2f6fc0", "#23548f", "#5f97d8"]), red: paint(["63,138,95", "47,106,73", "95,168,124"], ["#d8553a", "#a83c28", "#ec8468"]) };
   const line = (x, z, yaw) => bits(x, z, yaw, [["washing-line"]], [-1.62, 0, 0.1, 0.1], [1.62, 0, 0.1, 0.1]);
   const bush = (x, z, yaw, more = 0) => bits(x, z, yaw, more ? [["bush", -0.45, 0, 0, 10], ["bush", 0.5, 0.05, 0, 160]] : [["bush"]], [0, 0, more ? 0.95 : 0.5, 0.36]);
   // The information centre, a round room with a door at the front and one at the back (degrees: 0 is its right, 90 its back). Every piece of its wall is an outline
@@ -47,25 +51,25 @@
       ...on(-4.75, 0.9, 0, 28, [["box-counter", 0, 0], ["tomato-heap", -0.3, -0.04, 0.7135], ["maize", 0.52, -0.02, 0.7135, 8], ["pumpkins", 1.3, -0.15, 0, 12], ["watermelons", 1.4, 0.5], ["basket-tall", -1.3, 0]])],
       [0, 3.3, 3.06, 2.3], [-4.75, 0.9, 1.05, 0.6]),
     // Vusi: his shop with the grill beside it, the sound system he once rented out, cold drinks and a table in the shade.
-    trader("vusi", [...on(0, 3.0, 0, 0, [["spazashop", 0, 0], ["braai", 1.62, 1.12, 0.1]]), ["speakers", -3.55, 1.75, 0, 15], ["speakers", -4.55, 1.3, 0, 32], ["coolbox", -0.75, 1.75, 0, -4], ["coolbox", -4.9, 0.1, 0, 70],
+    trader("vusi", [["tv-mzansi", 4.75, -0.55, 0, -45.8], ...on(0, 3.0, 0, 0, [["spazashop", 0, 0], ["braai", 1.62, 1.12, 0.1]]), ["speakers", -3.55, 1.75, 0, 15], ["speakers", -4.55, 1.3, 0, 32], ["coolbox", -0.75, 1.75, 0, -4], ["coolbox", -4.9, 0.1, 0, 70],
       ["table", -3.6, -1.0, 0, 12], ["umbrella-blue", -3.65, -0.35, 0, 0, { "247,240,220": "#d8402f" }], ["chair-orange", -4.7, -1.05, 0, 95], ["chair-blue", -2.5, -0.8, 0, -80], ["stool-red", -3.4, -1.7, 0, 0]],
       [0, 4.02, 3.5, 1.9], [-3.55, 1.75, 0.5, 0.42], [-4.55, 1.3, 0.45, 0.45], [-0.75, 1.75, 0.38, 0.32], [-4.9, 0.1, 0.32, 0.38], [-3.6, -0.8, 0.8, 0.55], [-4.7, -1.05, 0.3, 0.32], [-2.5, -0.8, 0.3, 0.32]),
     // Adjoa: the chop bar with its tables laid, and one more outside.
-    trader("adjoa", [["chopbar", 0, 1.6, 0, 0], ...on(0, 1.6, 0.12, 0, [["chopbar-table", -1.75, 1.0], ["chopbar-bench", -1.75, 0.48], ["chair-blue", -2.2, 1.7], ["chair-orange", -1.35, 1.72], ["chopbar-table", 1.9, 1.05], ["chopbar-bench", 1.9, 0.52], ["chair-blue", 1.5, 1.74], ["chair-orange", 2.35, 1.72]]),
+    trader("adjoa", [["tv-ghana", -5.4, -0.9, 0, 40.1], ["chopbar", 0, 1.6, 0, 0], ...on(0, 1.6, 0.12, 0, [["chopbar-table", -1.75, 1.0], ["chopbar-bench", -1.75, 0.48], ["chair-blue", -2.2, 1.7], ["chair-orange", -1.35, 1.72], ["chopbar-table", 1.9, 1.05], ["chopbar-bench", 1.9, 0.52], ["chair-blue", 1.5, 1.74], ["chair-orange", 2.35, 1.72]]),
       ...on(4.95, 0.75, 0, -28.6, [["chopbar-table", 0, 0], ["chopbar-bench", 0, -0.82], ["chopbar-bench", 0, 0.78]]), ["basket-tall", 1.75, 0.25, 0, 0], ["tin", 2.6, 0.45, 0, 0]],
       [0, 3.5, 3.45, 1.9], [4.95, 0.75, 0.75, 0.95]),
     // Sunday: the barbershop, open, with everything he works with.
-    trader("sunday", on(0, 2.1, 0, 0, [["barber", 0, 0], ["barber-counter", 0.25, 1.9, 0.18], ["barber-mirror", 0.25, 2.155, 1.0222], ["barber-chair", 0.25, 0.98, 0.18, 205], ["fan", -1.45, 1.8, 0.18, 25], ["steriliser", -0.35, 1.93, 1.022], ["comb-jar", 0.92, 1.92, 1.022], ["clippers", 0.45, 1.82, 1.022], ["chair-orange", -1.75, -0.75, 0, -12]]),
+    trader("sunday", [["tv-nigeria", 5.9, -0.7, 0, -43], ["bench-short", 3.9, 0.9, 0, -34.4, SEAT.violet], ...on(0, 2.1, 0, 0, [["barber", 0, 0], ["barber-counter", 0.25, 1.9, 0.18], ["barber-mirror", 0.25, 2.155, 1.0222], ["barber-chair", 0.25, 0.98, 0.18, 205], ["fan", -1.45, 1.8, 0.18, 25], ["steriliser", -0.35, 1.93, 1.022], ["comb-jar", 0.92, 1.92, 1.022], ["clippers", 0.45, 1.82, 1.022], ["chair-orange", -1.75, -0.75, 0, -12]])],
       [0, 3.4, 2.45, 1.3], [-1.75, 1.35, 0.33, 0.33]),
     // Graça: her own stall of printed cloth, with the machine, a dress on its stand and her flags; more cloth on a table beside it.
     trader("graca", [...on(0, 0.9, 0, 0, PACK.layouts.graca),
       ...on(4.75, 1.3, 0, -28, [["cloth-table", 0, 0], ["capulana-pile", -0.42, 0, 0.66], ["capulana-pile-low", 0, 0, 0.66, 180], ["capulana-pile", 0.42, 0, 0.66, 180], ["satchel", 0, -0.62, 0, 10], ["capulana-rail", 0.1, 0.85]])],
       [-2.1, 1.5, 0.65, 0.55], [2.35, 1.35, 0.28, 0.28]),
     // Mulenga: his shop, sets to the ceiling, the bench inside, and on its plinth the wheel that is not for sale.
-    trader("mulenga", [...on(0, 3.05, 0, 0, [["radioshop", 0, 0], ["turbine", -2.36, -1.52, 0.523], ["soldering", -0.7, 0.6, 0.92], ["radio-open", -0.15, 0.6, 0.92], ["phone-open", 0.3, 0.5, 0.92]]), ["speakers", 4.0, 1.7, 0, -22], ["radio-saucepan", 4.75, 1.35, 0, -30], ["stool-red", -3.75, 1.5, 0, 0]],
+    trader("mulenga", [["tv-zambia", 5.6, -0.5, 0, -40.1], ...on(0, 3.05, 0, 0, [["radioshop", 0, 0], ["turbine", -2.36, -1.52, 0.523], ["soldering", -0.7, 0.6, 0.92], ["radio-open", -0.15, 0.6, 0.92], ["phone-open", 0.3, 0.5, 0.92]]), ["speakers", 4.0, 1.7, 0, -22], ["radio-saucepan", 4.75, 1.35, 0, -30], ["stool-red", -3.75, 1.5, 0, 0]],
       [0, 3.5, 3.06, 2.55], [4.0, 1.7, 0.45, 0.4]),
     // Ziada: her workshop, the bench PoWBoT wakes on, and what is nearly working.
-    trader("ziada", [...on(-0.6, 3.1, 0, 0, [["mender", 0, 0], ["bench", -1.75, -0.95, 0.14], ["fan", 1.05, -1.35, 0.14, -20]]), ["bicycle", -5.0, 2.7, 0, 55], ["jerrycan", 3.15, 1.0, 0, 20], ["speakers", 3.6, 2.2, 0, -25], ["radio-saucepan", -4.35, 1.2, 0, 24], ["wooden-chair", 1.15, 0.04, 0, 11]],
+    trader("ziada", [["tv-ziada", 5.2, -0.3, 0, -43], ...on(-0.6, 3.1, 0, 0, [["mender", 0, 0], ["bench", -1.75, -0.95, 0.14], ["fan", 1.05, -1.35, 0.14, -20]]), ["bicycle", -5.0, 2.7, 0, 55], ["jerrycan", 3.15, 1.0, 0, 20], ["speakers", 3.6, 2.2, 0, -25], ["radio-saucepan", -4.35, 1.2, 0, 24], ["wooden-chair", 1.15, 0.04, 0, 11]],
       [-0.6, 3.3, 3.2, 2.3], [-5.0, 2.7, 0.75, 0.6], [3.6, 2.2, 0.5, 0.42], [1.15, 0.04, 0.22, 0.22]),
     // Spéciose: the co-operative, with the box with three locks behind its railing, the cups, the drum over its fire, sacks, and beds of cherries at the rail.
     trader("speciose", [...on(0, 2.85, 0, 0, [["coffeecoop", 0, 0], ["cups", -2.15, 0, 0.99], ["strongbox", 2.06, 1.3, 1.195]]), ["roaster", -3.7, 1.1, 0, 15], ["coffee-sacks", 2.75, 1.45, 0, 20], ["coffee-sack-open", 3.75, 1.2, 0, 0]],
@@ -174,10 +178,26 @@
     // Loose things. Tyres and barrels by the rank and the workshops:
     bits(36.8, 30.5, -E, [["tyre-stack", -0.55, 0.2], ["tyre-pile", 0.3, 0.25, 0, 40], ["car-wheel", 0.95, 0.1, 0, 20]], [0.1, 0.2, 1.1, 0.45]), bits(25.4, 41, PI, [["tyre-pile"], ["car-wheel", 0.75, 0.1, 0, -15]], [0.3, 0, 0.75, 0.4]), bits(-34.6, -4.2, 1.2, [["tyre-pile"]], [0, 0, 0.36, 0.36]),
     bits(-11.6, 28.0, 0.5, [["oil-drum", -0.35, 0], ["oil-drum", 0.3, 0.12, 0, 70]], [0, 0, 0.65, 0.35]), bits(15.9, 33.4, 0, [["oil-drum"]], [0, 0, 0.27, 0.27]), bits(35.6, -5.4, 0.7, [["oil-drum"]], [0, 0, 0.27, 0.27]), bits(40.5, 1.9, -E, [["oil-drum", -0.35, 0, 0, 30], ["oil-drum", 0.3, 0.1]], [0, 0, 0.65, 0.35]),
+    // benches: for the films, two painted planks each, every other one mended; halved trunks round the great tree; at the bao board; and all round a mango,
+    ...[[-32.6], [-30.9, SEAT.teal], [-29.2, SEAT.yellow]].flatMap(([z, c], i) => [10.3, 13.7].map((x, k) => bits(x, z, 0, [[(i + k) % 2 ? "bench-mended" : "bench-cinema", 0, 0, 0, i === 1 ? 180 : 0, c]]))),
+    ...[66, 158, 246, 340].map((d, i) => bits(Math.cos(d * PI / 180) * 6.9, Math.sin(d * PI / 180) * 6.9, E - d * PI / 180, [["bench-log", 0, 0, 0, i % 2 * 180]])),
+    bits(2.786, 4.254, 0.54, [["bench-short", 0, 0, 0, 0, SEAT.teal]]), bits(-36, 27.5, 0, [["tree-seat"]]),
+    // chairs: three at each table of the terrace (the same sums as in world.js), and some for whoever wants to talk,
+    ...[[-33.6, -26.4], [-33.5, -13.9], [-37.6, -27]].flatMap(([x, z], i) => [0.6, 2.6, 4.4].map((a, k) => bits(x + Math.cos(a) * 0.85, z + Math.sin(a) * 0.85, -a - E, [[(i + k) % 3 ? "chair-blue" : "chair-orange", 0, 0, 2.4, 0, [null, CHAIR.white, CHAIR.green][(i * 2 + k) % 3]]]))),
+    bits(13.55, 11.25, 2.4, [["chair-blue", 0, 0, 0, 0, CHAIR.white]], [0, 0, 0.28, 0.28]), bits(14.3, 10.2, 1.2, [["chair-orange"]], [0, 0, 0.28, 0.28]), bits(-25.6, 4.4, 0.7, [["chair-blue"]], [0, 0, 0.28, 0.28]), bits(-26.6, 4.9, 1.6, [["wooden-chair"]], [0, 0, 0.24, 0.24]), bits(15.6, -28, 2.8, [["chair-blue", 0, 0, 0, 0, CHAIR.pink]]),
+    // where the minibuses stop, and the pump over the railway,
+    bits(17.6, 34.2, 0.9, [["bus-shelter"]], [0, 1.2, 1.9, 0.42], [-2.04, 0.65, 0.2, 1], [2.04, 0.65, 0.2, 1], [-1.62, -0.3, 0.24, 0.24], [1.62, -0.3, 0.24, 0.24]), bits(43.5, -66.2, 0.2, [["borehole"]]),
+    // crates on their way to a stall, barrows, and what the music comes out of,
+    bits(-6, -32.6, 0.3, [["crate-slats"], ["crate-tomatoes", 0.02, 0.01, 0.345, 5]], [0, 0, 0.32, 0.24]), bits(6.2, -32.8, -0.4, [["crate-slats"], ["crate-slats", 0.03, 0, 0.345, -7, SEAT.yellow], ["orange-crate", 0.72, 0.08, 0, 12]], [0.34, 0.04, 0.66, 0.26]),
+    bits(8, 17.6, 0, [["crate-tomatoes"], ["crate-slats", -0.62, 0.05, 0, 8]], [-0.3, 0, 0.62, 0.26]), bits(15.2, -6.5, 0.4, [["crate-slats", -0.3, 0, 0, 3, SEAT.teal], ["crate-slats", -0.29, 0.01, 0.345, -5, SEAT.teal], ["crate-tomatoes", 0.33, -0.04, 0, -8]], [0, 0, 0.63, 0.27]),
+    bits(-31.6, 17, 0.8, [["wheelbarrow"]], [0, 0.1, 0.38, 0.95]), bits(31.2, 10.4, 2, [["wheelbarrow", 0, 0, 0, 0, BARROW.blue]], [0, 0.1, 0.38, 0.95]), bits(-10.8, -30.9, 1.2, [["wheelbarrow", 0, 0, 0, 0, BARROW.red]], [0, 0.1, 0.38, 0.95]),
+    bits(9.9, 16.8, -0.6, [["speakers"]], [0, 0, 0.46, 0.38]), bits(4.1, -34.6, -0.2, [["speakers", 0, 0, 1.1]]), bits(-4.1, -34.6, 0.2, [["speakers", 0, 0, 1.1]]),
+    // the night cinema's projector, its lens on the screen,
+    bits(12.2, -26.6, PI, [["projector"]], [0.1, 0, 0.72, 0.36]),
     // washing in the sun,
     line(-23.4, 27.2, 0.5), line(28.4, -27.4, -0.6), line(-30.0, -34.1, 0.2), line(35.6, 1.4, 1.5), line(-27.9, 15.4, 1.2),
     // deliveries,
-    bits(21.2, 43.9, PI, [["pallet"], ["cement-sacks", 0, 0, 0.1]], [0, 0, 0.8, 0.4]), bits(24.6, 43.5, PI, [["crate-bench"], ["drinks-crates", 1.25, 0.05]], [0.5, 0, 1.25, 0.24]), bits(-23.1, -31.3, 0.2, [["flat-sacks", -0.45, 0], ["flat-sacks", 0.45, 0.06, 0, 172]], [0, 0, 0.9, 0.3]),
+    bits(21.2, 43.9, PI, [["pallet"], ["cement-sacks", 0, 0, 0.1]], [0, 0, 0.8, 0.4]), bits(24.6, 43.5, PI, [["crate-bench"], ["drinks-crates", 1.25, 0.05]], [0.5, 0, 1.25, 0.24]), bits(-23.1, -31.3, 0.2, [["flour-sacks"]], [0.05, 0, 1.02, 0.3]),
     bits(14.9, -4.3, 0.4, [["drinks-crates"]], [0, 0, 0.5, 0.24]), bits(-21.4, 26.7, 1.0, [["drinks-crates"]], [0, 0, 0.5, 0.24]), bits(38.3, 23.9, -1.9, [["drinks-crates"]], [0, 0, 0.5, 0.24]), bits(-34.4, -41.7, 0, [["clothes-rail"]], [0, 0, 1.05, 0.25]),
     // somewhere to sit, to wash and to throw things away,
     bits(42.2, 14.2, -E, [["plank-bench"]], [0, 0, 0.7, 0.16]), bits(34.4, -12.6, -2.3, [["plank-bench"]], [0, 0, 0.7, 0.16]), bits(-17.4, 43.7, PI, [["wash-stand"]], [0, 0, 0.22, 0.22]), bits(-33.6, 3.4, 1.3, [["water-jar", -0.2, 0], ["water-jar", 0.24, 0.08, 0, 50]], [0, 0, 0.42, 0.22]),
@@ -239,11 +259,12 @@
     ["brick", 61.5, -40.6, -E], ["curves", 54.4, -26.6, -E], ["long", 55.5, -7.6, -E], ["arches", 54.6, 13.0, -E], ["eaves", 57, 33.5, -E * 1.11],
     ["condo", -53.4, -37.3, E], ["screens", -56, -18.8, E], ["drum", -61.5, -3.8, E], ["rising", -54.3, 9.4, E], ["round", -55.2, 23, E], ["eaves", -59, 40, E],
     ["curves", -44.5, 56, PI], ["condo", -29.5, 53.4, PI], ["narrow", -15.8, 56.8, PI], ["gallery", 19.5, 59, PI], ["arches", 39.5, 62.5, -PI * 0.955], ["arches", -40.6, -67, 0], ["eaves", 15.2, -72.5, 0],
+    ["crown", 83, -24, -E], ["pyramid", 80, -3, -E], ["glass", 1.5, 82, PI], ["washing", 37, 84, PI], // the skyline: tall ones in a second row
     ["arches", -57, 55, E * 1.5], ["rising", 59, 60, -E * 1.5], // the two southern corners
   ].map(([name, x, z, yaw]) => ({ at: [x, z], yaw, edge: true, home: 0.5, things: [["flats-" + name, 0, 0, 0, 0]] })); // home: so many of its windows are lit at night
   PLACES.push(...FLATS);
   // How far each reaches from its place: left, right, behind, in front.
-  const REACH = { eaves: [7, 8.3, 9.4, 1], gallery: [7.6, 7.6, 7.6, 0.3], long: [11.1, 11.1, 8.7, 2.8], curves: [5.1, 5.1, 8.8, 1.7], arches: [7.9, 7.9, 9, 1.9], condo: [9.1, 9.1, 9.2, 0.7], round: [6.5, 6.5, 10.1, 1.1], narrow: [4, 4, 10.1, 1.3], brick: [7.6, 6.9, 9.1, 0.4], screens: [8.1, 8.1, 8.1, 0.1], drum: [5.5, 5.5, 10.9, 0.1], rising: [6.2, 5.7, 8, 1.6] };
+  const REACH = { eaves: [7, 8.3, 9.4, 1], gallery: [7.6, 7.6, 7.6, 0.3], long: [11.1, 11.1, 8.7, 2.8], curves: [5.1, 5.1, 8.8, 1.7], arches: [7.9, 7.9, 9, 1.9], condo: [9.1, 9.1, 9.2, 0.7], round: [6.5, 6.5, 10.1, 1.1], narrow: [4, 4, 10.1, 1.3], brick: [7.6, 6.9, 9.1, 0.4], screens: [8.1, 8.1, 8.1, 0.1], drum: [5.5, 5.5, 10.9, 0.1], rising: [6.2, 5.7, 8, 1.6], pyramid: [9.6, 9.3, 12.3, 0], crown: [9.5, 9.5, 13, 0], glass: [9.9, 9.9, 11.6, 0.6], washing: [6.4, 6.4, 10.4, 0.4] };
 
   // Life outside the walls, seen through the fences: loops people walk between the shops' backs and the blocks of flats, how many walk each, how far to
   // the side of it (from, more), and `road` for the one that climbs to the town. Nobody here meets the market's own outlines, so a loop must itself keep
@@ -270,7 +291,7 @@
   const outlines = PLACES.flatMap(p => { const to = spot(p); return (p.solid || []).map(([x, y, hw, hd, turn = 0]) => [...to(x, y), hw, hd, p.yaw + turn]); });
 
   // One node's corners as the ink renderer wants them: place, facing, colour, glow, ink, sway, no picture.
-  let busy = false;
+  let busy = false, film = 0, last = 0;
   const shapes = new Map(), moving = [], number = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const unpack = (pack, e, reach, swap) => {
     pack.bytes ||= Uint8Array.from(atob(pack.data), c => c.charCodeAt(0));
@@ -412,12 +433,16 @@
       for (const o of outlines) solid(...o);
       busy = false;
     },
-    update(t) {
+    // t: seconds; dark: how far the lamps are on, 0 to 1. The night cinema's reels turn only then.
+    update(t, dark = 0) {
+      film += Math.min(0.1, Math.max(0, t - last)) * dark; last = t;
       for (let i = 0; i < moving.length; i++) {
         const { part, kind, seed } = moving[i], r = part.rotation;
         if (kind.endsWith("/Tail")) r.z = Math.sin(t * 7 + seed) * 0.35 * Math.max(0, Math.sin(t * 0.7 + seed));
         else if (kind === "fan/Blades") r.y = t * 11 + seed;
         else if (kind.endsWith("/Wind wheel")) r.y = t * 1.5 + Math.sin(t * 0.31 + seed) * 1.6; // the breeze comes and goes
+        else if (kind === "projector/Full reel") r.x = -film * 1.1;
+        else if (kind === "projector/Empty reel") r.x = -film * 2;
         else if (kind.endsWith("/Signal arm")) r.y = -SK.train.signal() * PI / 4; // level means stop, down means the line is free
         else if (kind.endsWith("/Sail")) r.z = Math.sin(t * 0.6 + seed) * 0.16 + Math.sin(t * 1.7 + seed * 2) * 0.05;
         else if (kind.startsWith("goat")) r.x = 0.25 + Math.sin(t * 0.5 + seed) * 0.3;

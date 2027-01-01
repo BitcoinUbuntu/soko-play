@@ -20,14 +20,10 @@
       for (const s of [-1, 1]) k.box({ size: [0.09, 2.5, 0.09], at: [s * (w / 2 + 0.12), 1.25, 0], color: C.wood }).box({ size: [0.1, 0.08, 0.8], at: [s * (w / 2 + 0.12), 0.04, 0], color: C.bark });
       k.box({ size: [w + 0.42, 0.09, 0.09], at: [0, 2.4, 0], color: C.wood }).box({ size: [w + 0.3, 0.07, 0.07], at: [0, 0.92, 0], color: C.wood }).box({ size: [w + 0.06, h + 0.06, 0.03], at: [0, y, 0], color: C.cream });
       for (let i = 0; i < 5; i++) for (const s of [-1, 1]) k.box({ size: [0.03, 0.16, 0.02], at: [(i - 2) * 0.38, y + s * (h / 2 + 0.1), 0], color: C.ink });
-    } else { // an old set on a cabinet
-      k.box({ size: [w + 0.3, h + 0.34, 0.5], at: [0, y - 0.02, -0.16], bevel: 0.07, color: kind === 1 ? "#8a4b2a" : C.plum }).box({ size: [w + 0.05, h + 0.06, 0.04], at: [0, y, 0.09], color: C.ink }).box({ size: [w + 0.1, 0.92, 0.56], at: [0, 0.46, -0.16], color: kind === 1 ? C.teal : C.orange }).box({ size: [w - 0.2, 0.62, 0.03], at: [0, 0.46, 0.13], color: kind === 1 ? C.deep : C.brick });
-      for (const s of [-1, 1]) k.tube({ path: [[0, y + h / 2 + 0.15, -0.2], [s * 0.5, y + h / 2 + 0.95, -0.25]], r: 0.012, sides: 4, color: C.steel });
-      k.ball({ r: 0.07, at: [0, y + h / 2 + 0.17, -0.2], sides: 7, rings: 4, color: C.ink });
-    }
+    } // otherwise a set of the trader's own, one of our models: world-ours.js puts it here, its picture and its flag are these
     k.picture({ patch: p, w, at: [0, y, kind ? 0.115 : 0.02], glow: 0.35 });
     const flag = SK.marketPaint()[name.replace("scr", "back")]; k.picture({ patch: flag, w: Math.min(w, h * flag.aspect), at: [0, y, kind ? -0.417 : -0.022], rot: [0, PI, 0], glow: 0.2 }); // the country's flag on the back
-    S.put(k.done(), x, 0, z, yaw); S.screen(x, z, yaw, y, w); S.solid(x, z, 1.05, 0.3, yaw); S.light(x + Math.sin(yaw) * 0.9, y, z + Math.cos(yaw) * 0.9, 3.6, 0.42, 0.55, 0.7);
+    S.put(k.done(), x, 0, z, yaw); S.screen(x, z, yaw, y, w); S.solid(x, z, name === "scrGH" ? 1.42 : 1.05, name === "scrTZ" ? 0.55 : 0.34, yaw); S.light(x + Math.sin(yaw) * 0.9, y, z + Math.cos(yaw) * 0.9, 3.6, 0.42, 0.55, 0.7);
   };
   const post = (k, x, z, h, c = C.wood, r = 0.07) => k.cyl({ r, top: r * 0.85, h, at: [x, h / 2, z], sides: 7, color: c });
 
@@ -130,7 +126,7 @@
       // Style board on an easel, angled at the customer.
       const e = SK.kit.mesh(), P = SK.marketPaint(); e.box({ size: [1.9, 1.98, 0.07], at: [0, 1.4, 0], color: C.red }).picture({ patch: P.heads, w: 1.8, at: [0, 1.4, 0.045] }); for (const s of [-1, 1]) e.box({ size: [0.08, 2.5, 0.08], at: [s * 0.7, 1.2, -0.08], color: C.bark }); e.tube({ path: [[0, 2.2, -0.1], [0, 0, -0.8]], r: 0.04, sides: 5, color: C.bark });
       S.put(e.done(), -4.15, 0, -0.5, 0.45); S.solid(-4.15, -0.6, 1, 0.35, 0.45);
-      S.put(G.bench(1.9, C.yellow, C.violet), 3.9, 0, -0.9, -0.6); S.solid(3.9, -0.9, 1, 0.25, -0.6); S.seat(3.6, -1.1, -0.6, 0.46); S.seat(4.25, -0.65, -0.6, 0.46);
+      S.solid(3.9, -0.9, 1, 0.25, -0.6); S.seat(3.6, -1.1, -0.6, 0.46); S.seat(4.25, -0.65, -0.6, 0.46);
       S.put(G.can(C.pink, C.leaf, 1, 3), 2.35, 0, -1.6);
       sign(S, "cuts", 0.62, 3.55, 1.05, -1.75, { frame: C.pink, yaw: -0.25, legs: 0.71 });
       screen(S, "scrNG", 5.9, 0.7, -0.75, 2);

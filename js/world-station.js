@@ -123,7 +123,7 @@
   // behind the shops isn't drawn. From higher up, or from outside, everything is. A new opening or a lower shop there has to be told here.
   const OPEN = [[-99, -45.3], [-38.6, -34.5], [-28.3, -27], [-21.7, -20.7], [-13.6, -12.9], [-6.1, -2.5], [4.6, 5.5], [12, 12.9], [20.8, 32.1], [40, 41.4], [46, 99]], FRONT = -43.6, LOW = 4.3, hid = [];
   const seen = (eye, x0, x1, z0, z1) => {
-    if (eye.z < FRONT + 1.2 || eye.y > LOW) return true;
+    if (eye.z < FRONT + 1.2 || eye.y > (z1 > FRONT ? 2 : LOW)) return true; // the end of a long train comes round to the west, where the roofs are lower
     let a = Infinity, b = -Infinity; for (const x of [x0, x1]) for (const z of [z0, z1]) { const u = eye.x + (x - eye.x) * (FRONT - eye.z) / (z - eye.z); a = Math.min(a, u); b = Math.max(b, u); }
     return OPEN.some(o => b > o[0] && a < o[1]);
   };
