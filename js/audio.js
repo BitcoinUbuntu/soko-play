@@ -204,7 +204,7 @@
         if (!base) { pluck(t, 520 + (letter % 5) * 40, { gain: 0.022, long: 0.06 }); return; }
         pluck(t, base * (0.92 + (letter % 7) * 0.035), { gain: 0.1 * loud, long: 0.095, wave: "triangle", mix: 0.5, ratio: 2 + (letter % 3), bright: 700 + (letter % 5) * 260 });
       },
-      // A new player in the band is always heard: the song starts up again with it, at the end of the eight bars if it is playing.
+      // A new player in the band is always heard: the song starts up again with it, the next time the tune stops if it is playing (every four bars).
       layer(id, active) {
         if (!PLAYERS.includes(id) || active === band.has(id)) return;
         active ? band.add(id) : band.delete(id); joined = joined.filter(w => w !== id); if (active) { joined.push(id); again(); }
@@ -242,7 +242,7 @@
           if (!now) { if (fresh || !queue.length) { queue = closing ? ending() : rounds(band, done, joined.length === 1 ? joined[0] : null); joined = []; closing = false; } fresh = false; now = begin(); step = 0; }
           if (volume.music > 0) for (const [id, list] of now.by[step]) strike(id, list, when);
           when += now.at[step + 1] - now.at[step]; step++;
-          if (step === STEPS) { now = null; if (!fresh && !queue.length) when += REST; }
+          if (step === STEPS || fresh && step === STEPS / 2) { now = null; if (!fresh && !queue.length) when += REST; }
         }
       },
       pause(hidden) { if (ctx) hidden ? ctx.suspend() : ctx.resume(); },
