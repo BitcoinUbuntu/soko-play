@@ -155,5 +155,7 @@
   // Is this place inside the train? The camera keeps out of it.
   const full = (x, y, z) => cars.some(({ reach, body: { matrix: m, visible } }) => { const dx = x - m[12], dz = z - m[14]; return visible && Math.abs(dx * m[8] + dz * m[10]) < 1.6 && Math.abs(dx * m[0] + dz * m[2]) < reach && y > m[13] && y < m[13] + 4.1; });
   const update = (dt, x, z) => { me.x = x; me.z = z; move(Math.min(dt, 0.1)); };
-  SK.train = { build, update, look, full, pace, linked, passenger, start, plan, gone, riders, now, gate, LAND, LINK, ROAD, POSTS, NEAR, FAR, COUNT: 8, crowd: p => { people = p; }, everybody: () => people, skip: t => { now.t = Math.max(now.t, turn - t); } };
+  // The signals drop their arms for the train when the crossing is shut, and rise again behind it.
+  const signal = () => now.phase === "stay" ? 0 : smooth(0.55, 1, gate.down);
+  SK.train = { build, signal, update, look, full, pace, linked, passenger, start, plan, gone, riders, now, gate, LAND, LINK, ROAD, POSTS, NEAR, FAR, COUNT: 8, crowd: p => { people = p; }, everybody: () => people, skip: t => { now.t = Math.max(now.t, turn - t); } };
 })();

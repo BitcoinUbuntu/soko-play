@@ -200,7 +200,7 @@
     [12.48, -43.85, -0.000, 0.55, "wall"], [5.07, -43.85, -0.000, 0.52, "wall"], [-4.29, -43.85, -0.000, 3.43, "wire"], [-46.65, -31.41, 1.571, 6.04, "boards"], [46.79, -39.00, 1.375, 1.56, "plank"], [40.69, -44.10, -2.666, 1.21, "wire"],
     [-46.65, -20.56, 1.571, 0.53, "wall", 2.4], [-46.65, -13.04, 1.571, 1.20, "iron", 2.4] // up on the terrace
   ].concat(SK.station.fences).map(([x, z, yaw, w, kind, lift = 0]) => ({ at: [x, z], yaw, edge: true, things: [], fence: [w, kind], lift, solid: [[0, 0, w / 2, 0.15]] }));
-  PLACES.push(...FENCES, ...SK.station.places(stall));
+  PLACES.push(...FENCES, ...SK.station.places(stall), ...SK.sidings.places);
   const fence = (w, kind) => {
     const k = SK.kit.mesh(), n = Math.max(2, Math.round(w / { iron: 0.17, plank: 0.2, boards: 0.17, pole: 0.13 }[kind] || 1)), step = w / n, wood = ["#a8764a", "#8f6240", "#b98a5a", "#7f6a58"], posts = Math.max(1, Math.ceil(w / 2.2));
     const lie = (h, z, thick, color) => k.box({ size: [w, thick, 0.05], at: [0, h, z], color }), jag = i => Math.sin(i * 12.9 + w * 7) * 0.5 + 0.5;
@@ -238,7 +238,7 @@
   const FLATS = [
     ["brick", 61.5, -40.6, -E], ["curves", 54.4, -26.6, -E], ["long", 55.5, -7.6, -E], ["arches", 54.6, 13.0, -E], ["eaves", 57, 33.5, -E * 1.11],
     ["condo", -53.4, -37.3, E], ["screens", -56, -18.8, E], ["drum", -61.5, -3.8, E], ["rising", -54.3, 9.4, E], ["round", -55.2, 23, E], ["eaves", -59, 40, E],
-    ["curves", -44.5, 56, PI], ["condo", -29.5, 53.4, PI], ["narrow", -15.8, 56.8, PI], ["gallery", 19.5, 59, PI], ["arches", 39.5, 62.5, -PI * 0.955], ["arches", -37, -66.6, 0], ["eaves", 4.5, -66, 0],
+    ["curves", -44.5, 56, PI], ["condo", -29.5, 53.4, PI], ["narrow", -15.8, 56.8, PI], ["gallery", 19.5, 59, PI], ["arches", 39.5, 62.5, -PI * 0.955], ["arches", -40.6, -67, 0], ["eaves", 15.2, -72.5, 0],
     ["arches", -57, 55, E * 1.5], ["rising", 59, 60, -E * 1.5], // the two southern corners
   ].map(([name, x, z, yaw]) => ({ at: [x, z], yaw, edge: true, things: [["flats-" + name, 0, 0, 0, 0]] }));
   PLACES.push(...FLATS);
@@ -253,15 +253,15 @@
   const OUTSIDE = {
     walks: [
       { many: 10, side: [0.2, 0.6], pts: [[53.2, 34], [52.8, 25.5], [62, 24], [68.3, 26.5], [68.3, 39], [62.5, 45], [54.5, 46.5], [50, 51.3], [44, 54.6], [33, 55], [30, 57.5], [30, 68.3], [10, 68.3], [10, 55], [28, 53], [42, 52.3], [48, 49], [52, 43]] },
-      { many: 7, side: [0.15, 0.4], pts: [[-46.5, -50.6], [-27.4, -51], [-27.2, -55.4], [-46.3, -55.2]] },
+      { many: 5, side: [0.02, 0.08], pts: [[-41.5, -57.5], [-27.2, -57.5], [-26.6, -51.8], [-28.9, -51.9], [-29.2, -56.85], [-41.5, -56.9]] },
       { many: 11, side: [0.45, 0.1], road: true, pts: [[28, -49], [28.3, -54], [28.5, -65.5], [28.5, -68], [30.6, -70.8], [33.2, -73.8], [47.5, -85.3], [50.6, -100], [49.4, -100.3], [46.3, -86.6], [31.6, -75], [27, -69.6], [26.4, -68], [26.4, -65.5], [26.4, -54], [26.7, -49]] },
       { many: 5, side: [0.15, 0.4], pts: [[49, -56.4], [51, -47], [52.4, -38], [52.2, -20.6], [51.8, -22], [51.4, -38], [49.8, -47.6], [48.4, -56]] },
       { many: 4, side: [0.05, 0.25], pts: [[-51.6, -47.4], [-51.3, -31], [-52.3, -28.6], [-54, -26.4], [-53.8, -10], [-66, -10.1], [-66.4, -12], [-66, -28], [-64, -28.2], [-64, -47.4]] },
       { many: 5, side: [0.05, 0.2], pts: [[-52.3, 2.2], [-52.1, 9], [-52.1, 17], [-52.3, 30.5], [-55, 36], [-55.2, 47], [-50, 52.5], [-44, 53.3], [-46, 51.5], [-52, 47], [-53.5, 37], [-54, 31.2], [-66, 30.4], [-66, 2.2]] },
       { many: 5, side: [0.05, 0.3], pts: [[52.1, 4.4], [51.9, -8], [52.2, -20.2], [64.8, -20.2], [64.8, 4.4], [52.4, 4.4], [51.6, 12], [52.4, 22.8], [64.9, 22.6], [64.9, 4.6]] }
     ],
-    pairs: [[45.6, 46.4, 46.4, 47.0], [-37.6, -49.6, -36.8, -50.0], [8.35, -48.5, 9.1, -48.3], [-50.2, -33.4, -49.9, -32.5]],
-    stand: [[51.4, 7.6, -1.9], [50.2, 44.6, -2.4], [22.4, -47.9, 0.3], [44.6, 49.6, 2.6, true], [-37.9, -51.9, 1.2, true]],
+    pairs: [[45.6, 46.4, 46.4, 47.0], [-27.9, -50.4, -27.1, -50.1], [8.35, -48.5, 9.1, -48.3], [-50.2, -33.4, -49.9, -32.5]],
+    stand: [[51.4, 7.6, -1.9], [50.2, 44.6, -2.4], [22.4, -47.9, 0.3], [44.6, 49.6, 2.6, true], [-29.7, -54.9, 1.2, true], [-8.6, -65.0, 0.3], [2.3, -65.3, -0.2], [22.3, -67.9, 1.3]],
     platform: [[5.2, -55.2, 0.6]] // the passengers are in world-train.js
   };
 
@@ -376,7 +376,7 @@
           for (const s of shape(name, swap)) {
             if (!s.name) { const { ink } = put(s.g, wx, h + up, wz, turn, 1, { glow: p.glow || 0.2 }, p.edge ? `townOurs${Math.floor(wx / 24)}` : null); if (!deg) stood.push({ g: s.g, ink, px: x, py: y, ph: h }); continue; }
             const hold = node({ position: vec(wx, h + up, wz), rotation: vec(0, turn, 0) }), joint = node({ matrix: s.home }), part = node({ geometry: s.g });
-            add(joint, part); add(hold, joint); add(root, hold); moving.push({ part, kind: `${name}/${s.name}`, seed: moving.length * 2.4 });
+            add(joint, part); add(hold, joint); add(root, hold); hold.moves = name === "semaphore"; moving.push({ part, kind: `${name}/${s.name}`, seed: moving.length * 2.4 });
           }
         }
         hang(p, stood, put); signs(p, stood, put);
@@ -393,6 +393,7 @@
         if (kind.endsWith("/Tail")) r.z = Math.sin(t * 7 + seed) * 0.35 * Math.max(0, Math.sin(t * 0.7 + seed));
         else if (kind === "fan/Blades") r.y = t * 11 + seed;
         else if (kind.endsWith("/Wind wheel")) r.y = t * 1.5 + Math.sin(t * 0.31 + seed) * 1.6; // the breeze comes and goes
+        else if (kind.endsWith("/Signal arm")) r.y = -SK.train.signal() * PI / 4; // level means stop, down means the line is free
         else if (kind.endsWith("/Sail")) r.z = Math.sin(t * 0.6 + seed) * 0.16 + Math.sin(t * 1.7 + seed * 2) * 0.05;
         else if (kind.startsWith("goat")) r.x = 0.25 + Math.sin(t * 0.5 + seed) * 0.3;
         else { const peck = Math.max(0, Math.sin(t * 0.9 + seed)); r.x = peck * (0.7 + 0.35 * Math.sin(t * 9 + seed)); }
