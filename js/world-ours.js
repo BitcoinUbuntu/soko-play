@@ -165,7 +165,7 @@
 
     // Sellers on the open sand by the school and the rank.
     stall("shoes", -22.8, 38.4, 2.95, [-0.3, 0.72, "cap"], [0, 0, 1.35, 0.85]), { ...stall("clothes", -28.0, 36.9, 2.6, [1.4, 0.1, ""], [-0.2, 0, 1.4, 0.9]), lift: 0.016 },
-    stall("sunglasses", 17.4, 40.0, 2.95, [0.8, 0.68, "cap"], [0.15, 0.25, 1.75, 0.7]), stall("popcorn", 29.0, 42.2, 3.0, [-0.25, 0.72, "cap"], [0.1, 0.1, 0.95, 0.6]),
+    stall("sunglasses", 17.4, 40.0, 2.95, [0.8, 0.68, "cap"], [0.15, 0.25, 1.75, 0.7]), stall("popcorn", 32.6, 42.0, 3.35, [-0.25, 0.72, "cap"], [0.1, 0.1, 0.95, 0.6]),
 
     // The minibus rank, and motorbikes waiting for a fare by the gate.
     { at: [22.6, 36.9], yaw: 0.05 + E, things: [["minibus", 0, 0, 0, 0]], solid: [[0, 0, 1.0, 2.45]] }, { at: [28.9, 40.3], yaw: 1.66 + E, things: [["minibus", 0, 0, 0, 0, SUN]], solid: [[0, 0, 1.0, 2.45]] }, { at: [30.6, 27.6], yaw: 0.35 + E, things: [["minibus", 0, 0, 0, 0, GREEN]], solid: [[0, 0, 1.0, 2.45]] },
