@@ -51,8 +51,8 @@
     trader("mulenga", [...on(0, 3.05, 0, 0, [["radioshop", 0, 0], ["turbine", -2.36, -1.52, 0.523], ["soldering", -0.7, 0.6, 0.92], ["radio-open", -0.15, 0.6, 0.92], ["phone-open", 0.3, 0.5, 0.92]]), ["speakers", 4.0, 1.7, 0, -22], ["radio-saucepan", 4.75, 1.35, 0, -30], ["stool-red", -3.75, 1.5, 0, 0]],
       [0, 3.5, 3.06, 2.55], [4.0, 1.7, 0.45, 0.4]),
     // Ziada: her workshop, the bench PoWBoT wakes on, and what is nearly working.
-    trader("ziada", [...on(-0.6, 3.1, 0, 0, [["mender", 0, 0], ["bench", -1.75, -0.95, 0.14], ["fan", 1.05, -1.35, 0.14, -20]]), ["bicycle", -5.0, 2.7, 0, 55], ["jerrycan", 3.15, 1.0, 0, 20], ["speakers", 3.6, 2.2, 0, -25], ["radio-saucepan", -4.35, 1.2, 0, 24]],
-      [-0.6, 3.3, 3.2, 2.3], [-5.0, 2.7, 0.75, 0.6], [3.6, 2.2, 0.5, 0.42]),
+    trader("ziada", [...on(-0.6, 3.1, 0, 0, [["mender", 0, 0], ["bench", -1.75, -0.95, 0.14], ["fan", 1.05, -1.35, 0.14, -20]]), ["bicycle", -5.0, 2.7, 0, 55], ["jerrycan", 3.15, 1.0, 0, 20], ["speakers", 3.6, 2.2, 0, -25], ["radio-saucepan", -4.35, 1.2, 0, 24], ["wooden-chair", 1.15, 0.04, 0, 11]],
+      [-0.6, 3.3, 3.2, 2.3], [-5.0, 2.7, 0.75, 0.6], [3.6, 2.2, 0.5, 0.42], [1.15, 0.04, 0.22, 0.22]),
     // Spéciose: the co-operative, with the box with three locks behind its railing, the cups, the drum over its fire, sacks, and beds of cherries at the rail.
     trader("speciose", [...on(0, 2.85, 0, 0, [["coffeecoop", 0, 0], ["cups", -2.15, 0, 0.99], ["strongbox", 2.06, 1.3, 1.195]]), ["roaster", -3.7, 1.1, 0, 15], ["coffee-sacks", 2.75, 1.45, 0, 20], ["coffee-sack-open", 3.75, 1.2, 0, 0]],
       [0, 4.05, 3.46, 2.2], [-3.7, 1.1, 0.55, 0.45], [2.75, 1.45, 0.62, 0.5]),
@@ -271,7 +271,7 @@
   };
   const shape = (name, swap) => {
     const key = swap ? name + JSON.stringify(swap) : name; let s = shapes.get(key);
-    if (!s) { const pack = PACK.models[name] ? PACK : SK.eveningModels, m = pack.models[name]; if (!m) throw new Error(`no model called ${name}`); shapes.set(key, s = m.nodes.map(e => ({ name: e.name, home: e.home, g: unpack(pack, e, m.reach, swap) }))); }
+    if (!s) { const pack = [PACK, SK.townModels].find(p => p.models[name]) || SK.eveningModels, m = pack.models[name]; if (!m) throw new Error(`no model called ${name}`); shapes.set(key, s = m.nodes.map(e => ({ name: e.name, home: e.home, g: unpack(pack, e, m.reach, swap) }))); }
     return s;
   };
 

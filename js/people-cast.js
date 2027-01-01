@@ -33,6 +33,7 @@
   const CAST = {
     // Made whole in Blender (js/figure-ziada.js), like Vusi below.
     ziada: {
+      onGround: { down: 0.365, knees: 1, feet: [[0.135, 0.400], [0.145, 0.365]], hands: [[[0.150, 0.640, 0.300], [-0.15, -0.30, 0.94], [-0.10, -0.94, -0.30], "lap", 1.3], [[-0.150, 0.645, 0.290], [0.15, -0.30, 0.94], [0.10, -0.94, -0.30], "lap", 1.3]] }, // on her chair
       tall: 1.66, stall: "ziada", face: { skin: "#7a4a30" }, body: { ch: 0.98 },
       borrowed: { size: 1 },
       stops: [[1.9, 0.9], [0.2, 2.4]],
@@ -178,6 +179,8 @@
     },
     // Made whole in Blender. Between customers he brushes the hair out of his clippers.
     sunday: {
+      // On Adjoa's bench, for his soup.
+      onGround: { down: 0.43, knees: 1, feet: [[0.135, 0.420], [0.145, 0.385]], hands: [[[0.150, 0.640, 0.300], [-0.15, -0.30, 0.94], [-0.10, -0.94, -0.30], "lap", 1.3], [[-0.150, 0.645, 0.290], [0.15, -0.30, 0.94], [0.10, -0.94, -0.30], "lap", 1.3]] },
       tall: 1.77, stall: "sunday", face: { skin: "#7d4a2f" }, body: { ch: 1.02 },
       borrowed: { size: 1 },
       holds: { R: "brush", L: "clippers" }, tools: { R: "brush", L: "clippers" },
@@ -533,7 +536,7 @@
       const u = near ? smooth(0, 1, kit.out) : 1;
       if (u > 0 && u < 1) updateWorld(root);
       for (const a of kit.tools) {
-        a.tool.visible = u === 0; a.lay.visible = u > 0; a.lay.castShadow = detail === 2;
+        a.tool.visible = u === 0; a.lay.visible = u > 0 && !a.lent; a.lay.castShadow = detail === 2;
         if (u === 1) a.lay.matrix.set(a.spot);
         else if (u > 0) { held(a); between(a.lay.matrix, a.grip, a.spot, u); }
       }
@@ -639,6 +642,12 @@
         const X = b[o] * x + b[o + 2] * z + b[o + 3], Y = b[o + 4] * x + b[o + 6] * z + b[o + 7], Z = b[o + 8] * x + b[o + 10] * z + b[o + 11];
         for (let q = 0; q < 3; q++) out[q] = m[q] * X + m[4 + q] * Y + m[8 + q] * Z + m[12 + q];
       } : legs ? (i, out) => { const m = legs[i].sh.world; for (let q = 0; q < 3; q++) out[q] = m[4 + q] * -0.40 + m[8 + q] * 0.04 + m[12 + q]; } : null,
+      // Where a point on the middle line of the face is in the market just now, `up` metres above the chin and `out` in front of the neck.
+      faceAt: flesh?.model.at.head !== undefined ? (up, out, p) => {
+        const M = flesh.model, k = M.at.head, b = flesh.bones, m = body.world, y = flesh.chin + up, z = M.heads[k][2] + out, o = k * 12;
+        const X = b[o + 1] * y + b[o + 2] * z + b[o + 3], Y = b[o + 5] * y + b[o + 6] * z + b[o + 7], Z = b[o + 9] * y + b[o + 10] * z + b[o + 11];
+        p.x = m[0] * X + m[4] * Y + m[8] * Z + m[12]; p.y = m[1] * X + m[5] * Y + m[9] * Z + m[13]; p.z = m[2] * X + m[6] * Y + m[10] * Z + m[14]; return p;
+      } : null,
       // While PoWBoT is talking with somebody they do nothing else.
       attend(on) { engaged = !!on; },
       // Down on the ground, or up again: `onGround` in the cast says how.
@@ -693,6 +702,7 @@
         else if (kit?.going) { r.pose("hang", t); r.at = "put"; if (s.put) s.put(r, t); else r.setDown(); }
         else if (busy && walk < 0.05) { r.at = "work"; s.work(r, t + place.x + 60); /* everybody at their own point in the work, and never before its beginning */ }
         else { r.pose(s.keep ? s.rest : STAND[mood] || s.rest || "hang", t); r.lock = !!s.keep; if (stance || s.keep && STAND[mood]) r.pose(stance || STAND[mood], t); r.lock = false; }
+        if (r.low2 && !stance && !busy) { r.at = "lap"; down(r, 1); down(r, -1); } // sitting, hands on the knees
         if (peers > 0) r.bow = 0.80 * peers;
         if (me.load) { r.lock = false; r.at = "load"; me.load(r, t, talking); } // something they carry about: a tin, a roll of banknotes
         // A stick stays in its hand; everything else is in the hand, on its way, or lying where it belongs.

@@ -1,35 +1,33 @@
-// Sound: speech blips, small cues and one song that grows, all synthesised here; the market, his wheels and the dream are recordings (soundscape.js). The song starts as a lone
-// thumb piano; every trader who starts taking bitcoin brings an instrument, so with all seven the whole band is playing.
+// Sound: speech blips and small cues, synthesised here; the market, his wheels and the dream are recordings (soundscape.js), and so are the instruments of the one song that grows
+// (song.js, recordings/song.flac). The song is the tune Ziada hums. It starts as a lone thumb piano; every trader who starts taking bitcoin brings an instrument. It stops where she stops,
+// until the story is done. One player has the tune at a time, and the others leave room.
 // Voices are built once and reused: a cue only schedules changes on one of them. Nothing is created until the visitor's
 // first press, and `update` keeps the song scheduled a little way ahead of the clock.
 (() => {
   "use strict";
   const SK = window.SK = window.SK || {};
-  const STEP = 60 / 104 / 3, AHEAD = 0.28, BARS = 4, STEPS = 12;
-  const SET = 4, REST = 100, MARKET = 0.9; // the song goes round this many times, then leaves the market to itself for this many seconds
+  const SONG = SK.song, STEP = 60 / SONG.bpm / 4, STEPS = SONG.bars * 16, AHEAD = 0.28, PLAYERS = ["njeri", "vusi", "adjoa", "sunday", "graca", "mulenga", "speciose"];
+  const REST = 100, SONG_LOUD = 1, MARKET = 0.9; // after the song the market has this many seconds to itself
   const hz = n => 440 * 2 ** ((n - 69) / 12);
-  // Four bars of twelve pulses in F: chords as roots, the scale they are played from.
-  const ROOTS = [53, 58, 60, 53], SCALE = [0, 2, 4, 7, 9];
-  const at = (bar, degree) => { const o = Math.floor(degree / 5), i = ((degree % 5) + 5) % 5; return ROOTS[bar] + SCALE[i] + o * 12; };
-  // Each layer: which pulses it plays and what. Two against three all the way down, so the parts lock without copying.
-  const LAYERS = {
-    base: { kind: "kalimba", gain: 0.17, pan: 0, steps: [5, null, 7, 9, null, 7, null, 5, 8, null, 7, null] },
-    njeri: { kind: "shaker", gain: 0.05, pan: 0.35, steps: [1, null, 0, 1, null, 0, 1, null, 0, 1, null, 0] },
-    vusi: { kind: "bass", gain: 0.24, pan: 0, steps: [-10, null, null, -8, null, -10, null, null, -7, null, -8, null] },
-    adjoa: { kind: "guitar", gain: 0.10, pan: -0.4, steps: [null, 7, 9, null, 10, null, 9, null, 7, 9, null, 5] },
-    sunday: { kind: "talking", gain: 0.17, pan: 0.25, steps: [null, null, 0, null, 2, null, null, 3, null, 1, null, null] },
-    graca: { kind: "marimba", gain: 0.13, pan: 0.45, steps: [0, null, 2, null, 4, null, 2, null, 5, null, 4, null] },
-    mulenga: { kind: "bell", gain: 0.055, pan: -0.25, steps: [1, null, 1, null, 1, 1, null, 1, null, 1, null, 1] },
-    speciose: { kind: "drum", gain: 0.36, pan: 0, steps: [1, null, null, 0, null, null, 1, null, 0, 0, null, null] }
+  // Who plays what, each time round the eight bars, when these traders are in the band. `done`: the story is over, and the tune goes on.
+  const rounds = (band, done) => {
+    const all = PLAYERS.every(id => band.has(id)), guitar = band.has("adjoa"), first = { ziada: ["tune", "thumbs"], njeri: ["shaker"], vusi: ["bass"], adjoa: ["fills"], sunday: ["talk"], speciose: ["drum"] };
+    const second = { ...first, ziada: ["thumbs"], adjoa: ["low tune"], graca: ["answer"], mulenga: ["bell"] }; // the guitar has the tune
+    const third = { vusi: ["bass"], speciose: ["drum"], graca: ["tune"], adjoa: ["chops"], mulenga: ["slow bell"] }; // the balafon has it
+    const last = done ? { ...second, ziada: ["last tune"], adjoa: ["last low tune"], sunday: ["last talk"], graca: [], hands: ["claps"] } : { ...second, ziada: ["tune"], hands: ["claps"] };
+    const list = [first, ...(guitar ? [second] : []), ...(band.has("graca") ? [third] : []), ...(all ? [last] : [])]; if (list.length === 1) list.push(first);
+    return list.map(r => Object.fromEntries(Object.entries(r).filter(([id, parts]) => parts.length && (id === "ziada" || id === "hands" || band.has(id)))));
   };
   const MOTOR = 0.62, RAIN = 0.6, WATER = 0.68, ROAD = 0.2, CREAK = 0.2, PRY = 0.3; // how loud, set by measuring: each as loud to the ear as the made-up one it replaced
   const PRAYER = [0.03, 0.46, 0.62, 0.88, 1]; // the hours of the day in main.js at which the mosque calls
   const VOICE = { ziada: 176, chiso: 330, kito: 118, njeri: 232, vusi: 142, adjoa: 196, sunday: 128, graca: 208, mulenga: 134, speciose: 172, professor: 112 };
 
   const create = () => {
-    let ctx = null, master, musicBus, soundBus, ambientBus, noise, plucks = [], hits = [], next = 0, nextHit = 0, motor, market, scape, train, rain, water, road, hum, dream = null, humAt = 0, hushed = 0;
-    let mouth = null, step = 0, when = 0, talking = 0, volume = { music: 0, sound: 0.8, on: true }, dead = false;
-    const on = new Set(["base"]), around = { night: 0, dawn: 0, prayer: 0, hush: 0, height: 0 };
+    let ctx = null, scenes = null, master, musicBus, soundBus, ambientBus, noise, plucks = [], hits = [], nextHit = 0, motor, market, scape, train, rain, water, road, hum, dream = null, humAt = 0, hushed = 0;
+    let mouth = null, when = 0, talking = 0, volume = { music: 0, sound: 0.8, on: true }, dead = false;
+    // The song: its notes once they are here, the rounds still to play, the one playing (its notes by step), and whether the band has changed.
+    let notes = null, asked = false, queue = [], now = null, step = 0, fresh = false, done = false, turn = 0; const seats = {}, band = new Set();
+    const around = { night: 0, dawn: 0, prayer: 0, hush: 0, height: 0 };
     const open = () => {
       if (ctx || dead) return ctx;
       const Context = window.AudioContext || window.webkitAudioContext;
@@ -45,22 +43,27 @@
       // A short room, so nothing sounds pasted on.
       const room = ctx.createDelay(0.5), back = gain(0.26, room), damp = ctx.createBiquadFilter();
       room.delayTime.value = 0.115; damp.type = "lowpass"; damp.frequency.value = 2400;
-      musicBus.connect(room); room.connect(damp); damp.connect(back); damp.connect(gain(0.20, master));
+      room.connect(damp); damp.connect(back); damp.connect(gain(0.20, master));
       const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       noise = buf;
-      for (let i = 0; i < 20; i++) {
+      // The band sits in a small yard: a soft echo, over at once.
+      const yard = ctx.createConvolver(), tail = ctx.createBuffer(2, ctx.sampleRate * 0.5, ctx.sampleRate); yard.normalize = false;
+      for (let c = 0; c < 2; c++) { const e = tail.getChannelData(c), k = 1 - Math.exp(-2 * Math.PI * 2600 / ctx.sampleRate); let low = 0, sum = 0; for (let i = Math.floor(ctx.sampleRate * 0.012); i < e.length; i++) { low += (Math.random() * 2 - 1 - low) * k; e[i] = low * Math.exp(-i / ctx.sampleRate / 0.085); sum += e[i] * e[i]; } for (let i = 0; i < e.length; i++) e[i] /= Math.sqrt(sum); }
+      yard.buffer = tail; musicBus.connect(yard); yard.connect(gain(0.16, master));
+      for (const id in SONG.pan) { const p = ctx.createStereoPanner(), g = gain(SONG_LOUD, p); p.pan.value = SONG.pan[id]; p.connect(musicBus); seats[id] = g; }
+      for (let i = 0; i < 6; i++) {
         const a = ctx.createOscillator(), b = ctx.createOscillator(), bg = gain(0, ctx.destination), g = ctx.createGain(), f = ctx.createBiquadFilter(), p = ctx.createStereoPanner();
-        bg.disconnect(); a.connect(f); b.connect(bg); bg.connect(f); f.connect(g); g.connect(p); p.connect(i < 14 ? musicBus : soundBus);
+        bg.disconnect(); a.connect(f); b.connect(bg); bg.connect(f); f.connect(g); g.connect(p); p.connect(soundBus);
         g.gain.value = 0; f.type = "lowpass"; a.start(); b.start();
         plucks.push({ a, b, bg, g, f, p });
       }
-      for (let i = 0; i < 8; i++) {
-        const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = gain(0, i < 6 ? musicBus : soundBus);
+      for (let i = 0; i < 2; i++) {
+        const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = gain(0, soundBus);
         s.buffer = noise; s.loop = true; s.connect(f); f.connect(g); f.type = "bandpass"; s.start(0, i * 0.2);
         hits.push({ f, g });
       }
-      market = gain(0, ambientBus); scape = SK.soundscape.create(ctx, market, SK.math.PHONE ? { channels: 8, hrtf: false } : {}); mine = SK.soundscape.hands(ctx, soundBus, scape); train = SK.trainSound.create(scape); mouth = SK.robotVoice.create(ctx, soundBus);
+      market = gain(0, ambientBus); scape = SK.soundscape.create(ctx, market, SK.math.PHONE ? { channels: 8, hrtf: false } : {}); mine = SK.soundscape.hands(ctx, soundBus, scape); train = SK.trainSound.create(scape); scenes = SK.sceneSound.create(ctx, soundBus, scape); SK.sceneSound.beat = scenes.beat; mouth = SK.robotVoice.create(ctx, soundBus);
       // Real ones (recordings.js): the motor in his wheels; in the dream, rain on the lid, water in the box and the road under it.
       motor = scape.tape("motor", soundBus); rain = scape.tape("rain", soundBus); water = scape.tape("lapping", soundBus); road = scape.tape("ride", soundBus);
       // Somebody humming on the other side of the lid.
@@ -68,33 +71,33 @@
       hum = { osc: voice, g: gain(0, soundBus) };
       voice.type = "triangle"; voice.frequency.value = 196; nose.type = "lowpass"; nose.frequency.value = 520; shake.frequency.value = 5.1; shake.connect(gain(2.2, voice.frequency));
       voice.connect(nose); nose.connect(hum.g); hum.g.connect(room); voice.start(); shake.start();
-      when = ctx.currentTime + 0.4;
+      when = ctx.currentTime + 0.4; tune();
       return ctx;
     };
-    const pluck = (t, freq, { gain = 0.2, long = 0.5, wave = "sine", mix = 0.3, ratio = 3, detune = 0, bright = 4000, pan = 0, sound = false, bend = 0 } = {}) => {
-      const v = sound ? plucks[14 + (nextHit++ % 6)] : plucks[next++ % 14];
+    const pluck = (t, freq, { gain = 0.2, long = 0.5, wave = "sine", mix = 0.3, ratio = 3, detune = 0, bright = 4000, pan = 0, bend = 0 } = {}) => {
+      const v = plucks[nextHit++ % 6];
       v.a.type = wave; v.a.frequency.cancelScheduledValues(t); v.a.frequency.setValueAtTime(freq * (1 + bend), t); if (bend) v.a.frequency.exponentialRampToValueAtTime(freq, t + 0.12);
       v.b.frequency.setValueAtTime(freq * ratio + detune, t); v.p.pan.setValueAtTime(pan, t); v.f.frequency.setValueAtTime(bright, t);
       v.bg.gain.cancelScheduledValues(t); v.bg.gain.setValueAtTime(mix, t); v.bg.gain.exponentialRampToValueAtTime(0.001, t + long * 0.35);
       v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(0.0001, t); v.g.gain.linearRampToValueAtTime(gain, t + 0.005); v.g.gain.exponentialRampToValueAtTime(0.0001, t + long);
     };
-    const hit = (t, freq, gain, long, q = 1.2, sound = false) => {
-      const v = sound ? hits[6 + (nextHit++ % 2)] : hits[next++ % 6];
+    const hit = (t, freq, gain, long, q = 1.2) => {
+      const v = hits[nextHit++ % 2];
       v.f.frequency.setValueAtTime(freq, t); v.f.Q.setValueAtTime(q, t);
       v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(gain, t); v.g.gain.exponentialRampToValueAtTime(0.0001, t + long);
     };
-    const play = (layer, value, bar, t, accent) => {
-      const g = layer.gain * accent * (0.9 + Math.random() * 0.2), pan = layer.pan;
-      if (layer.kind === "kalimba") pluck(t, hz(at(bar, value) + 12), { gain: g, long: 0.85, mix: 0.22, ratio: 5.4, pan });
-      else if (layer.kind === "marimba") pluck(t, hz(at(bar, value) + 12), { gain: g, long: 0.4, mix: 0.35, ratio: 3.95, pan });
-      else if (layer.kind === "guitar") pluck(t, hz(at(bar, value)), { gain: g, long: 0.42, wave: "triangle", mix: 0.45, ratio: 2, bright: 2600, pan });
-      else if (layer.kind === "bass") pluck(t, hz(at(bar, value) + 12), { gain: g, long: 0.5, wave: "triangle", mix: 0.1, ratio: 2, bright: 520, pan });
-      else if (layer.kind === "talking") pluck(t, 118 + value * 26, { gain: g, long: 0.24, mix: 0.12, ratio: 1.6, bright: 900, pan, bend: value % 2 ? 0.25 : -0.18 });
-      else if (layer.kind === "bell") pluck(t, value ? 1180 : 880, { gain: g, long: 0.16, wave: "square", mix: 0.3, ratio: 1.48, bright: 3200, pan });
-      else if (layer.kind === "shaker") hit(t, 6200, g * (value ? 1 : 0.55), value ? 0.07 : 0.04, 0.8);
-      else { pluck(t, value ? 66 : 98, { gain: g * (value ? 1 : 0.6), long: value ? 0.42 : 0.2, mix: 0.05, ratio: 1.5, bright: 420, pan, bend: 0.6 }); hit(t, value ? 190 : 420, g * 0.35, 0.05); }
+    // The instruments are only fetched for somebody who has the music on.
+    const tune = () => { if (asked || !ctx || !(volume.music > 0)) return; asked = true; fetch("recordings/song.flac").then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).then(b => { notes = b; when = ctx ? ctx.currentTime + 0.6 : 0; }).catch(() => { asked = false; }); };
+    // One note, as a person plays it: a hair early or late, never twice equally hard.
+    const LATE = { adjoa: 0.008, graca: 0.004, vusi: 0.003 }, wobble = () => (Math.random() + Math.random() + Math.random() - 1.5) * 2;
+    const play = (id, [, what, hard, long], t) => {
+      const takes = SONG.notes[id][what], [at, lasts, loud] = takes[turn++ % takes.length], n = ctx.createBufferSource(), g = ctx.createGain(), stop = SONG.stop[id], t0 = Math.max(ctx.currentTime, t + (LATE[id] || 0) + wobble() * 0.005);
+      n.buffer = notes; n.connect(g); g.connect(seats[id]); g.gain.value = 1.414 * loud * (hard * (1 + wobble() * 0.06)) ** 1.3;
+      if (stop) { g.gain.setValueAtTime(g.gain.value, t0 + long * STEP); g.gain.setTargetAtTime(0, t0 + long * STEP, stop / 3); }
+      n.start(t0, at, stop ? Math.min(lasts, long * STEP + stop * 2) : lasts);
     };
-    const chord = (notes, gap, { at = 0, ...o } = {}) => { if (!open()) return; const t = ctx.currentTime + 0.02 + at; notes.forEach((n, i) => pluck(t + i * gap, hz(n), { gain: 0.16, long: 1.1, mix: 0.25, ratio: 3, sound: true, ...o })); };
+    const begin = () => { const r = queue.shift(), by = Array.from({ length: STEPS }, () => []); for (const id in r) for (const part of r[id]) for (const n of SONG.score[part]) by[n[0]].push([id, n]); return by; };
+    const chord = (notes, gap, { at = 0, ...o } = {}) => { if (!open()) return; const t = ctx.currentTime + 0.02 + at; notes.forEach((n, i) => pluck(t + i * gap, hz(n), { gain: 0.16, long: 1.1, mix: 0.25, ratio: 3, ...o })); };
     // PoWBoT's own sounds go past the market's volume, which a talk turns down.
     let mine = null; const own = (name, loud, rate, wait, which) => mine?.once(name, loud, rate, wait, which);
     const SAYS = {
@@ -112,14 +115,14 @@
       cleared: () => chord([65, 72, 77, 81], 0.08),
       sticker: () => chord([65, 69, 72, 77, 81, 84], 0.11, { long: 1.8 }),
       // On the beats of the screen in style.css ("Something changes hands"): who, the thing lands, its name, the words, the button.
-      item: id => { if (!open()) return; const t = ctx.currentTime; hit(t, 1700, 0.06, 0.05, 0.6, true); hit(t + 0.22, 150, 0.55, 0.26, 0.8, true); chord([53, 60, 65], 0, { at: 0.2, long: 0.6, wave: "triangle" }); chord([72, 77, 84], 0.14, { at: 0.38, long: 1.5 }); if (THINGS[id]) own(THINGS[id], 0.9, 1, 0.24); },
+      item: id => { if (!open()) return; const t = ctx.currentTime; hit(t, 1700, 0.06, 0.05, 0.6); hit(t + 0.22, 150, 0.55, 0.26, 0.8); chord([53, 60, 65], 0, { at: 0.2, long: 0.6, wave: "triangle" }); chord([72, 77, 84], 0.14, { at: 0.38, long: 1.5 }); if (THINGS[id]) own(THINGS[id], 0.9, 1, 0.24); },
       handover: id => { if (THINGS[id]) own(THINGS[id], 0.6); chord([77, 72, 69, 65], 0.2, { at: 0.04, long: 1.7, gain: 0.12, mix: 0.16 }); },
 // On the beats of ".nv" in style.css: the song dips and there is a hush, the eyes open, then the voice in its own few notes.
       voice: who => { if (!open()) return; const [notes, gap, how] = SAYS[who]; hushed = ctx.currentTime + 1.8; chord([41, 48], 0.02, { long: 1.9, wave: "triangle", bright: 500, gain: 0.14 }); chord([79, 84], 0.09, { at: 0.5, long: 0.7, gain: 0.05 }); chord(notes, gap, { at: 0.74, gain: 0.12, ...how }); },
-      zap: () => { if (!open()) return; const t = ctx.currentTime; pluck(t, 1500, { gain: 0.12, long: 0.3, wave: "square", bright: 5000, sound: true, bend: 1.2 }); hit(t, 5200, 0.12, 0.14, 0.7, true); chord([84, 89], 0.1); },
-      tap: () => { if (!open()) return; hit(ctx.currentTime, 2300, 0.05, 0.03, 2, true); },
-      click: () => { if (!open()) return; const t = ctx.currentTime; hit(t, 3200, 0.16, 0.02, 3, true); hit(t + 0.03, 1100, 0.12, 0.05, 2, true); }, // a big switch: over, and home
-      page: () => { if (!open()) return; hit(ctx.currentTime, 1700, 0.09, 0.12, 0.5, true); },
+      zap: () => { if (!open()) return; const t = ctx.currentTime; pluck(t, 1500, { gain: 0.12, long: 0.3, wave: "square", bright: 5000, bend: 1.2 }); hit(t, 5200, 0.12, 0.14, 0.7); chord([84, 89], 0.1); },
+      tap: () => { if (!open()) return; hit(ctx.currentTime, 2300, 0.05, 0.03, 2); },
+      click: () => { if (!open()) return; const t = ctx.currentTime; hit(t, 3200, 0.16, 0.02, 3); hit(t + 0.03, 1100, 0.12, 0.05, 2); }, // a big switch: over, and home
+      page: () => { if (!open()) return; hit(ctx.currentTime, 1700, 0.09, 0.12, 0.5); },
       refuse: () => chord([60, 60], 0.12, { long: 0.18, wave: "triangle" })
     };
     // Boards that give.
@@ -136,6 +139,7 @@
       hum.g.gain.setTargetAtTime(0, at - 0.1, 0.05);
       return at + 2.6;
     };
+    const again = () => { fresh = true; if (ctx && !now) when = Math.min(when, ctx.currentTime + 2.5); };
     return {
       // null when awake; otherwise what can be heard from inside the crate: "rain", "days", "scrape", "hum".
       setDream(name) {
@@ -165,20 +169,24 @@
       blip(who, letter, loud = 1) {
         if (!ctx) return;
         const base = VOICE[who] || 0, t = ctx.currentTime;
-        if (!base) { pluck(t, 520 + (letter % 5) * 40, { gain: 0.022, long: 0.06, sound: true }); return; }
-        pluck(t, base * (0.92 + (letter % 7) * 0.035), { gain: 0.1 * loud, long: 0.095, wave: "triangle", mix: 0.5, ratio: 2 + (letter % 3), bright: 700 + (letter % 5) * 260, sound: true });
+        if (!base) { pluck(t, 520 + (letter % 5) * 40, { gain: 0.022, long: 0.06 }); return; }
+        pluck(t, base * (0.92 + (letter % 7) * 0.035), { gain: 0.1 * loud, long: 0.095, wave: "triangle", mix: 0.5, ratio: 2 + (letter % 3), bright: 700 + (letter % 5) * 260 });
       },
-      // A new player in the band is always heard: the song starts up again for it.
+      // A new player in the band is always heard: the song starts up again for it, at the end of the eight bars if it is playing.
       layer(id, active) {
-        if (!LAYERS[id]) return;
-        if (active && !on.has(id) && ctx) when = Math.min(when, ctx.currentTime + 2.5);
-        active ? on.add(id) : on.delete(id);
+        if (!PLAYERS.includes(id) || active === band.has(id)) return;
+        active ? band.add(id) : band.delete(id); if (active) again();
       },
+      // The story is over, or is not: from here the tune goes on where it always stopped, and that is what is heard first.
+      finish(v) { if (v === done) return; done = v; if (v) again(); },
+      // A line of the story: what is heard while it is told (scene-sound.js).
+      scene(who, text) { if (ctx && ctx.state === "running") scenes.line(who, text); },
       // A talk may lead into the dream: its sounds are fetched when one begins.
-      setTalking(v) { talking = v ? 1 : 0; if (v && ctx) for (const s of [rain, water, road]) s.ready(); },
+      setTalking(v) { talking = v ? 1 : 0; if (v && ctx) for (const s of [rain, water, road]) s.ready(); if (ctx) v ? scenes.ready() : scenes.stop(); },
       setVolume(kind, v) {
-        volume[kind] = v;
+        const off = !(volume.music > 0); volume[kind] = v;
         if (!ctx) return;
+        if (off && volume.music > 0) { tune(); if (!now) when = Math.min(when, ctx.currentTime + 0.3); } // the music goes on: it doesn't start with a rest
         const t = ctx.currentTime;
         master.gain.setTargetAtTime(volume.on ? 1 : 0, t, 0.05); musicBus.gain.setTargetAtTime(volume.music, t, 0.05);
         soundBus.gain.setTargetAtTime(volume.sound, t, 0.05); ambientBus.gain.setTargetAtTime(volume.sound * MARKET, t, 0.05);
@@ -191,26 +199,23 @@
         rain.play(dream === "rain" ? RAIN : 0, dream === "rain" ? 0.3 : 1.1); water.play(box.wet * WATER, 0.25); road.play(box.ride * ROAD, 0.25);
         market.gain.setTargetAtTime(dream ? 0 : crowd * (talking ? 0.22 : 1), t, 0.4);
         around.night = SK.math.smooth(0.85, 1, day); around.dawn = 1 - SK.math.smooth(0.12, 0.3, day); around.prayer = PRAYER.some(p => Math.abs(day - p) < 0.05) ? 1 : 0; around.hush = talking || dream || !crowd ? 1 : 0; around.height = height;
-        train.update(SK.train.now, SK.train.gate);
+        train.update(SK.train.now, SK.train.gate); scenes.update();
         scape.update(dt, x, z, yaw, around);
         musicBus.gain.setTargetAtTime(dream ? 0 : volume.music * (t < hushed ? 0.05 : talking ? 0.45 : 1), t, dream || t < hushed ? 0.15 : 0.9);
         if (dream === "hum" && t > humAt) humAt = sing(t + (humAt ? 0 : 0.9));
+        if (!notes) return;
+        if (dream) { now = null; fresh = true; when = t + 0.6; return; } // it waits for the dream to end, and then begins
         if (when < t - 1) when = t + 0.1; // back from a hidden tab: pick the song up from now
         while (when < t + AHEAD) {
-          const pulse = step % STEPS, bar = Math.floor(step / STEPS) % BARS, round = Math.floor(step / (STEPS * BARS));
-          for (const id of on) {
-            const layer = LAYERS[id], v = layer.steps[pulse];
-            // Every fourth time round each part leaves a hole somewhere, so the loop breathes.
-            if (v === null || (round % 4 === 3 && (pulse + bar) % 5 === 0 && id !== "base")) continue;
-            play(layer, v, bar, when + (pulse % 2) * 0.008, pulse % 6 === 0 ? 1 : 0.8);
-          }
+          if (!now) { if (fresh || !queue.length) queue = rounds(band, done); if (fresh && done) queue = queue.slice(-1); fresh = false; now = begin(); step = 0; }
+          if (volume.music > 0) for (const [id, n] of now[step]) play(id, n, when + (step % 2) * 0.12 * STEP);
           step++; when += STEP;
-          if (step === STEPS * BARS * SET) { step = 0; when += REST; }
+          if (step === STEPS) { now = null; if (!fresh && !queue.length) when += REST; }
         }
       },
       pause(hidden) { if (ctx) hidden ? ctx.suspend() : ctx.resume(); },
       dispose() { dead = true; ctx?.close(); ctx = null; }
     };
   };
-  SK.audio = { create };
+  SK.audio = { create, rounds };
 })();

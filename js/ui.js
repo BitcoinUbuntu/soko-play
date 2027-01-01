@@ -126,16 +126,16 @@
   };
   const button = (label, onclick, cls = "", ic = null) => h("button.btn" + cls, { onclick }, ic && icon(ic), h("span", null, label));
 
-  // The song is off until somebody turns it on (M, or Settings): it is to be replaced. `song` marks a choice made since then,
-  // so a volume remembered from before doesn't bring it back.
+  // The song plays from the start; M, its button or Settings turn it off, and that is remembered. `song` marks the song a choice
+  // was made about: the one before this was off for everybody, so "off" remembered from then says nothing about this one.
   const readPrefs = () => {
-    const p = { text: 1, calm: null, sound: .8, music: 0, song: 1, tips: [] };
+    const p = { text: 1, calm: null, sound: .8, music: .4, song: 2, tips: [] };
     try {
       const q = JSON.parse(localStorage.getItem(PREFS_KEY));
       if ([0, 1, 2].includes(q?.text)) p.text = q.text;
       if (typeof q?.calm === "boolean") p.calm = q.calm;
       if (Array.isArray(q?.tips)) p.tips = q.tips.filter(t => t === "tap" || t === "ask");
-      for (const k of ["sound", ...(q?.song === 1 ? ["music"] : [])]) if (q?.[k] >= 0 && q[k] <= 1) p[k] = q[k];
+      for (const k of ["sound", ...(q?.song === 2 || q?.song === 1 && q.music > 0 ? ["music"] : [])]) if (q?.[k] >= 0 && q[k] <= 1) p[k] = q[k];
     } catch { /* A blocked or damaged store means the defaults. */ }
     return p;
   };
@@ -248,7 +248,7 @@
     // The market is the page. What is said aloud is in balloons over it, with a tail to whoever is saying it; PoWBoT's own
     // head is the dark panel, where the voices speak and the answers wait. Everything said is also kept in `log`, to read back.
     const shapeOf = () => innerHeight > innerWidth * 1.05 ? "tall" : innerHeight <= 520 ? "side" : "wide";
-    const log = h("div.log"), aims = { who: null, mouth: { x: 0, y: 0, on: false }, his: { x: 0, y: 0, on: false } };
+    const log = h("div.log"), aims = { who: null, others: [], mouth: { x: 0, y: 0, on: false }, lips: { on: false }, his: { x: 0, y: 0, on: false } };
     let unread = 0;
     const bookButton = () => { const b = h("button.tool.journal", { onclick: () => notebook(), title: "Journal (J)" }, icon("book")); counted(b); return b; };
     const counted = b => { b.querySelector(".new")?.remove(); if (unread) b.append(h("span.new", { "aria-hidden": "true" }, String(unread))); b.setAttribute("aria-label", unread ? `Journal, ${unread} new` : "Journal"); };
@@ -282,51 +282,107 @@
     // ---- Drawing the balloons ----
     // Each is measured once, standing still; after that only its tail follows the speaker.
     const drawn = new Map();
-    // In a wide window their words hang beside the face. They move up a little to clear a mouth below them, or down until the
-    // mouth is level with them, so that the tail points and never hooks.
-    const settle = (el, b, p) => {
-      let lift = 0;
-      if (p && b.who && b.to === "mouth" && root.dataset.shape === "wide" && !root.classList.contains("paying")) {
-        const m = p.y - b.y0;
-        lift = m - b.h >= 44 ? 0 : m - b.h >= 8 ? Math.max(-18, m - b.h - 44) : Math.max(0, Math.min(48, m - b.h * .7));
+    // In a wide window the words move a little from where they hang, so that the tail is short and points, and never hooks:
+    //   theirs, beside the face: up to clear a mouth below them, or down until the mouth is level with them;
+    //   theirs, with the phone out: on the free side of the face, level with the mouth, or the tail would end at the knees;
+    //   his, at the foot: up after him when he stands far off, or down to clear a mouth just above them.
+    // Where they go is settled once for a picture: a nod doesn't move them, only a new shot does.
+    const WIDE_TAIL = 150, PLATE = 106, beside = () => innerHeight * .082; // PLATE: clear of the name plate; beside: from the mouth to past the cheek
+    // How many other faces the words would lie over there: on the last evening somebody may stand beside whoever speaks.
+    const hides = (b, x, y) => aims.others.filter(o => o.x + o.r > x && o.x - o.r < x + b.w && o.y + o.r > y && o.y - o.r < y + b.h).length;
+    // Words on the left of a face stand clear of it, and their tail aims at the real mouth, which is often turned that way.
+    const leftOf = p => aims.lips.on ? aims.lips.edge - 24 : p.x - beside();
+    const onLeft = b => b.to === "mouth" && aims.lips.on && root.dataset.shape === "wide" && (b.across || root.classList.contains("paying"));
+    const spotOf = (b, p) => {
+      if (b.to === "his") {
+        const m = b.y0 - p.y, most = innerHeight * .158, clear = p.gap + 34, left = Math.max(0, p.x + clear + 6 - b.x0);
+        if (m > most) return [0, Math.max(most, clear) - m];
+        if (m >= clear - 50) return [0, Math.max(0, clear - m)];
+        return [left, Math.max(-60, Math.min(0, -Math.max(36, b.h * .4) - m))];   // no room under his chin: beside it
       }
-      if (Math.abs(lift - b.lift) > 6 || !lift) { b.lift = lift; el.style.translate = lift ? `0 ${lift.toFixed(1)}px` : ""; }
-      b.y = b.y0 + b.lift;
+      const m = p.y - b.y0, level = m - b.h * .7;
+      if (root.classList.contains("paying") || b.across) {
+        const left = leftOf(p) - b.w, y = Math.max(PLATE, (aims.lips.on ? aims.lips.y : p.y) - b.h * .6);
+        return [left - b.x0, (hides(b, left, y) > hides(b, left, PLATE) ? PLATE : y) - b.y0];
+      }
+      // In a big window they come nearer, for the tail to reach.
+      const x = Math.min(0, p.x + Math.max(122, beside() + 36) - b.x0), y = m - b.h >= 44 ? Math.max(0, m - b.h - 70) : m - b.h >= 8 ? Math.max(-18, m - b.h - 44) : Math.max(0, Math.min(48, level)), high = 78 - b.y0;
+      const now = hides(b, b.x0 + x, b.y0 + y); if (!now) return [x, y];
+      if (m - high - b.h >= 26 && hides(b, b.x0 + x, 78) < now) return [x, high];
+      // Or up only as far as it takes, with the mouth still beside the words.
+      const up = Math.min(...aims.others.filter(o => o.x + o.r > b.x0 + x && o.x - o.r < b.x0 + x + b.w).map(o => o.y - o.r)) - 10 - b.h - b.y0;
+      return [x, up >= high && up < y && m - up <= b.h && hides(b, b.x0 + x, b.y0 + up) < now ? up : y];
+    };
+    const crossed = { who: null, x: 0 };
+    const settle = (el, b, p) => {
+      if (!p || !b.who || root.dataset.shape !== "wide") { if (!b.on) { b.x = b.x0; b.y = b.y0; } return; }
+      if (!b.on || Math.hypot(p.x - b.on.x, p.y - b.on.y) > Math.max(24, (p.gap || 0) * .8)) {
+        let [x, y] = spotOf(b, p);
+        if (b.across === undefined && b.to === "mouth") {
+          const left = leftOf(p) - b.w;
+          // Once over there, the next words of the same speaker stay there while the picture is the same.
+          const there = hides(b, left, b.y0 + y), here = hides(b, b.x0 + x, b.y0 + y), stay = crossed.who === b.who && Math.abs(crossed.x - p.x) < 24;
+          b.across = left > 20 && (here > there || stay && aims.others.length && here === there); crossed.who = b.across ? b.who : null; crossed.x = p.x;
+          if (b.across) { [x, y] = spotOf(b, p); el.classList.add("across"); }
+        }
+        const first = !b.on; if (first) el.style.transition = "none";   // it appears in its place, and only slides from there
+        b.on = { x: p.x, y: p.y }; b.x = b.x0 + x; b.y = b.y0 + y;
+        el.style.translate = x || y ? `${x.toFixed(1)}px ${y.toFixed(1)}px` : "";
+        if (first) { void el.offsetWidth; el.style.transition = ""; }
+        if (b.to === "mouth") tuck();
+      }
     };
     const trace = (el, b) => {
-      const p = b.to && !T.dream && (b.to === "his" || aims.who === b.who) && aims[b.to], on = p && p.on;
-      b.tx = on ? p.x : NaN; b.ty = on ? p.y : NaN;
-      settle(el, b, on && p);
-      const d = SK.balloon.path(b.w, b.h, b.kind, hash(b.text), b.face ? { x: b.w + 36, y: b.h * .5 + 5, max: 30, gap: 5 } : on ? { x: p.x - b.x, y: p.y - b.y, max: { wide: 150, tall: 64, side: talkBox.classList.contains("minded") ? 50 : 130 }[root.dataset.shape] } : null);
+      const p = b.to && !T.dream && (b.to === "his" || aims.who === b.who) && aims[b.to], wide = root.dataset.shape === "wide";
+      // Whoever is outside the picture gets no tail: it would point into nothing.
+      const on = p && p.on && (!wide || p.x > 0 && p.x < innerWidth && p.y > 0 && p.y < innerHeight);
+      settle(el, b, on && (b.to === "his" && aims.rest || p));
+      const q = on && onLeft(b) ? aims.lips : p;
+      b.tx = p && p.on ? q.x : NaN; b.ty = p && p.on ? q.y : NaN;
+      const x = on && q.x - b.x, y = on && q.y - b.y, off = Math.max(-y, y - b.h);
+      b.flat = on && wide ? off >= (b.flat ? 10 : 24) : undefined;   // once from the top or bottom, not from the side at the next nod
+      const gap = p?.gap && Math.max(8, Math.min(p.gap, (b.flat ? off : Math.max(-x, x - b.w)) - 20));   // his head nods towards the words: the tail gives way, and stays
+      const d = SK.balloon.path(b.w, b.h, b.kind, hash(b.text), b.face ? { x: b.w + 36, y: b.h * .5 + 5, max: 30, gap: 5 } : on ? { x, y, flat: b.flat, gap, max: { wide: WIDE_TAIL, tall: 64, side: talkBox.classList.contains("minded") ? 50 : 130 }[root.dataset.shape] } : null);
       b.fall.setAttribute("d", d); b.body.setAttribute("d", d);
-      if (on) { el.style.setProperty("--ox", `${p.x - b.x}px`); el.style.setProperty("--oy", `${p.y - b.y}px`); }
+      if (on) { el.style.setProperty("--ox", `${x}px`); el.style.setProperty("--oy", `${y}px`); }
     };
     const measure = (el, b) => {
       el.style.animation = "none"; el.style.transition = "none"; el.style.translate = "";
       const r = el.getBoundingClientRect(), face = b.face && b.face.getBoundingClientRect();
       if (!r.width) return;
-      b.x = r.left; b.y0 = r.top; b.lift = 0; b.h = el.offsetHeight; b.w = face ? face.left - r.left - 34 : el.offsetWidth;
+      b.x = b.x0 = r.left; b.y = b.y0 = r.top; b.on = null; b.h = el.offsetHeight; b.w = face ? face.left - r.left - 34 : el.offsetWidth;
       trace(el, b);
       void el.offsetWidth;
       el.style.animation = ""; el.style.transition = "";
     };
     const balloon = (el, kind, text, { to = null, who = null, face = null } = {}) => {
-      const fall = s("path", { class: "fall", transform: "translate(5 5)" }), body = s("path", { class: "body" }), b = { kind, text, to, who, face, fall, body };
+      const fall = s("path", { class: "fall", transform: "translate(5 5)" }), body = s("path", { class: "body" }), b = { kind, text, to, who, face, fall, body, fresh: true };
       el.prepend(s("svg", { class: "shape", "aria-hidden": "true" }, fall, body));
       drawn.set(el, b);
       measure(el, b);
     };
     const aim = p => {
-      aims.who = p.who;
-      for (const k of ["mouth", "his"]) { aims[k].x = p[k].x; aims[k].y = p[k].y; aims[k].on = p[k].on; }
+      // The picture has gone from whoever spoke last to somebody else: their words go with it.
+      if (T && p.who && p.who !== aims.who) for (const [el, b] of drawn) if (b.to === "mouth" && b.who !== p.who && el.classList.contains("past")) { drawn.delete(el); el.remove(); }
+      aims.who = p.who; aims.others = p.others || []; Object.assign(aims.lips, p.lips);
+      for (const k of ["mouth", "his"]) { aims[k].x = p[k].x; aims[k].y = p[k].y; aims[k].on = p[k].on; aims[k].gap = p[k].gap; }
+      aims.rest = p.rest?.on ? { x: p.rest.x, y: p.rest.y, gap: p.his.gap } : null;
       if (!T || T.dream) return;
       // Their words lie on their side of the window, and PoWBoT's on his.
       if (talkBox.classList.contains("leftward") !== !!p.left) { talkBox.classList.toggle("leftward", !!p.left); layout(); }
       for (const [el, b] of drawn) {
         if (!b.to) continue;
-        const to = aims[b.to], on = to.on && (b.to === "his" || aims.who === b.who);
-        if (on !== !Number.isNaN(b.tx) || on && Math.hypot(to.x - b.tx, to.y - b.ty) > 3) trace(el, b);
+        const to = onLeft(b) ? aims.lips : aims[b.to], on = aims[b.to].on && (b.to === "his" || aims.who === b.who);
+        // A new line may come with a new picture: this is the first look at it, so the balloon finds its place again.
+        const fresh = b.fresh; if (fresh) { b.fresh = false; b.on = null; b.across = undefined; el.classList.remove("across"); }
+        if (fresh || on !== !Number.isNaN(b.tx) || on && Math.hypot(to.x - b.tx, to.y - b.ty) > 3) trace(el, b);
       }
+    };
+    // With the panel open there is a face where narration usually goes: it moves under their balloon, if that leaves room.
+    const tuck = () => {
+      const note = T.said.querySelector(".caption"), words = T.said.querySelector(".speech"), b = drawn.get(words); if (!note) return;
+      const under = b && b.x0 !== undefined && !T.head.hidden && root.dataset.shape === "wide" ? words.offsetTop + words.offsetHeight + Math.max(0, b.y - b.y0) + 16 : 0, fits = under && under + note.offsetHeight < innerHeight - T.head.offsetHeight + 6;
+      note.classList.toggle("under", !!fits); note.style.setProperty("--under", `${under}px`); note.style.setProperty("--along", `${fits ? b.x : 0}px`);
     };
     // Where the words may go. On an upright phone they rest on whatever is below them.
     const layout = () => {
@@ -340,10 +396,8 @@
       if (paper) paper.style.animation = "";
       const note = T.said.querySelector(".caption");
       talkBox.style.setProperty("--slips", root.dataset.shape === "wide" && note && T.head.hidden ? `${note.offsetTop + note.offsetHeight + 14}px` : "");
-      // With the panel open there is a face where narration usually goes: it moves under their balloon, if that leaves room.
-      const words = T.said.querySelector(".speech"), under = note && words && !T.head.hidden && root.dataset.shape === "wide" ? words.offsetTop + words.offsetHeight + Math.max(0, drawn.get(words)?.lift || 0) + 16 : 0, fits = under && under + note.offsetHeight < innerHeight - T.head.offsetHeight + 6;
-      note?.classList.toggle("under", !!fits); note?.style.setProperty("--under", `${under}px`);
       for (const [el, b] of drawn) if (el.isConnected) measure(el, b); else drawn.delete(el);
+      tuck();
       more();
     };
     addEventListener("resize", layout);
@@ -527,7 +581,7 @@
       L.quick = who === "*";
       live.textContent = who === "*" ? text : `${VOICE[who]?.name || nameOf(who)}: ${text}`;
       // A line that shows a place or a thing has the picture to itself: the last words said would lie over it.
-      if (call("onLine", who, text, T.moods[who] || "neutral") && who === "*" && T.said.querySelector(".speech")) { drop(T.said, ".speech"); layout(); }
+      if (call("onLine", who, text, T.moods[who] || "neutral") && T.said.querySelector(".speech")) { drop(T.said, ".speech"); layout(); }
       setFoot(null);
       if (!T.dream) tip("tap", coarse.matches ? "Tap anywhere to hear what comes next." : "Click anywhere, or press Space, to hear what comes next.");
       type();
@@ -987,7 +1041,8 @@
     const credits = () => openModal("credits", "About SOKO", [h("header", null, h("h2", null, letters("About"))), h("div.sheet", null,
       h("p", null, "SOKO is a story by the PoWBoT project, made as a neighbour to Ooga Booga Land. This is an unofficial preview. The traders, the market and the Professor are made up."),
       h("h3", null, "The clips"), h("p", null, "The videos are real. Circular economy projects in seven African countries film themselves paying local merchants in bitcoin and post the clips publicly on Nostr. The list comes from powbot.africa; the files play from the public servers they were posted to."),
-      h("h3", null, "The market you hear"), h("p", null, "Real places, recorded by people who gave their recordings away on Radio Aporee: Owino market in Kampala by pit.sch, Butare in Rwanda by zwabo, Kermel market and a metal workshop in Dakar by stefanrummel, Colobane market and Petersen bus station in Dakar by adrame.ismael, tailors, the call to prayer and the railway station in Bamako by Jean-François Cavro, a tailor in Ségou and the Zanzibar funfair by gerrit.kalsbeek, a yard and a game of checkers in Tutu, Ghana, by Massimo Carozzi, a carpenter in Koforidua by Samuel Kudjodzi, a kitchen tent on Kilimanjaro by will, the animal market in Marrakesh and a game of backgammon by udo noll (both CC BY 3.0, shortened), weaver birds in Tanzania by grant, frying bacon by joshvandreumel, a standing diesel engine by JK Johnson, hens by Thijs Geritz and a rooster by blechi. The hammer, knife, broom, tap, clippers, dishes, drum, bicycle bell, horn, old jeep, level crossing, pounding, cricket, goats, pans, cloth, crates, shop doors, pages and bag, the radio between its stations, PoWBoT's motor, and the rain, water, road and creaking wood of the dream come from an old film studio's sound library, given away under CC0. The popcorn, the coffee pot and most of the coins are by Joseph Sardin (bigsoundbank.com), and one coin is by Vinrax (opengameart.org). A few small sounds are by Kenney (kenney.nl)."),
+      h("h3", null, "The market you hear"), h("p", null, "Real places, recorded by people who gave their recordings away on Radio Aporee: Owino market in Kampala by pit.sch, Butare in Rwanda by zwabo, Kermel market and a metal workshop in Dakar by stefanrummel, Colobane market and Petersen bus station in Dakar by adrame.ismael, tailors, the call to prayer and the railway station in Bamako by Jean-François Cavro, a tailor in Ségou and the Zanzibar funfair by gerrit.kalsbeek, a yard and a game of checkers in Tutu, Ghana, by Massimo Carozzi, a carpenter in Koforidua by Samuel Kudjodzi, a kitchen tent on Kilimanjaro by will, the animal market in Marrakesh and a game of backgammon by udo noll (both CC BY 3.0, shortened), weaver birds in Tanzania by grant, frying bacon by joshvandreumel, a standing diesel engine by JK Johnson, hens by Thijs Geritz and a rooster by blechi. The hammer, knife, broom, tap, clippers, dishes, drum, bicycle bell, horn, old jeep, level crossing, pounding, cricket, goats, pans, cloth, crates, shop doors, pages and bag, the radio between its stations, PoWBoT's motor, the banknotes, paper, washing-up, sacks and lorry of the story's scenes, and the rain, water, road and creaking wood of the dream come from an old film studio's sound library, given away under CC0. The popcorn, the coffee pot and most of the coins are by Joseph Sardin (bigsoundbank.com), and one coin is by Vinrax (opengameart.org). A few small sounds are by Kenney (kenney.nl). The chalk, the pencil, the fan, the laptop's keys and the telephones are our own."),
+      h("h3", null, "The market’s song"), h("p", null, "The song is ours, and it plays real instruments. The thumb piano, balafon, shaker, bell, drums and claps come from the Versilian Community Sample Library, and the guitar and double bass were recorded by D. Smolken (Karoryfer Samples). They gave them away under CC0."),
       h("h3", null, "Your privacy"), h("p", null, "Your story and settings stay in this browser. There is no sign-in and no tracking. Opening a stall screen asks powbot.africa for the latest list, and playing a clip asks the server that holds it."),
       h("h3", null, "About the money"), h("p", null, "The sats in the game are pretend. Nothing here is financial advice."), h("p", null, h("a", { href: "https://powbot.africa/", target: "_blank", rel: "noopener noreferrer" }, icon("out"), "Visit powbot.africa")))]);
     const howTo = () => openModal("howto", "How to play", [h("header", null, h("h2", null, letters("How to play"))), h("div.sheet", null,

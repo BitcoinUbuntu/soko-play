@@ -224,6 +224,8 @@
     // One pushes a handcart, one rides a bicycle, one waits on a motorbike.
     const pusher = person({ wear: "cap", cloth: "#f6c23a" }), cart = mk(G.cart); onWalk(pusher, 0.5, 3); pusher.act = "push"; pusher.pace = pusher.go = 0.85; pusher.lane = 0.15; add(pusher.node, cart); grip(pusher, "bar"); left--;
     const rider = person({ wear: "straw", cloth: "#f4e8d2", print: 1, legs: true }), bike = node({ geometry: G.bicycle }), spin = [node({ geometry: G.wheel, position: { x: 0, y: 0.335, z: -0.52 } }), node({ geometry: G.wheel, position: { x: 0, y: 0.335, z: 0.56 } })]; onWalk(rider, 1.6, 3); rider.act = "ride"; rider.pace = rider.go = 2.5; rider.lane = 0.05; grip(rider, "bar"); rider.wheels = spin; rider.crank = mk(G.crank, { castShadow: false, position: { x: 0, y: SK.move.BIKE.crank[0], z: SK.move.BIKE.crank[1] } }); add(bike, ...spin, rider.crank); add(rider.node, bike); left--;
+    // Somebody of the evening's gets on a bicycle like his, with `load` behind him, and off it again.
+    const rides = (p, load, on) => { const q = p.ridden ||= (() => { const bike = node({ geometry: G.bicycle, visible: false }), spin = [-0.52, 0.56].map(z => node({ geometry: G.wheel, position: { x: 0, y: 0.335, z } })), crank = mk(G.crank, { castShadow: false, position: { x: 0, y: SK.move.BIKE.crank[0], z: SK.move.BIKE.crank[1] } }); add(bike, ...spin, crank, node({ geometry: load })); add(p.node, bike); return { bike, spin, crank }; })(); q.bike.visible = on; p.wheels = q.spin; p.crank = q.crank; p.ph ||= 0; p.bank = 0; p.node.rotation.z = 0; grip(p, on ? "bar" : "rest"); };
     const boda = person({ sit: true, wear: "cap", cloth: "#1fa0a0", print: 0 }), moto = node({ geometry: G.boda }); left--;
     { const s = world.spawn || { x: 0, z: 40, yaw: PI }; place(boda, s.x + 5.5, s.z - 5, -2.2); boda.act = "boda"; grip(boda, "bar"); add(boda.node, moto); }
     // Browsers beside the stalls, away from the screen and from where the player stands to talk.
@@ -246,26 +248,34 @@
       const free = p => p.skirt && !p.kid && !p.load && p.bag === undefined && !p.sells && !p.baby;
       for (const [act, wears, ...cloth] of [["walk", "wrap", 13, "#e8432e", 6], ["stand", "afro", 3, "#39b0c8", 5]]) { const p = people.find(q => q.act === act && q.wears === wears && free(q)); if (p) onBack(p, ...cloth); }
     }
+    // A toddler, made small out of the same shapes; `moves` keeps it busy.
+    const little = (ink, color) => {
+      // A toddler sits with the legs straight out in front, as they do.
+      const own = node({ position: { x: 0, y: 0, z: 0 }, scale: { x: 0.44, y: 0.44, z: 0.44 } }), trunk = node({ position: { x: 0, y: 0.20, z: 0 } }), tskin = G.faces[12].skin, cloth = tint(color), hs = 1.30;
+      bit(trunk, G.shirt, { tint: cloth, uvShift: G.prints[0], ink: ink, scale: { x: 1.10, y: 0.84, z: 1.28 }, castShadow: true });
+      const head = node({ position: { x: 0, y: 0.375, z: 0.012 } }); add(trunk, head);
+      bit(head, G.headF, { uvShift: G.faces[12].shift, ink: ink, scale: { x: hs * 1.12, y: hs, z: hs * 1.08 }, castShadow: true }); bit(head, G.hair.crop, { tint: BABYHAIR, ink: ink, scale: { x: hs * 1.12, y: hs, z: hs * 1.08 } });
+      const arms = [1, -1].map(m => { const up = bit(trunk, G.sleeve, { tint: cloth, ink: ink, position: { x: m * 0.165, y: 0.285, z: 0 }, scale: { x: 1.3, y: 0.78, z: 1.3 } }); bit(up, G.fore.rest[m > 0 ? 0 : 1], { tint: tskin, ink: ink, position: { x: 0, y: -0.272, z: 0 }, rotation: { x: -0.7, y: 0, z: 0 } }); return { up, m }; });
+      const legs = [1, -1].map(m => { const leg = node({ position: { x: m * 0.095, y: -0.13, z: 0.06 }, rotation: { x: -PI / 2, y: m * 0.26, z: 0 } }); bit(leg, G.bare, { tint: tskin, ink: ink, scale: { x: 1.55, y: 1.05, z: 1.55 }, castShadow: true }); bit(leg, G.sandal, { tint: tskin, ink: ink, position: { x: 0, y: -0.375, z: 0 } }); add(trunk, leg); return leg; });
+      add(own, trunk); const d = SK.move.drift;
+      const moves = (t, calm = 0) => {
+        // Looks about, rocks, and now and then beats the ground with both hands.
+        head.rotation.y = d(t * 0.45, 2) * 0.75; head.rotation.x = -0.10 + d(t * 0.5, 7) * 0.20; head.rotation.z = d(t * 0.4, 3) * 0.10; trunk.rotation.x = 0.03 + d(t * 0.6, 4) * 0.07; trunk.rotation.z = d(t * 0.5, 8) * 0.05;
+        const glee = (1 - calm) * smooth(0.15, 0.45, d(t * 0.35, 6)); for (const { up, m } of arms) { up.rotation.x = -0.45 + d(t * 0.6, 11 + m) * 0.22 - glee * (0.55 + 0.45 * Math.sin(t * 8.5 + m * 0.5)); up.rotation.z = m * (0.22 + glee * 0.20); }
+        legs.forEach((l, i) => { l.rotation.x = -PI / 2 - Math.max(0, d(t * 0.7, 20 + i)) * 0.22; });
+      };
+      return { own, trunk, head, arms, legs, moves };
+    };
     // At the school: one of them, and a toddler on the ground beside her. Their numbers are their own, so nobody else changes.
     const toddler = (() => {
       if (SK.math.PHONE || !SK.ours?.small) return null;
       const kept = rand; rand = random(4711);
       const { at: [x, z, yaw], beside: [tx, tz, tyaw] } = SK.ours.small, p = person({ fem: true, face: 6, wear: "wrap", cloth: "#1fa0a0", print: 4 }); p.order = 0.1; place(p, x, z, yaw); onBack(p, 13, "#f6c23a", 3);
-      // The toddler sits with the legs straight out in front, as they do.
-      const own = node({ position: { x: 0, y: 0, z: 0 }, scale: { x: 0.44, y: 0.44, z: 0.44 } }), trunk = node({ position: { x: 0, y: 0.20, z: 0 } }), tskin = G.faces[12].skin, cloth = tint("#e8432e"), hs = 1.30;
-      bit(trunk, G.shirt, { tint: cloth, uvShift: G.prints[0], ink: p.ink + 77, scale: { x: 1.10, y: 0.84, z: 1.28 }, castShadow: true });
-      const head = node({ position: { x: 0, y: 0.375, z: 0.012 } }); add(trunk, head);
-      bit(head, G.headF, { uvShift: G.faces[12].shift, ink: p.ink + 77, scale: { x: hs * 1.12, y: hs, z: hs * 1.08 }, castShadow: true }); bit(head, G.hair.crop, { tint: BABYHAIR, ink: p.ink + 77, scale: { x: hs * 1.12, y: hs, z: hs * 1.08 } });
-      const arms = [1, -1].map(m => { const up = bit(trunk, G.sleeve, { tint: cloth, ink: p.ink + 77, position: { x: m * 0.165, y: 0.285, z: 0 }, scale: { x: 1.3, y: 0.78, z: 1.3 } }); bit(up, G.fore.rest[m > 0 ? 0 : 1], { tint: tskin, ink: p.ink + 77, position: { x: 0, y: -0.272, z: 0 }, rotation: { x: -0.7, y: 0, z: 0 } }); return { up, m }; });
-      const legs = [1, -1].map(m => { const leg = node({ position: { x: m * 0.095, y: -0.13, z: 0.06 }, rotation: { x: -PI / 2, y: m * 0.26, z: 0 } }); bit(leg, G.bare, { tint: tskin, ink: p.ink + 77, scale: { x: 1.55, y: 1.05, z: 1.55 }, castShadow: true }); bit(leg, G.sandal, { tint: tskin, ink: p.ink + 77, position: { x: 0, y: -0.375, z: 0 } }); add(trunk, leg); return leg; });
-      add(own, trunk); add(root, own); own.position.x = tx; own.position.z = tz; own.position.y = world.groundAt(tx, tz); own.rotation.y = tyaw; rand = kept;
-      const d = SK.move.drift;
+      const { own, trunk, moves } = little(p.ink + 77, "#e8432e");
+      add(root, own); own.position.x = tx; own.position.z = tz; own.position.y = world.groundAt(tx, tz); own.rotation.y = tyaw; rand = kept;
       return (t, eye) => {
         own.visible = p.node.visible && p.body.visible && Math.hypot(p.x - tx, p.z - tz) < 2.5; own.fade = smooth(0.5, 1.4, Math.hypot(eye.x - tx, eye.y - 0.4, eye.z - tz)); // never there alone if (!own.visible) return;
-        // Looks about, rocks, and now and then beats the ground with both hands.
-        head.rotation.y = d(t * 0.45, 2) * 0.75; head.rotation.x = -0.10 + d(t * 0.5, 7) * 0.20; head.rotation.z = d(t * 0.4, 3) * 0.10; trunk.rotation.x = 0.03 + d(t * 0.6, 4) * 0.07; trunk.rotation.z = d(t * 0.5, 8) * 0.05;
-        const glee = smooth(0.15, 0.45, d(t * 0.35, 6)); for (const { up, m } of arms) { up.rotation.x = -0.45 + d(t * 0.6, 11 + m) * 0.22 - glee * (0.55 + 0.45 * Math.sin(t * 8.5 + m * 0.5)); up.rotation.z = m * (0.22 + glee * 0.20); }
-        legs.forEach((l, i) => { l.rotation.x = -PI / 2 - Math.max(0, d(t * 0.7, 20 + i)) * 0.22; });
+        moves(t);
       };
     })();
     // Two who stand face to face have something to say to each other.
@@ -295,7 +305,7 @@
     // The last evening's crowd (js/evening.js): out of sight till then, and never thinned out for a talk. They have a hat of their own as well.
     const evening = [];
     { const inside = rand; rand = random(1907);
-      for (const s of SK.evening.FOLK) { const p = person(s); place(p, s.x, s.z, s.yaw, true); p.act = s.act; if (s.sit) { p.seat = s.seat; p.node.position.y = s.up || 0; } p.step = s.step; if (s.peels) peeler(p); if (s.baby) onBack(p, ...s.baby); p.bread = !!s.bread; p.below = !!s.out; p.added = !!s.hand; p.out = !!s.out; p.first = s.first; p.late = s.late; p.leaves = !!s.leaves; p.from = [s.x, s.z, s.yaw]; p.evening = true; p.node.visible = false; evening.push(p); }
+      for (const s of SK.evening.FOLK) { const p = person(s); place(p, s.x, s.z, s.yaw, true); p.act = s.act; if (s.sit) { p.seat = s.seat; p.node.position.y = s.up || 0; } p.step = s.step; if (s.peels) peeler(p); if (s.baby) onBack(p, ...s.baby); p.bread = !!s.bread; p.below = !!s.out; p.added = !!s.hand; p.out = !!s.out; p.first = s.first; p.late = s.late; p.leaves = !!s.leaves; p.sings = !!s.sings; p.comes = s.comes; if (p.sings && p.skirt) { p.skirt.tint = p.torso.tint; p.skirt.uvShift = p.torso.uvShift; } p.from = [s.x, s.z, s.yaw]; p.evening = true; p.node.visible = false; evening.push(p); }
       rand = inside; }
     // Whoever walks round by the stage at other times is one of them then.
     const passers = walkers.filter(p => p.walk === walks[6] || p.walk === walks[7]);
@@ -308,8 +318,8 @@
     let busy = 1, stands = false, joined = null;
     const lane = { on: false, x: 0, z: 0, wide: 1.3 };
     const setBusy = k => { busy = clamp(k); const show = Math.ceil(busy * n); for (let i = 0; i < n; i++) ranked[i].node.visible = i < show || !!ranked[i].trip; if (stands) for (const p of joined || passers) p.node.visible = false; for (const p of people) if (p.other && !p.other.node.visible) p.node.visible = false; };
-    const setEvening = on => { stands = on; for (const p of evening) p.node.visible = on && !p.out && (!p.late || !!joined); setBusy(busy); };
-    const hide = (p, out) => { p.out = out; p.node.visible = stands && !out && (!p.late || !!joined); };
+    const setEvening = on => { stands = on; for (const p of evening) p.node.visible = (on && (!p.late || !!joined) || !!p.always) && !p.out; setBusy(busy); };
+    const hide = (p, out) => { p.out = out; p.node.visible = !out && (stands && (!p.late || !!joined) || !!p.always); }; // `always`: also when it is no longer that evening
     // The longest queue has taken up everybody who was walking about, and nobody else stands where it goes.
     const setLong = places => { joined = places && new Set(ranked.filter(p => !p.trip && p.land === world && (p.walk || places.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 1)))); if (stands) setEvening(true); };
 
@@ -452,8 +462,8 @@
         const near = d < (p.near ? NEAR + 0.8 : NEAR - 0.8); p.near = near;
         // Somebody right in front of the lens would fill the picture: they fade as they come, and are back when they have passed.
         // Through PoWBoT's own eyes they may come much closer. A phone simply leaves them out.
-        const want = p.aside ? 0 : SK.math.PHONE ? +(d > 1.7) : own ? smooth(0.35, 0.75, d) : smooth(1.2, 2.3, d);
-        p.seen = cut || SK.math.PHONE ? want : Math.min(p.seen + clamp(want - p.seen, -dt * 6, dt * 4), own ? 1 : smooth(0.5, 1.4, d));
+        const want = p.aside ? 0 : SK.math.PHONE ? +(d > 1.7) : own ? smooth(0.35, 0.75, d) : p.posed ? smooth(0.6, 1.1, d) : smooth(1.2, 2.3, d);
+        p.seen = cut || SK.math.PHONE ? want : Math.min(p.seen + clamp(want - p.seen, -dt * 6, dt * 4), own || p.posed ? 1 : smooth(0.5, 1.4, d));
         p.body.fade = p.seen;
         const hid = p.trip && SK.train.gone(p) || (p.land === SK.station.land || p.trip) && !SK.station.seen(eye, p.x - 0.6, p.x + 0.6, p.z - 0.6, p.z + 0.6); // behind the north shops
         p.body.visible = near && p.seen > 0 && !hid; p.far.show(hid ? 0 : p.seen < 0.3 && p.aside ? 0 : near ? 2 : d < GONE ? 1 : 0, d < SHADE);
@@ -468,7 +478,7 @@
     };
     for (const p of people) { p.slow = 0; for (let i = 0; i < 12; i++) step(p, 0.05, i * 0.05, 1e4, 1e4); stand(p); }
     SK.train.crowd(people);
-    return { root, people, update, setBusy, setEvening, setLong, hide, shapes: G, evening, place, grip, lane, birds, beasts };
+    return { root, people, update, setBusy, setEvening, setLong, hide, shapes: G, evening, place, grip, rides, lane, birds, beasts, little };
   };
   SK.crowd = { create };
 })();

@@ -173,6 +173,7 @@
       const m = i ? -1 : 1, a = p.arm[i], g = p.hand[i];
       if (push) { hold(p, i, m * CART.grip[0], CART.grip[1], CART.grip[2], 0.8, -0.5, -0.6); continue; }
       if (load && !i) { by(V, Tt, 0.185, 0.445 + (p.load === "crate" ? 0.345 : 0.325), 0.01); const c = shoulder(p, 0, 0.03); P[0] = 1; P[1] = 0; P[2] = -0.25; limb(c.up, c.fore, S, V, UPPER, HAND, P, 1, 0); continue; }
+      if (p.hands?.[i]) { hold(p, i, ...p.hands[i]); continue; } // wherever an action wants them
       if (p.grasp && !i) { hold(p, 0, p.grasp[0], p.grasp[1], p.grasp[2], 0.75, -0.75, -0.55); continue; } // on the handlebar of a bicycle
       const bag = p.bag === i, sw = (i ? 1 : -1) * Math.cos(th - k.lag), late = (i ? 1 : -1) * Math.cos(th - k.lag - 0.55), big = k.swing * (1 + m * k.odd) * (bag ? 0.32 : 1) * clamp(p.v / 1.15, 0.5, 1.25);
       // At rest: what they do with them now.

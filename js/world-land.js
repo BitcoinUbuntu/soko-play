@@ -61,36 +61,64 @@
 
   // The town: homes climbing the hill in rows that look down on the market, close in the middle and thinning out, and the road up to them.
   const town = ({ root, put, P, lamp }, rnd) => {
-    const kit = SK.kit, K = "farTown", walls = ["#f0d9a8", "#e8a05a", "#e07a5a", "#7fbdb2", "#f4ead2", "#d98a9a", "#c9b04a", "#a9c4d6", "#c96a4a", "#e6c79c"], tins = ["#a8523a", "#b9673f", "#8c9fab", "#7a4a3a", "#6f8f9a", "#c98a4a"];
+    const kit = SK.kit, K = "farTown";
     const road = []; for (let i = 0; i < ROAD.length - 1; i++) { const p = k => ROAD[clamp(i + k, 0, ROAD.length - 1)], [a, b, c, d] = [p(-1), p(0), p(1), p(2)], n = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 1.6); for (let s = 0; s < n; s++) { const t = s / n; road.push([0, 1].map(q => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t))); } }
     const way = G.raw(), sand = hex("#efbd7c"); let last = null;
     road.forEach(([x, z], i) => { const a = road[Math.max(0, i - 1)], b = road[Math.min(road.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, w = 2.6 - 0.7 * i / road.length; const e = [-1, 0, 1].map(s => { const u = x - dz * s * w, v = z + dx * s * w; return way.v(u, height(u, v) + (Math.hypot(u, v) < 78 ? 0.03 : 0.35), v, 0, 1, 0, sand, 2); }); if (last) for (const s of [0, 1]) way.quad(last[s], last[s + 1], e[s + 1], e[s]); last = e; });
     add(root, node({ geometry: way.done(), fixed: true, castShadow: false }));
-    // Two dozen homes, each used a few times. They stand on a deep foot, because the hill falls away in front.
-    const home = i => {
-      const r = random(i * 31 + 5), two = i % 3 === 0, w = 5 + r() * 3.4, d = 5 + r() * 2, h = two ? 5.6 + r() : 3.1 + r() * 0.6, k = kit.mesh(), c = walls[i % 10], trim = i % 2 ? "#fff1d6" : "#6a3a4a", tin = tins[i % 6];
-      k.box({ size: [w, h + 5, d], at: [0, h / 2 - 2.5, 0], color: c }).box({ size: [w + 0.1, 5.8, d + 0.1], at: [0, -2.1, 0], color: tins[(i + 1) % 6] });
-      if (i % 4 === 1) { k.box({ size: [w + 0.4, 0.3, d + 0.4], at: [0, h + 0.1, 0], color: trim }); if (i % 8 === 1) k.cyl({ r: 0.6, h: 1.3, at: [w * 0.22, h + 0.9, 0], sides: 8, color: "#2a2f45" }); }
-      else if (i % 4 === 3) k.box({ size: [w + 0.9, 0.18, d + 1.2], at: [0, h + 0.45, 0], rot: [0.14, 0, 0], color: tin });
-      else k.plate({ outline: [[-d / 2 - 0.6, 0], [d / 2 + 0.6, 0], [0, 1.5 + r() * 0.5]], depth: w + 0.7, at: [0, h, 0], rot: [0, Math.PI / 2, 0], color: tin });
-      const n = Math.round(w / 2), lit = "#ffcf6b"; for (let f = 0; f < (two ? 2 : 1); f++) for (let q = 0; q < n; q++) { const x = -w / 2 + (q + 0.5) * w / n; if (!f && q === i % n) { k.box({ size: [0.95, 2.1, 0.1], at: [x, 1.85, d / 2 + 0.03], color: tins[(i + 3) % 6] }); continue; } const on = r() < 0.6; k.box({ size: [0.95, 0.95, 0.1], at: [x, 2.15 + f * 2.8, d / 2 + 0.03], color: on ? lit : "#4a3560", glow: on ? 2 : 0 }); }
-      return k.done();
-    };
-    const homes = Array.from({ length: 24 }, (_, i) => home(i)), nearRoad = (x, z, m) => road.some(([a, b]) => Math.hypot(a - x, b - z) < m), marks = [[84, -141, 7], [57, -138, 6]];
-    let n = 0;
-    for (let r = 114; r < 222; r += 9.4) for (let a = -1.52; a < -0.66; a += (9.6 + rnd() * 2.2) / r) {
-      const q = r + (rnd() - 0.5) * 2.6, x = Math.cos(a) * q, z = Math.sin(a) * q, d = Math.hypot(x - TOWN.x, z - TOWN.z);
-      if (rnd() > smooth(74, 30, d) * 1.15 || nearRoad(x, z, 6) || SK.rail.near(x, z, 6) || marks.some(m => Math.hypot(m[0] - x, m[1] - z) < m[2])) continue;
-      put(homes[(n * 7 + 3) % 24], x, height(x, z) + 0.3, z, Math.atan2(-x, -z) + (rnd() - 0.5) * 0.35, 1, null, K); n++;
-      if (rnd() < 0.2) { const u = x + 5, v = z + 2; if (!nearRoad(u, v, 4)) put(G.clump(1.8, 0.8, "#5da447", "#2f6d43", 1 + n % 3, 9), u, height(u, v) + 1.8, v, a, 1, null, K); }
+    // Thirteen kinds of home made in Blender (the studio's 017-soko-town), each in a few coats of paint. They stand on a foot FOOT deep, because the hill
+    // falls away in front: [half width with its terrace, how far back, low enough for the front row]. Nothing here casts a shadow, so their eaves are shaded by paint.
+    const FOOT = 5, near = (x, z, m) => road.some(([a, b]) => Math.hypot(a - x, b - z) < m), nearRoad = near, { shape } = SK.ours, coats = SK.townModels.paints;
+    const KINDS = { tana: [3.9, 7], eave: [4.8, 6.2], villa: [5.2, 7.6], kivu: [4.6, 6.6], stairs: [5.0, 6.2], kigali: [5.6, 6.4, 1], flat: [4.4, 6.4], lamu: [4.4, 6.8], rising: [4.5, 6.4], row: [5.2, 5, 1], asmara: [4.7, 6.6], shop: [4.5, 6.2], hut: [4.7, 5.4, 1] };
+    const key = (x, z) => K + Math.floor((Math.atan2(z, x) + 1.6) * 2.2), stand = (name, x, z, yaw, coat, up = 0) => { for (const s of shape("town-" + name, coat || undefined)) put(s.g, x, height(x, z) - FOOT + 0.35 + up, z, yaw, 1, { glow: 0.2 }, key(x, z)); };
+    // What a town is known by from far off: a church, a mosque and a water tank on legs. Then the homes, row above row, no two alike side by side.
+    const taken = [[84, -141, 10.5], [80, -133, 7], [57, -138, 9], [104, -158, 5]], homes = [];
+    // Whoever stands keeps the next one off: outlines as [middle x, z, turn, half width, half depth].
+    const stood = [[86.7, -145.4, -0.52, 5.2, 10], [60.1, -138.4, -0.39, 7, 5], [104, -158, 0, 3.6, 3.6]];
+    const clash = A => stood.some(B => [A[2], A[2] + TAU / 4, B[2], B[2] + TAU / 4].every(t => { const c = Math.cos(t), e = Math.sin(t), wide = q => q[3] * Math.abs(Math.cos(q[2] - t)) + q[4] * Math.abs(Math.sin(q[2] - t)); return Math.abs((A[0] - B[0]) * c - (A[1] - B[1]) * e) < wide(A) + wide(B) + (A[5] || 0); }));
+    stand("church", 83.2, -139.4, -0.52); stand("mosque", 58.4, -134.6, -0.39); stand("water", 104, -158, 0);
+    const names = Object.keys(KINDS), used = {}, last3 = []; let below = [];
+    for (let r = 101; r < 224; r += 9.8) {
+      const row = []; let a = -1.54 + rnd() * 0.05;
+      while (a < -0.62) {
+        const low = r < 105, pick = names.filter(n => (!low || KINDS[n][2]) && !last3.includes(n) && !below.some(q => q.name === n && Math.abs(q.a - a) * r < 13)).sort((p, q) => (used[p] || 0) - (used[q] || 0)), name = pick[Math.floor(rnd() * Math.min(4, pick.length))], [half, back] = KINDS[name];
+        const step = (half * 2 + 0.5 + rnd() * 1.6) / r, m = a + half / r, q = r + (rnd() - 0.5) * 2.2, x = Math.cos(m) * q, z = Math.sin(m) * q, d = Math.hypot(x - TOWN.x, z - TOWN.z), lone = rnd(), lean = (rnd() - 0.5) * 0.26; a += step;
+        if (lone > (low ? 0.3 : smooth(76, 34, d) * 1.2) || near(x, z, half + 2.6) || SK.rail.near(x, z, 8) || taken.some(t => Math.hypot(t[0] - x, t[1] - z) < t[2] + half * 0.55)) { if (d < 74 && !near(x, z, 4)) homes.push([x, z, 0]); continue; }
+        const yaw = Math.atan2(-x, -z) + lean, box = [x + Math.sin(yaw) * 0.5, z + Math.cos(yaw) * 0.5, yaw, half, back / 2 + 1.3, 0.4];
+        if (clash(box) || road.some(([u, v]) => Math.hypot(u - x, v - z) < 11 && Math.abs((u - x) * Math.cos(yaw) - (v - z) * Math.sin(yaw)) < half + 1.9 && Math.abs((u - x) * Math.sin(yaw) + (v - z) * Math.cos(yaw)) < back / 2 + 2.4)) { a = m - half / r + 0.4 / r; continue; }
+        stood.push(box); const n = used[name] = (used[name] || 0) + 1, coat = [null, ...(coats["town-" + name] || [])][(n - 1) % ((coats["town-" + name] || []).length + 1)];
+        stand(name, x + Math.sin(yaw) * back / 2, z + Math.cos(yaw) * back / 2, yaw, coat); row.push({ name, a: m }); last3.push(name); if (last3.length > 3) last3.shift(); homes.push([x, z, half, yaw]);
+      }
+      below = row;
     }
-    // What a town is known by from far off: a church tower, a minaret and a water tank on legs.
-    { const k = kit.mesh(); k.box({ size: [7, 11, 13], at: [0, 2.5, -4], color: "#f4ead2" }).plate({ outline: [[-4.2, 0], [4.2, 0], [0, 3.4]], depth: 13.6, at: [0, 8, -4], color: "#a8523a" }).box({ size: [3.4, 20, 3.4], at: [0, 6, 3.6], color: "#fff6e6" }).lathe({ points: [[2.7, 0], [0.05, 6]], at: [0, 16, 3.6], sides: 8, color: "#a8523a" }).box({ size: [1.1, 2, 0.12], at: [0, 13, 5.34], color: "#ffcf6b", glow: 2 }).box({ size: [1.5, 2.8, 0.12], at: [0, 1.7, 5.34], color: "#7a4a3a" }); put(k.done(), 84, height(84, -141), -141, -0.52, 1, null, K); }
-    { const k = kit.mesh(); k.box({ size: [9, 9, 8], at: [0, 1.5, -2], color: "#f0d9a8" }).ball({ r: 2.8, at: [0, 6.2, -2], sides: 14, rings: 8, color: "#3f9c8c" }).cyl({ r: 1.0, h: 19, at: [4.6, 6, 2.6], sides: 10, color: "#fff6e6" }).cyl({ r: 1.5, h: 0.5, at: [4.6, 13, 2.6], sides: 10, color: "#3f9c8c" }).ball({ r: 1.15, squash: 1.35, at: [4.6, 16, 2.6], sides: 10, rings: 7, color: "#3f9c8c" }).box({ size: [1.6, 2.8, 0.12], at: [0, 1.8, 2.04], color: "#3f6f6a" }); for (const x of [-2.8, 2.8]) k.box({ size: [1, 1.6, 0.12], at: [x, 2.6, 2.04], color: "#ffcf6b", glow: 2 }); put(k.done(), 57, height(57, -138), -138, -0.39, 1, null, K); }
-    { const k = kit.mesh(); for (const x of [-1.6, 1.6]) for (const z of [-1.6, 1.6]) k.box({ size: [0.3, 13, 0.3], at: [x, 4.5, z], color: "#8a5a4a" }); k.cyl({ r: 2.8, h: 3.6, at: [0, 12.6, 0], sides: 14, color: "#3aa7d8" }).lathe({ points: [[3.1, 0], [0.05, 1.5]], at: [0, 14.4, 0], sides: 14, color: "#a8523a" }); put(k.done(), 104, height(104, -158), -158, 0, 1, null, K); }
-    // Lamps along the road, so at night it still leads there.
-    const post = kit.mesh().cyl({ r: 0.09, h: 5, at: [0, 2.5, 0], sides: 5, color: "#4a3560" }).box({ size: [0.9, 0.1, 0.1], at: [0.4, 5, 0], color: "#4a3560" }).ball({ r: 0.3, at: [0.8, 4.85, 0], sides: 7, rings: 5, color: "#fff0b8", glow: 2 }).done();
-    for (let i = 8; i < road.length - 2; i += 8) { const [x, z] = road[i], [u, v] = road[i + 1], l = Math.hypot(u - x, v - z), px = x - (v - z) / l * 3.3, pz = z + (u - x) / l * 3.3; if (!SK.rail.near(px, pz, 1)) put(post, px, height(px, pz), pz, Math.atan2(-(z - pz), x - px), 1, null, K); }
+    // Green between them: broad trees, bananas, palms and low bushes, in the gaps, at the houses' corners and in clumps on the slope before the first row.
+    const free = (x, z, m) => !near(x, z, m + 1.2) && !SK.rail.near(x, z, m + 2) && !clash([x, z, 0, m, m, 0.3]) && !taken.some(t => Math.hypot(t[0] - x, t[1] - z) < t[2] - 1 + m);
+    const tree = [0, 1, 2].map(n => {               // lighter than the market's mango: nobody comes near these
+      const m = kit.mesh().cyl({ r: 0.24, r2: 0.15, h: 2.9, at: [0, 1.45, 0], sides: 6, color: "#7d5440" }), [top, under] = [["#5da447", "#2d6e45"], ["#4f9a48", "#2a6547"], ["#7fae45", "#4a7a3a"]][n];
+      for (let i = 0; i < 5; i++) { const t = i * 1.3 + n, d = i ? 1.35 : 0, y = i ? 3.3 + (i % 2) * 0.45 : 4.35, r = i ? 1.3 + (i * 7 + n) % 3 * 0.14 : 1.55; m.ball({ r, squash: 0.62, at: [Math.cos(t) * d, y, Math.sin(t) * d], sides: 9, rings: 4, color: top, ink: n * 5 + i + 1 }).ball({ r: r * 0.94, squash: 0.5, at: [Math.cos(t) * d, y - 0.36, Math.sin(t) * d], sides: 9, rings: 4, color: under, ink: n * 5 + i + 1 }); }
+      return m.done();
+    });
+    const bush = [0, 1, 2].map(n => {
+      const m = kit.mesh(), [top, under] = [["#5da447", "#2f6d43"], ["#7fae45", "#4a7a3a"], ["#4f9a48", "#2a6547"]][n];
+      for (let i = 0; i < 4; i++) { const t = i * 1.7 + n, r = 0.62 - i * 0.07; m.ball({ r, squash: 0.85, at: [Math.cos(t) * 0.55 * (i ? 1 : 0.2), r * 0.62, Math.sin(t) * 0.45], sides: 7, rings: 4, color: i % 2 ? under : top, ink: 20 + i }); }
+      return m.done();
+    });
+    const pick = list => list[Math.floor(rnd() * list.length)], plants = { tree: () => pick(tree), bush: () => pick(bush), banana: () => G.banana(2.2, 1 + Math.floor(rnd() * 3)), palm: () => G.palm(7.5, 2 + Math.floor(rnd() * 3)) };
+    const grow = (x, z, kind) => put(plants[kind](), x, height(x, z) - 0.12, z, rnd() * TAU, (kind === "bush" ? 1.1 : 0.85) + rnd() * 0.45, null, key(x, z));
+    for (const [x, z, half, yaw] of homes) {
+      if (!half) { if (free(x, z, 1.6)) grow(x, z, pick(["tree", "banana", "banana", "palm", "bush"])); continue; }
+      for (const s of [-1, 1]) { const u = x + Math.cos(yaw) * s * (half + 1.6) + Math.sin(yaw) * 2.4, v = z - Math.sin(yaw) * s * (half + 1.6) + Math.cos(yaw) * 2.4; if (rnd() < 0.7 && free(u, v, 0.9)) grow(u, v, pick(["banana", "banana", "bush", "bush", "palm", "tree"])); }
+    }
+    for (let i = 0; i < 46; i++) {                  // on the slope before the town
+      const a = -1.5 + rnd() * 0.86, r = 84 + rnd() * 26, x = Math.cos(a) * r, z = Math.sin(a) * r, kind = rnd() < 0.09 ? "tree" : pick(["banana", "bush", "bush"]);
+      for (let k = 0, n = kind === "tree" ? 1 : 2 + Math.floor(rnd() * 3); k < n; k++) { const wide = kind === "banana" ? 2.6 : 4.4, u = x + (rnd() - 0.5) * wide, v = z + (rnd() - 0.5) * wide * 0.7; if (free(u, v, kind === "tree" ? 2 : 0.8) && !SK.rail.near(u, v, 9)) grow(u, v, kind); }
+    }
+    // Street lamps on posts along the road, as at the station, so at night it still leads there.
+    const post = kit.mesh().cyl({ r: 0.09, h: 3.9, at: [0, 1.75, 0], sides: 6, color: "#2f5d57" }).box({ size: [0.11, 0.11, 0.75], at: [0, 3.55, 0.3], color: "#2f5d57" }).cyl({ r: 0.17, h: 0.6, at: [0, 0.05, 0], sides: 6, color: "#2f5d57" }).done(), glass = shape("street-lamp")[0].g;
+    for (let i = 8; i < road.length - 2; i += 8) {
+      const [x, z] = road[i], [u, v] = road[i + 1], l = Math.hypot(u - x, v - z), px = x - (v - z) / l * 3.3, pz = z + (u - x) / l * 3.3, yaw = Math.atan2(x - px, z - pz), y = height(px, pz);
+      if (!SK.rail.near(px, pz, 1)) { put(post, px, y, pz, yaw, 1, null, key(px, pz)); put(glass, px + Math.sin(yaw) * 0.55, y + 3.0, pz + Math.cos(yaw) * 0.55, yaw, 1, { glow: 0.2 }, key(px, pz)); }
+    }
     // Where the market ends: two pillars, and a sign.
     { const k = kit.mesh(); for (const x of [-4.9, 4.9]) k.box({ size: [0.9, 1.5, 0.5], at: [x, 0.75, 0], color: "#d98a5a" }).box({ size: [1.1, 0.16, 0.7], at: [x, 1.56, 0], color: "#fff1d6" });
       put(k.done(), 27, 0, -43.2, 0, 1, null, "gateTown");

@@ -288,11 +288,17 @@
       get flash() { if (flashT >= 0.6 || dig <= way.takes || !root.visible) return null; flash.t = flashT; return flash; },
       // Starts one of the movements for standing about, by name (for looking at them; he picks his own).
       play(name) { if (ACTS[name]) { act = name; actT = 0; fidgetT = 0; } else { act = null; fidget = 1 + SMALL.indexOf(name); fidgetT = 2.6; } },
+      steer: null,   // whoever takes his arms over for a while (js/people-bot-reach.js)
       pats: false,   // his left hand rests on the back of something that lies beside him, and strokes it
       calm: false,   // for whoever asks for less motion: only the quiet ones
       // The face he keeps when he isn't speaking: "Smile", "Laugh" or "Surprised"; nothing is his own business again.
       feel(name) { humour = name || null; },
       look(x, y, z) { if (x === null || x === undefined) { look = null; return; } spot.x = x; spot.y = y; spot.z = z; look = spot; hold = 0.4; },
+      // Where his mouth is in the world just now, or `under` metres below it on his face.
+      mouthAt(out, under = 0) {
+        const H = at.Head, m = G.Mouth, q = m.z - under / SIZE, a = root.rotation.y, c = Math.cos(a), s = Math.sin(a), on = i => (H[i] * m.x + H[4 + i] * m.y + H[8 + i] * q + H[12 + i]) * SIZE, x = on(0), y = on(1);
+        out.x = root.position.x + x * c - y * s; out.y = root.position.y + on(2); out.z = root.position.z - x * s - y * c; return out;
+      },
       // Where his reflections fall, for somebody looking from `eye`: straight on, they lie as they do in his picture.
       shine(eye, coin, ear) {
         const H = at.Head, a = root.rotation.y, c = Math.cos(a), s = Math.sin(a), wx = eye.x - root.position.x, wy = eye.y - root.position.y - bot.headY, wz = eye.z - root.position.z, l = 1 / Math.hypot(wx, wy, wz);
@@ -388,7 +394,7 @@
           if (l && waving && dig === way.done) wide = R.waved("phone", waveT, a.pose);
           else if (l && waving && dig === 0) { wide = R.waved("standing", waveT, a.pose); loosely = 1 - 0.8 * between(waveT, 0.05, 0.6, (W.rows - 1) / W.fps - 0.6, (W.rows - 1) / W.fps); }
           if (loosely < 1) for (const n in q) q[n] *= loosely;
-          A.swing(a.side, a.pose, q); R.lay(a.side, a.pose); if (l) R.spread(wide);
+          A.swing(a.side, a.pose, q); if (bot.steer && !dig) wide = Math.max(wide, bot.steer(a.side, a.pose)); R.lay(a.side, a.pose); if (l) R.spread(wide);
         }
         // The phone: hidden inside him, on its way to his hand, or in it.
         const shown = dig > way.takes * 0.45; for (const n of R.held) n.visible = shown;
@@ -434,12 +440,15 @@
     const deck = node({ position: { x: 0, y: -1.94, z: 1.65 }, rotation: { x: PI / 2, y: 0, z: 0 }, scale: { x: FIT / SIZE, y: FIT / SIZE, z: FIT / SIZE } }), chest = node({ matrix: at.Torso }); add(deck, node({ geometry: d.done() })); add(chest, deck); add(R.frame, chest);
     const smile = { Smile: 1 }, wide = { Wide: 0.7 }; reshape(G.Mouth, smile); reshape(G.Tongue, smile); for (const n of ["Eye left", "Eye shine left", "Eye right", "Eye shine right"]) reshape(G[n], wide);
     const masts = ["left", "right"].map((s, i) => [at[`Antenna ${s}`], J[`Antenna ${s}`], i ? 24 : -6]), flat = Float32Array.from(J.Torso); for (const i of [1, 2, 4, 6, 8, 9]) flat[i] = 0; flat[0] = flat[5] = flat[10] = 1;
-    let talking = false, arm = 0;
+    let talking = false, arm = 0, spent = false;
     return {
       node: root, id: "other", x: place.x, z: place.z, headY: TALL * 0.72 * size, mood: "neutral",
+      opens(g) { this.inside ||= {}; const box = this.inside; if (g) { box.old ||= deck.children[0]; box.now ||= node({ geometry: g }); deck.children[0] = box.now; } else if (box.old) deck.children[0] = box.old; }, // its chest open, on Mulenga's bench
+      spends(on) { spent = on; }, // its batteries have run down
       setMood() {}, setTalking(on) { talking = !!on; }, lookAt() {}, gesture() {},
       update(dt, t) {
         // Clockwork: it turns in jerks, and buzzes when the tape runs.
+        if (spent) t = 1.55; // everything stands still, the arm half way up
         const step = Math.floor(t * 1.4), k = smooth(0, 0.16, t * 1.4 - step), a = i => ((i * 7919) % 5 - 2) * 6;
         at.Robot.set(flat); at.Robot[12] = at.Robot[13] = at.Robot[14] = 0; at.Torso.set(flat); spin(at.Torso, 1, talking ? Math.sin(t * 52) * 0.25 : 0);
         times(at.Head, at.Torso, J.Head); spin(at.Head, 2, lerp(a(step), a(step + 1), k)); spin(at.Head, 1, 5); shift(at.Head, 0, 0, talking ? Math.abs(Math.sin(t * 17)) * 0.08 : 0);

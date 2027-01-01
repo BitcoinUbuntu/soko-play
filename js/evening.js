@@ -49,7 +49,7 @@
   { const [x, z] = by(BOARD, 2.15, -0.10); man(x, z, facing(x, z, ...by(BOARD, 1.2, 0.5)), { fem: false, face: 6, wear: "straw", cloth: "#d8432f", print: 0, out: true }); }
   // The man at the back who nearly goes home, his basket on the ground beside him.
   const LEAVER = [3.3, -22.3, facing(3.3, -22.3)]; man(...LEAVER, { fem: false, face: 1, wear: "crop", cloth: "#4f9a6a", print: 0, leaves: true });
-  for (const f of SK.eveningHands.FOLK) FOLK.push(f); // and those who come for the hands (js/evening-hands.js): last, for the same reason
+  for (const f of SK.eveningHands.FOLK) FOLK.push(f); for (const f of SK.eveningMorning.CHOIR) FOLK.push(f); for (const f of SK.marketPeople.FOLK) FOLK.push(f); // and those who come for the hands (js/evening-hands.js): last, for the same reason
 
   // ---- Building ----
   // All of it, or what is there the morning after: the table, empty but for a paper pinned to it (`"left"`, the bad ending), or the
@@ -146,7 +146,7 @@
 
   // ---- Coming and going ----
   // `want` asks; `update` waits until neither the stage nor the two empty places can be seen, or does it at once when told to.
-  const direct = ({ world, people, you, click }) => {
+  const direct = ({ world, people, where, you, click }) => {
     const { crowd, cast } = people, folk = crowd.evening, own = world.stalls.kito, kept = own && { x: own.x, z: own.z, yaw: own.yaw, front: own.front }, home = {};
     let on = "", asked = "", inLine = 0, turns = 0;
     const first = folk.filter(p => p.first), JOINS = JOIN.map(i => folk[i]), late = folk.filter(p => p.late), MOST = 24;
@@ -263,19 +263,19 @@
     const written = lied => { board.set("full", lied); chalk.visible = false; prof.load = null; };
     // ---- Mzee Kito gets up from his stool, goes to his blackboard and writes his sum. Then he turns round to them, and stays until he has been heard ----
     const kito = cast.kito, bit = node({ geometry: chalk.geometry, visible: false }), SUMS = (([x, z]) => [x, z, facing(x, z, ...by(BOARD, -0.30, 0))])(by(BOARD, -0.78, 0.50)), FACES = by(BOARD, -1.02, 0.42), SPEAKS = BOARD.yaw - 0.12; add(kito.body, bit);
-    const ks = { does: "", t: 0, p: [-0.17, 1.0, 0.30], at: [0, 0] };
+    const KNOCKS = (([x, z]) => [x, z, BOARD.yaw + PI - 0.75])(by(BOARD, -1.06, 0.36)), ks = { what: "sum", does: "", t: 0, p: [-0.17, 1.0, 0.30], at: [0, 0] };
     const toKito = (x, y, z) => { const [wx, wz] = by(BOARD, x, z), n = kito.node, dx = wx - n.position.x, dz = wz - n.position.z, c = Math.cos(n.rotation.y), s = Math.sin(n.rotation.y); return [dx * c - dz * s, y - n.position.y, dx * s + dz * c]; };
     const chalks = (r, t, talks) => {
-      const nib = ks.does === "write" ? board.nib() : null, D = SK.move.drift;
+      const hit = ks.t % 0.42 / 0.42, nib = ks.does === "write" ? board.nib() : ks.does === "knock" ? [-0.70, 1.22, ks.t > 0.5 && ks.t < 2.18 ? 0.085 * Math.pow(Math.abs(Math.cos(hit * PI)), 0.7) : 0.10] : null, D = SK.move.drift;
       if (nib) { ks.p = toKito(nib[0], nib[1], 0.026 + nib[2]); r.touch(-1, ks.p, unit([0.35, 0.42, 0.84]), unit([0.80, -0.55, -0.10]), "pinch", 0.9); r.fixed = true; r.gaze(Math.atan2(ks.p[0], ks.p[2]) * 0.9, Math.atan2(1.60 - ks.p[1], Math.hypot(ks.p[0], ks.p[2])) * 0.8); r.bow = Math.max(0, 1.12 - nib[1]) * 0.5; }
       else { const w = talks ? 1 : 0.15; r.touch(-1, [-0.215 + D(t * 1.3, 4) * 0.030 * w, 1.03 + D(t * 1.8, 5) * 0.045 * w, 0.290 + D(t * 1.1, 6) * 0.025 * w], unit([0.35, 0.45, 0.80]), unit([0.85, -0.35, -0.15]), "pinch", 0.8); }
       r.after = () => { const [x, y, z] = r.pinch(-1); bit.position.x = x; bit.position.y = y; bit.position.z = z; bit.rotation.x = 1.25; bit.rotation.y = 0.5; };
     };
     // "" on his stool, "rise" from there to the board, "said" everything written and his face to the market.
-    const sums = how => {
-      if (how === "" && !ks.does) return; const s = SEATS.kito; ks.does = how; ks.t = 0; kito.led = !!how; kito.setWalk(0); kito.load = null; bit.visible = false;
-      if (how !== "said") { kito.stand(0); if (on === "evening") goes(kito, s.x, s.z, s.yaw); board.sum(how ? "begin" : board.wrote ? "done" : ""); }
-      else { board.sum("done"); board.wrote = true; kito.stand(1, s); goes(kito, ...FACES, SPEAKS); kito.load = chalks; bit.visible = true; }
+    const sums = (how, what = ks.what) => {
+      if (how === "" && !ks.does) return; ks.what = what; const s = SEATS.kito; ks.does = how; ks.t = 0; kito.led = !!how; kito.setWalk(0); kito.load = null; bit.visible = false;
+      if (how !== "said") { kito.stand(0); if (on === "evening") goes(kito, s.x, s.z, s.yaw); if (how === "knock") { kito.stand(1, s); goes(kito, ...KNOCKS); kito.load = chalks; bit.visible = true; } else board.sum(how ? "begin" : board.wrote ? "done" : "", how ? what : board.wrote || "sum"); }
+      else { board.sum("done", what); board.wrote = what; kito.stand(1, s); goes(kito, ...FACES, SPEAKS); kito.load = chalks; bit.visible = true; }
     };
     const rising = dt => {
       const s = SEATS.kito, n = kito.node, M = SK.math; ks.t += dt;
@@ -285,11 +285,13 @@
         const dx = SUMS[0] - n.position.x, dz = SUMS[1] - n.position.z, left = Math.hypot(dx, dz), way = left < 0.22 ? SUMS[2] : Math.atan2(dx, dz), off = M.turn(way - n.rotation.y), v = Math.min(0.85, 0.05 + ks.t * 1.2, 0.08 + left * 1.8) * Math.max(0.12, 1 - Math.abs(off) * 0.6), go = Math.min(left, v * dt);
         if (left > 0.004) { n.position.x += dx / left * go; n.position.z += dz / left * go; n.position.y = world.groundAt(n.position.x, n.position.z); }
         n.rotation.y = M.turn(n.rotation.y + off * M.damp(5, dt)); const w = left > 0.03 ? v : Math.min(0.3, Math.abs(off) * 0.8); kito.setWalk(w < 0.03 ? 0 : (Math.sqrt(0.3025 + 2.535 * w) - 0.55) / 0.9);
-        if (left < 0.01 && Math.abs(off) < 0.04) { kito.setWalk(0); ks.does = "write"; ks.t = 0; board.sum("go"); }
-      } else if (ks.does === "write" && board.summed) { board.wrote = true; ks.does = "turn"; ks.t = 0; }
+        if (left < 0.01 && Math.abs(off) < 0.04) { kito.setWalk(0); ks.does = "write"; ks.t = 0; board.sum("go", ks.what); }
+      } else if (ks.does === "write" && board.summed) { board.wrote = ks.what; ks.does = "turn"; ks.t = 0; }
       else if (ks.does === "turn" && ks.t > 0.5) { const off = M.turn(SPEAKS - n.rotation.y), dx = FACES[0] - n.position.x, dz = FACES[1] - n.position.z, left = Math.hypot(dx, dz), go = Math.min(left, 0.22 * dt); if (left > 1e-4) goes(kito, n.position.x + dx / left * go, n.position.z + dz / left * go, n.rotation.y); n.rotation.y = M.turn(n.rotation.y + Math.sign(off) * Math.min(Math.abs(off), Math.min(1.5, 0.2 + Math.abs(off) * 2.2) * dt)); kito.setWalk(Math.abs(off) > 0.05 || left > 0.02 ? 0.22 : 0); if (Math.abs(off) < 0.002 && left < 0.001) ks.does = "said"; }
     };
-    const heard = () => { if (ks.does && ks.does !== "said") sums("said"); }; // on to the next line: he has finished
+    // The chalk is heard as long as it is on the board, pull after pull.
+    let pull = 0; const pulls = dt => { const n = board.nib() || board.pen(); if (!n || n[2] > 0.015) { pull = 0; return; } if ((pull -= dt) <= 0) { pull = 0.15 + Math.random() * 0.09; SK.sceneSound.beat("chalk", 0.85); } };
+    const heard = () => { if (ks.does === "knock") sums(""); else if (ks.does && ks.what === "both") { board.wrote = "both"; sums(""); } else if (ks.does && ks.does !== "said") sums("said"); }; // on to the next line: he has finished
     // ---- Sunday with his broom of palm ribs. He walks past the Professor to PoWBoT, puts the broom down, takes the towel from his shoulder and polishes PoWBoT's head ----
     const sunday = cast.sunday, YOU = [STAGE.x - 0.9, STAGE.z + 3.1, PI], SHINES = [0.54, -34.88, 0.10], STOPS = [-0.04, -35.02], TALKS = [-0.30, -34.98], FROM_STEPS = [-2.35, -35.20], BACK = [-0.62, -0.50], DOWN = [[-0.534, 1.134, -34.693], [-0.39, -0.004, -0.921]], FLOOR = 0.034, OUT = [1.25, 2.72, -31.4]; // the last: where he looks while he is polished
     const held2 = node({ geometry: broomShape(), matrix: SK.math.mat4.create(), visible: false }), lying = node({ geometry: held2.geometry, matrix: SK.math.mat4.create(), visible: false }), cloth = towel(), rag = node({ geometry: cloth.geometry, visible: false }); add(sunday.body, held2, rag); add(crowd.root, lying);
@@ -366,7 +368,7 @@
     const goes = (c, x, z, yaw) => { const n = c.node; n.position.x = x; n.position.z = z; n.position.y = world.groundAt(x, z); n.rotation.y = yaw; };
     // Everything as it is when the evening begins.
     const fresh = () => {
-      cash.off(!done); goat.off(); hands.down(); hands.away(false); hands.bread.eyes = null; k.to = ""; basketIs(""); board.wrote = false; sums(""); board.sum(""); written(false); board.set(""); reads(false); drive.t = -1; drives(0); peels(true); crowd.hide(bosco, false); crowd.hide(below, true); putDown.visible = loud.visible = false; cone.position.z = 0; turned(false); books.begin(on === "evening"); const h = prof.home; goes(prof, h.x, h.z, h.yaw);
+      cash.off(!done); goat.off(); night.clear(); scene.off(); acts.clear(); hands.down(); hands.away(false); hands.bread.eyes = null; k.to = ""; basketIs(""); board.wrote = false; sums(""); board.sum(""); written(false); board.set(""); reads(false); drive.t = -1; drives(0); peels(true); crowd.hide(bosco, false); crowd.hide(below, true); putDown.visible = loud.visible = false; cone.position.z = 0; turned(false); books.begin(on === "evening"); const h = prof.home; goes(prof, h.x, h.z, h.yaw);
       for (const p of folk) if (p.act === "watch" && !p.trek) p.yaw = p.node.rotation.y = p.from[2];
     };
     // The crowd turns round to what happens behind it, or at the blackboard; not one of them quite straight.
@@ -402,12 +404,14 @@
     const atTable = () => { if (!hers.row || all[0] === adjoa) return; const [a, b] = first; all = [adjoa, ...first.slice(2), ...JOINS, a, b, ...late]; for (const p of all) if (p.trek) p.trek = null; stretch(Math.max(inLine, begins()), false, true); };
     // The traders come to the stage, or go home again.
     const gathered = on => {
-      const n = inLine; hers.row = null; stretch(0); books.load = books.bears; books.traders(on); tells.traders(on); if (!on) { mulenga.load = vusi.load = null; mu.up = vu.up = false; mu.t = -1; } vu.row = on ? [vusi.node.position.x, vusi.node.position.z, vusi.node.rotation.y] : null; mu.row = on ? [mulenga.node.position.x, mulenga.node.position.z, mulenga.node.rotation.y] : null; z.row = on ? [ziada.node.position.x, ziada.node.position.z, ziada.node.rotation.y] : null; z.t = -1; ziada.led = false; ziada.setWalk(0); carries(on ? "under" : ""); su.row = null; polish(""); su.row = on ? [sunday.node.position.x, sunday.node.position.z, sunday.node.rotation.y] : null; sunday.load = on ? sweeps : null; su.lay = su.fell = -1; held2.visible = on; lying.visible = false; hers.row = on ? [adjoa.node.position.x, adjoa.node.position.z, adjoa.node.rotation.y] : null; fresh();
+      let n = inLine; if (n > MOST) { n = first.length + (on ? 0 : 1); crowd.setLong(null); } hers.row = null; stretch(0); // the queue as far as Njeri's is only there while it is told
+      books.load = books.bears; books.traders(on); tells.traders(on); if (!on) { mulenga.load = vusi.load = null; mu.up = vu.up = false; mu.t = -1; } vu.row = on ? [vusi.node.position.x, vusi.node.position.z, vusi.node.rotation.y] : null; mu.row = on ? [mulenga.node.position.x, mulenga.node.position.z, mulenga.node.rotation.y] : null; z.row = on ? [ziada.node.position.x, ziada.node.position.z, ziada.node.rotation.y] : null; z.t = -1; ziada.led = false; ziada.setWalk(0); carries(on ? "under" : ""); su.row = null; polish(""); su.row = on ? [sunday.node.position.x, sunday.node.position.z, sunday.node.rotation.y] : null; sunday.load = on ? sweeps : null; su.lay = su.fell = -1; held2.visible = on; lying.visible = false; hers.row = on ? [adjoa.node.position.x, adjoa.node.position.z, adjoa.node.rotation.y] : null; fresh();
       all = [...first, ...JOINS, ...late]; if (on) all.splice(2, 0, adjoa); hold(on ? "tin" : ""); stretch(n && n + (on ? 1 : -1));
     };
     // Whoever speaks in the queue turns out of it, so that we see her face.
     const speaks = who => {
-      if (who) { if (who === "speciose") cash.stop([1.95, -27.73]); else if (who !== "you") cash.homewards(); hands.down(); tells.heard(who); books.heard(who); rests(); heard(); shone(who); if (who !== "vusi") switches(false); else if (vu.up && !vu.off) vu.t = 0.9; }
+      if (who && waits) waits = false; // his own line, told with no picture of its own: what comes later still comes
+      else if (who) { dayOver(); if (later) { const f = later[1]; later = null; f(); } armDown(); scene.speaks(who); if (who === "speciose") cash.stop([1.95, -27.73]); else if (who !== "you") cash.homewards(); hands.down(); tells.heard(who); books.heard(who); night.speaks(who); rests(); heard(); shone(who); if (who !== "vusi") switches(false); else if (vu.up && !vu.off) vu.t = 0.9; }
       if (mu.up && who === "mulenga") mu.shy = 0;
       if (z.at === "beside" && z.row) { if (z.t >= 0 && who) isAt("beside"); if (z.t < 0) ziada.node.rotation.y = who === "ziada" ? -0.95 : z.yaw; }
       if (hers.row && all.indexOf(adjoa) < inLine && adjoa.load) adjoa.node.rotation.y = who !== "adjoa" ? hers.yaw : all[0] === adjoa ? 2.05 : 3.55; };
@@ -423,6 +427,10 @@
       under: { eye: [-6.3, 0.95, -20.6], look: [-3.0, 0.55, -19.0], tall: { eye: [-6.9, 1.2, -21.2], look: [-3.0, 0.65, -19.0] }, at: [-3.4, -19.1], key: [-4.4, 1.9, -20.6] },
       lies: { eye: [-3.05, 1.30, -33.30], look: [-1.02, 0.56, -32.42], tall: { eye: [-4.05, 1.75, -33.35], look: [-1.10, 0.36, -32.80] }, at: [-1.2, -31.5], key: [-2.2, 1.9, -33.0] },
       ear: { eye: [-2.15, 0.98, -33.48], look: [-1.22, 0.47, -32.98], tall: { eye: [-2.45, 1.05, -33.45], look: [-1.26, 0.40, -33.06] }, at: [-1.3, -32.8], key: [-1.9, 1.6, -34.2] },
+      arm: { eye: [0.42, 2.05, -33.0], look: [0.72, 1.90, -34.9], tall: { eye: [-0.35, 2.3, -31.6], look: [0.42, 1.55, -34.9] }, at: [0.4, -34.6], key: [0.0, 2.9, -33.4] },
+      stands: { eye: [-2.7, 2.2, -29.6], look: [0.1, 2.0, -35.4], tall: { eye: [-2.2, 2.2, -29.0], look: [0.4, 1.7, -35.4] }, at: [0.4, -34.6] },
+      oversees: { eye: [-0.25, 2.75, -37.3], look: [0.75, 1.55, -31.5], tall: { eye: [-0.1, 2.95, -37.7], look: [0.75, 1.2, -31.5] } },
+      greets: { eye: [-0.10, 2.05, -32.75], look: [0.45, 1.76, -34.9], tall: { eye: [-0.35, 2.3, -31.6], look: [0.42, 1.55, -34.9] }, at: [0.4, -34.6] },
       hands: { eye: [3.72, 2.10, -29.05], look: [3.35, 1.50, -25.5], tall: { eye: [4.95, 2.25, -29.0], look: [3.35, 1.42, -26.2] } },
       bread: { eye: [-3.95, 1.95, -24.95], look: [-4.30, 1.42, -21.7], tall: { eye: [-3.5, 2.1, -26.0], look: [-3.95, 1.30, -21.7] }, at: [-3.8, -21.8], key: [-2.4, 2.8, -23.6] },
       count: { eye: [-0.5, 3.0, -34.6], look: [0.5, 1.0, -24.0], tall: { eye: [-0.6, 3.4, -35.4], look: [2.9, 0.7, -25.5] } },
@@ -439,6 +447,7 @@
       goes: { eye: [3.7, 1.80, -25.8], look: [4.55, 1.05, -20.5], tall: { eye: [3.9, 1.9, -26.5], look: [4.55, 0.65, -20.5] }, at: [4.6, -21.2] },
       long: { eye: [-14.9, 6.7, 26.0], look: [-13.7, 0.4, 2.4], tall: { eye: [-15, 9.5, 28], look: [-15, -3, 8] } }, // from Njeri's, along it to the stage
       desk: { eye: [-2.2, 2.1, -32.6], look: [-5.4, 0.5, -30.1], tall: { eye: [-1.5, 2.7, -33.2], look: [-5.05, -0.3, -30.35] } },
+      knocks: { eye: [4.35, 1.62, -29.35], look: [4.95, 1.22, -31.6], tall: { eye: [4.10, 1.75, -29.25], look: [5.0, 1.0, -31.6] }, at: [4.9, -31.5], key: [4.4, 2.2, -29.8] },
       sums: { eye: [5.45, 1.80, -28.9], look: [4.72, 1.13, -31.6], tall: { eye: [5.6, 3.0, -26.9], look: [4.75, 0.5, -31.6] }, at: [4.7, -31.5], key: [5.0, 2.2, -30.0] },
       strides: { eye: [-0.75, 2.75, -31.0], look: [-0.55, 1.80, -35.2], tall: { eye: [-0.55, 3.1, -28.2], look: [-0.38, 1.15, -35.2] }, at: [0.0, -35.0], key: [0.6, 3.0, -33.2] },
       shines: { eye: [1.35, 3.05, -32.50], look: [0.02, 1.92, -35.0], tall: { eye: [1.45, 3.1, -31.6], look: [0.22, 1.55, -35.0] }, at: [0.0, -35.0], key: [1.1, 3.0, -33.6] },
@@ -468,15 +477,83 @@
     };
     // Bosco's goat, in the true ending: out from under the lorry between the cab and the tank; then to PoWBoT's left wheel, for the rest of the evening.
     const BED = GOAT, UNDER = [LORRY.x - 0.18, LORRY.z - 0.33, -PI / 2], OUTSIDE = [[-4.05, -19.05], [-4.75, -20.4], [-5.0, -22.0]], NEAR = [-1.42, -30.7, PI], UPTO = [[-1.46, -32.02], [BED[0] - 0.10, BED[1]]];
+    // PoWBoT's right arm (js/people-bot-reach.js). For this he stands on the stage, where he can be seen, and at the next cut he is back on the ground.
+    const arm = SK.botReach.create(people.bot), POST = [0.54, -34.88, 0.10], OVER = [0.15, 1.95, -31.5]; let came = null;
+    const arms = (does, sight) => { if (!came) came = where(); you(...POST); arm.set(does); people.bot.feel(does === "rises" || does === "held" ? "Surprised" : null); return sight; };
+    const armDown = () => { if (!came) return false; arm.set(""); you(...came); came = null; return true; };
+    let clock = 0, waits = false, later = null; // [seconds, what the picture shows from then on]
     let turned2 = null; // the picture that comes in the middle of a line
     const WORDS = { two: 2, three: 3, four: 4, six: 6 };
+    const acts = SK.acts.create({ root: crowd.root }), morn = SK.eveningMorning.create({ world, cast, crowd, folk, hands, acts, root: crowd.root }), night = SK.eveningNight.create({ world, cast, crowd, acts, root: crowd.root, goes, arm }), scene = SK.eveningStage.create({ world, cast, crowd, folk, acts, arm, you, goes, where, root: people.crowd.root, hands, table: TABLE }); Object.assign(world.evening, { morn, acts, night, scene });
+    // LOST GOAT, on the board at the gate: somebody has been there with a pen, and so has the goat.
+    let pen = null; const found = () => {
+      if (!pen) {
+        const K = () => SK.kit.mesh(), Y = -0.45, c = Math.cos(Y), s = Math.sin(Y), m = SK.math.mat4.create(), k = K(); SK.acts.upright(m, 6.6 + s * 0.060, 1.75, 37.2 + c * 0.060, Y); const A = SK.acts, U = v => -v;
+        A.letters(k, "FOUND", -0.33, U(0.150), 0.155, 0, "#2457c5", 0.026); for (const [a, b, d, e] of [[-0.335, 0.440, 0.000, 0.470], [-0.330, 0.474, 0.004, 0.440]]) A.line(k, [[a, U(b)], [d, U(e)]], 0.014, 0.0004, "#2457c5");
+        // The bites: one piece of the board's colour over the corner, with a row of round hollows along the paper.
+        const bite = [[0.566, -0.100]], from = [0.566, 0.090], to = [0.345, -0.100]; for (let i = 0; i < 4; i++) for (let j = i ? 1 : 0; j <= 6; j++) { const t = (i + j / 6) / 4, q = Math.sin(j / 6 * PI) * 0.034; bite.push([from[0] + (to[0] - from[0]) * t - q * 0.66, from[1] + (to[1] - from[1]) * t + q * 0.75]); }
+        k.face({ points: bite.map(([x, y]) => [x, 0.0012, U(y)]), color: "#2f4a45" });
+        pen = node({ geometry: k.done(), matrix: m, castShadow: false }); add(crowd.root, pen);
+      }
+      pen.visible = true; return { eye: [6.6 - 0.435 * 1.55 + 0.10, 2.02, 37.2 + 0.90 * 1.55], look: [6.66, 1.98, 37.2], tall: { eye: [6.6 - 0.435 * 2.5 + 0.06, 1.98, 37.2 + 0.90 * 2.5], look: [6.66, 1.72, 37.2] }, at: [6.2, 38.2], key: [5.6, 3.0, 39.4] };
+    };
+    // The day after the bad ending, from stall to stall. Nobody has much to say to him. Each is one picture, and gone at the next line.
+    const day = { out: null, busy: null }, dayOver = () => { if (day.busy) { acts.stop(day.busy); acts.gone("broomPalm"); day.busy = null; } if (day.out) { const p = day.out; p.always = p.shown = p.posed = false; p.eyes = null; crowd.hide(p, true); crowd.place(p, ...p.from, true); day.out = null; } };
+    const at2 = (c, x, y, z) => { const h = c.home, a = h.yaw || 0; return [h.x + x * Math.cos(a) + z * Math.sin(a), (h.y || 0) + y, h.z - x * Math.sin(a) + z * Math.cos(a)]; };
+    const calls = (c, x, z, sight) => { const p = at2(c, x, 0, z), q = at2(c, 0, 0, 0); if (!came) came = where(); you(p[0], p[2], Math.atan2(q[0] - p[0], q[2] - p[2])); const v = at2(c, sight[3], sight[4], sight[5]), e = at2(c, sight[0], sight[1], sight[2]), up = at2(c, sight[0] * 1.2, sight[1] + 0.15, sight[2] * 1.45); return { eye: e, look: v, tall: { eye: up, look: [v[0], v[1] - 0.12, v[2]] }, at: [q[0], q[2]], key: at2(c, 0.6, 2.3, 1.8) }; };
+    const brooms = c => { day.busy = c; const S = i => { const x = Math.sin(i * PI / 2) * 0.10; return [[0.105 - x, 0.92, 0.300], [-0.10, -0.80, 0.58], [-0.94, 0.10, -0.10], "cane", 0.8]; }, L = i => { const x = Math.sin(i * PI / 2) * 0.07; return [[0.030 + x, 1.10, 0.235], [-0.55, -0.35, 0.75], [-0.30, -0.80, -0.50], "cane", 0.8]; }; acts.play(c, { stays: true, looks: true, keys: Array.from({ length: 24 }, (_, i) => [i * 0.42, { R: S(i), L: L(i), gaze: [Math.sin(i * PI / 2) * 0.12, 0.52], bow: 0.22 }]), things: [{ of: "broomPalm", in: [0, 0, 0, PI, 0, 0], keys: [[0, "R"]] }] }); };
+    const tells2 = text => {
+      if (/^Njeri says it to her customer/.test(text)) { const c = cast.njeri, p = day.out = folk.find(q => q.comes === "first"), a = at2(c, 0.55, 0, 1.25), b = at2(c, 0, 0, 0); crowd.place(p, a[0], a[2], Math.atan2(b[0] - a[0], b[2] - a[2]), true); p.always = p.shown = p.posed = true; p.act = "watch"; p.trek = null; p.hands = null; p.eyes = [b[0], b[2]]; crowd.hide(p, false); return calls(c, -1.15, 1.35, [-0.9, 1.75, 3.7, -0.45, 1.12, 0.4]); }
+      if (/^You go from stall to stall/.test(text)) return calls(cast.graca, -0.95, 0.95, [0.7, 1.55, 3.3, -0.75, 1.10, 0.3]);
+      if (/^Sunday does not shout/.test(text)) { brooms(cast.sunday); return calls(cast.sunday, -0.95, 1.05, [0.6, 1.55, 3.2, -0.72, 1.06, 0.3]); }
+      if (/^By evening the orange stickers are still/.test(text)) return calls(cast.sunday, -0.75, 1.9, [0.9, 1.60, 4.3, -0.55, 1.45, -0.5]);
+      return null;
+    };
     const tell = text => {
-      if (on === "names") return /^The blackboard is still here/.test(text) ? SIGHTS.sheet : null;
+      const early = morn.tell(text); if (early !== undefined) return early;
+      if (on === "names") return /^The blackboard is still here/.test(text) ? SIGHTS.sheet : /^Somebody has crossed out the word LOST/.test(text) ? found() : null;
       if (on === "left") cast.ziada.attend?.(true); // she has put her work down before he gets to her
+      if (on === "left") { dayOver(); armDown(); const d = tells2(text); if (d) return d; }
       if (on === "left" && /^At her bench, Ziada is not humming/.test(text)) return SIGHTS.tin;
       if (on === "left" && /^Ziada puts the screw back into the tin/.test(text)) { tied = true; bench(); return SIGHTS.shut; }
-      if (on === "left") return /^It is the next morning|^The paper on the table/.test(text) ? SIGHTS.paper : /orange robot is still on its box/.test(text) ? SIGHTS.empty : null;
-      if (!on) return null;
+      if (on === "left") return /^It is the next morning|^The paper on the table/.test(text) ? SIGHTS.paper : /orange robot is still on its box/.test(text) ? (cast.other.spends(true), SIGHTS.empty) : null;
+      if (!on) {
+        if (/^The stage is empty\. You go up the steps/.test(text)) return arms("", SIGHTS.stands);
+        if (/^From the stage you can see all seven/.test(text)) return arms("", SIGHTS.oversees);
+        if (/^You lift your right arm, and you wave\. Your arm/.test(text)) return arms("waves", SIGHTS.greets);
+        if (/^You put your arm down\./.test(text) && came) { arm.set("lowers"); return SIGHTS.greets; }
+        if (/^You keep both arms at your sides/.test(text)) return arms("", SIGHTS.greets);
+        return null;
+      }
+      armDown(); turned2 = later = null;
+      if (/^Adjoa has carried a plate of rice/.test(text)) { const [x, z] = by(BOARD, 1.25, 0.45), yaw = facing(x, z, 2, -25); goes(prof, x, z, yaw); hold(""); return night.serves(x, z, yaw); }
+      if (/^Somebody turns the music on/.test(text)) { written(false); return night.washes(); }
+      if (/^Njeri puts a bag of onions/.test(text)) { came = where(); you(...night.YOU); return night.onions(); }
+      if (/^The Professor takes his hand off the microphone/.test(text)) return scene.frees();
+      if (/^The loose screw lies in your hand/.test(text)) return scene.palm();
+      if (/^Chisomo holds out a yellow bow tie/.test(text)) return scene.gives();
+      if (/^The Professor does not take the banknotes/.test(text)) return scene.lays();
+      scene.back();
+      if (/^Graça climbs onto the stage/.test(text)) return scene.tapes();
+      if (/^Sunday starts towards the stage/.test(text)) { later = [3.4, () => { scene.back(); prof.setMood("laugh"); return "professor"; }]; return scene.holds(); }
+      if (/\bputs the hat on\b/.test(text)) { later = [3.0, () => scene.recoils()]; waits = true; return null; }
+      if (/^"Trust the rain!" says the orange robot, and it waves/.test(text)) { cast.other.setTalking(true); return SIGHTS.rain; }
+      if (/^Njeri shuts her mouth hard/.test(text)) { cast.njeri.setMood("busy"); return "njeri"; }
+      if (/^Njeri holds up her phone with a bill/.test(text)) { later = [3.0, () => { scene.back(); tells.looks(true); return "professor"; }]; return scene.bill(); }
+      if (/^The Professor bows to Vusi/.test(text)) { later = [3.3, () => { scene.back(); stretch(Math.min(MOST, inLine + 2), true); return SIGHTS.queue; }]; return scene.bows(); }
+      if (/^Sunday comes to the front/.test(text)) return scene.front();
+      if (/^In the front row, Mzee Kito puts down his chalk/.test(text)) return scene.chalk(true, SEATS);
+      if (/^The Professor does not answer\. Mzee Kito picks up/.test(text)) { later = [2.2, () => scene.chalk(false, SEATS)]; waits = true; prof.setMood("wary"); return "professor"; }
+      if (books.noting) books.book("");
+      if (/^Chisomo has a folded banknote in his hand/.test(text)) return scene.pockets(SEATS.chiso);
+      if (/says a woman with a child/.test(text)) return scene.mother();
+      if (/^You go up onto the stage\. The Professor puts his hand/.test(text)) return scene.hush();
+      if (/^You speak into the microphone, and/.test(text)) return scene.micro();
+      if (/^You speak into the microphone\. The Professor stops/.test(text)) { later = [2.4, () => { scene.back(); prof.setMood("wary"); return "professor"; }]; return scene.micro(); }
+      if (/^The Professor stops smiling/.test(text)) { prof.setMood("wary"); return "professor"; }
+      if (/^(Nobody in the crowd moves\. (A|The) woman picks up)/.test(text)) return scene.child();
+      if (/^For a long time nobody answers\. Then Chisomo/.test(text)) return scene.climbs();
+      if (night.does) { night.clear(); if (/blackboard|sentence/.test(text)) { const s = SEATS.chiso; goes(cast.chiso, s.x, s.z, s.yaw); cast.chiso.ground(true); } }
       let m;
       if (/^Baba Tunde puts up his hand/.test(text)) { hands.up(1); return SIGHTS.hands; }
       if (/^At the back, the bread man/.test(text)) { hands.up(2); return SIGHTS.bread; }
@@ -493,8 +570,10 @@
       if (/^The Professor holds up a thick book/.test(text)) { polish(""); books.book("up"); return SIGHTS.raises; }
       if (/He opens his thick book at the last page/.test(text)) { polish(""); switches(false); books.book("read"); return SIGHTS.reads; }
       if (/^Mulenga opens his old laptop/.test(text)) { books.laptop("types"); return SIGHTS.types; }
-      if (/Mulenga stands in the crowd with his laptop open/.test(text)) { books.laptop("shuts"); return "mulenga"; }
-      if (/^Mzee Kito stands up from his chair/.test(text)) { sums("rise"); return SIGHTS.sums; }
+      if (/Mulenga stands in the crowd with his laptop open/.test(text)) { later = [2.4, () => { armDown(); books.laptop("shuts"); return "mulenga"; }]; return arms("waves", SIGHTS.arm); }
+      if (/^Mzee Kito stands up from his chair/.test(text)) { sums("rise", "sum"); return SIGHTS.sums; }
+      if (/^In the front row, Mzee Kito writes two sentences/.test(text)) { sums("rise", "both"); return SIGHTS.sums; }
+      if (/^In the front row, Mzee Kito knocks/.test(text)) { sums("knock"); return SIGHTS.knocks; }
       if (/^Sunday climbs onto the stage/.test(text)) { sums(""); polish("walk"); return SIGHTS.strides; } // Mzee Kito has been heard: at this cut he sits down again, and the sum stays
       if (/^Sunday puts down the broom\. He takes the cloth/.test(text)) { polish("rub"); return SIGHTS.shines; }
       polish("");
@@ -504,8 +583,10 @@
       if (/^Ziada comes through the crowd/.test(text)) { isAt("row"); isAt("beside", true); return SIGHTS.comes; }
       if (/^Ziada climbs onto the stage/.test(text)) { isAt("stage"); return SIGHTS.climbs; }
       if (/^Ziada unties the wire/.test(text)) { isAt("stage"); carries("open"); return SIGHTS.inside; }
-      if (/^Ziada presses a button/.test(text)) { isAt("stage"); carries("open"); z.press = 1; return SIGHTS.plays; }
-      if (/^Your right arm (shakes|goes up)/.test(text)) return SIGHTS.plays;
+      if (/^Ziada presses a button/.test(text)) { isAt("stage"); carries("open"); z.press = 1; later = [2.6, () => arms("rises", SIGHTS.arm)]; return SIGHTS.plays; }
+      if (/^Your right arm shakes/.test(text)) { isAt("stage"); carries("open"); return arms("held", SIGHTS.arm); }
+      if (/^Your right arm goes up/.test(text)) { isAt("stage"); carries("open"); return arms("waves then", SIGHTS.arm); }
+      if (/^You lift your right arm, and you begin to wave/.test(text)) return arms("waves", SIGHTS.arm);
       if (/^Mulenga has carried his own/.test(text)) { isAt("row"); carries("under"); brings(true); mu.shy = 1; return SIGHTS.shoes2; }
       if (/^Mulenga plays the tape that he found/.test(text)) { brings(true); mu.press = 1; mu.t = 0; return SIGHTS.slow; }
       if (/^"Trust the rain!" says the Professor's orange robot, in the same/.test(text)) { brings(true); mu.press = 1; cast.other.setTalking(true); return SIGHTS.rain; }
@@ -518,7 +599,7 @@
       if (/^A queue forms at the table/.test(text)) { if (inLine < 3) stretch(3); stretch(Math.max(begins(), inLine), true); return SIGHTS.queue; }
       else if ((m = /\b(two|three|four|six) more people join the queue/i.exec(text))) stretch(Math.min(MOST, inLine + WORDS[m[1].toLowerCase()]), true) || /behind Adjoa/.test(text) ? SIGHTS.queue : null;
       else if (/Four people leave the queue/.test(text)) { stretch(Math.max(begins(), inLine - 4), true); return SIGHTS.queue; }
-      else if (/goes to join the queue/.test(text)) stretch(Math.min(MOST, inLine + 1), true);
+      else if (/goes to join the queue/.test(text)) { stretch(Math.min(MOST, inLine + 1), true); return SIGHTS.queue; }
       else if (/^Adjoa turns round in the queue/.test(text)) return "adjoa";
       else if (/Adjoa has reached the table/.test(text)) { atTable(); hers.reach = 1; return SIGHTS.desk; }
       else if (/walk back to the table/.test(text)) { atTable(); stretch(Math.min(MOST, inLine + 3), true); return SIGHTS.desk; }
@@ -534,29 +615,29 @@
       // The last five names are written while we look on; then every name is there, and what he has paid.
       else if (/^So the people say their names/.test(text)) { write(); return SIGHTS.names; }
       else if (/^The people who paid a fee tonight/.test(text)) { cash.off(); written(false); const [x, z] = by(BOARD, 1.25, 0.45); goes(prof, x, z, facing(x, z, 2, -25)); return SIGHTS.owed; }
-      else if (/^Chisomo picks up his two banknotes/.test(text)) { written(false); reads(true); const [x, z] = by(BOARD, 2.3, 2.2); goes(prof, x, z, facing(x, z, ...by(BOARD, 0, 0))); return SIGHTS.finds; }
-      else if (/^(Baba Tunde nods|Somebody turns the music on)/.test(text)) { if (reader.touches) { const [x, z] = by(BOARD, 1.25, 0.45); goes(prof, x, z, facing(x, z, 2, -25)); } reads(false); written(false); return null; }
+      else if (/^Chisomo picks up his two banknotes/.test(text)) { acts.gone("stamp"); written(false); reads(true); const [x, z] = by(BOARD, 2.3, 2.2); goes(prof, x, z, facing(x, z, ...by(BOARD, 0, 0))); return SIGHTS.finds; }
+      else if (/^(Baba Tunde nods)/.test(text)) { if (reader.touches) { const [x, z] = by(BOARD, 1.25, 0.45); goes(prof, x, z, facing(x, z, 2, -25)); } reads(false); written(false); return null; }
       else if (/^(At the bottom of the blackboard|Under your sentence are two)/.test(text)) { reads(false); written(true); return SIGHTS.told2; }
       else if (/^"Move your lorry, Bosco/.test(text)) { peels(false); const x = -4.0, z = -22.3; goes(cast.njeri, x, z, facing(x, z, -2.0, -21.5)); bosco.eyes = [x, z]; return SIGHTS.told; }
       else if (/^Bosco drives his coffee lorry/.test(text)) { crowd.hide(bosco, true); drive.t = 0; return SIGHTS.leaves; }
-      else if (/^You go on waving\. The queue grows/.test(text)) { crowd.setLong(QUEUE); hands.away(true); stretch(all.length); return SIGHTS.long; }
-      else if (/^Adjoa pays the fee/.test(text)) { atTable(); hers.reach = 1; return SIGHTS.desk; }
-      else if (/^The Professor writes every payment/.test(text)) { if (all[0] === adjoa) hold("tin"); return "professor"; } // the picture goes to him, though he says nothing
+      else if (/^You go on waving\. The queue grows/.test(text)) { later = [2.6, () => { armDown(); crowd.setLong(QUEUE); hands.away(true); stretch(all.length); return SIGHTS.long; }]; return arms("waves", SIGHTS.arm); }
+      else if (/^Adjoa pays the fee/.test(text)) { atTable(); hers.reach = 1; later = [3.0, () => { later = [3.2, () => scene.pays(hands.bread)]; return scene.pays(baba); }]; return SIGHTS.desk; }
+      else if (/^The Professor writes every payment/.test(text)) { if (all[0] === adjoa) hold("tin"); books.book("notes"); return "professor"; } // the picture goes to him, though he says nothing
       return null;
     };
     // Is anything of it in the picture? Three round patches of ground, against the way the eye looks; walls in between don't count.
     const SPOTS = [[0, -25, 13], [3, 5, 4], [2.4, 27, 6]];
     const seen = (eye, look) => { const lx = look.x - eye.x, lz = look.z - eye.z, l = Math.hypot(lx, lz) || 1; return SPOTS.some(([x, z, r]) => { const dx = x - eye.x, dz = z - eye.z, d = Math.hypot(dx, dz); return d < r + 1 || Math.acos(Math.max(-1, Math.min(1, (dx * lx + dz * lz) / (d * l)))) < 0.95 + Math.asin(Math.min(1, r / d)); }); };
     return {
-      get on() { return on === "evening"; }, get asked() { return asked === "evening"; }, get inLine() { return inLine; }, YOU, get small() { return on === "evening" && vu.off; }, get looks() { return goat.on ? goat.face : su.does === "rub" ? OUT : su.does ? [sunday.node.position.x, sunday.node.position.y + sunday.headY, sunday.node.position.z] : null; }, know, set, line, tell, gathered, speaks,
-      want(up) { asked = up; }, pats: p => goat.on === "rests" || goat.S.lies > 0.75 && goat.on ? Math.hypot(p.x - YOU[0], p.z - YOU[1]) < 0.1 && Math.abs(SK.math.turn(p.yaw - YOU[2])) < 0.1 : false, next() { const s = turned2; turned2 = null; return s; },
+      morn, acts, hands, arm, folk, get on() { return on === "evening"; }, get asked() { return asked === "evening"; }, get inLine() { return inLine; }, YOU, get small() { return on === "evening" && vu.off; }, get looks() { return came ? OVER : goat.on ? goat.face : su.does === "rub" ? OUT : su.does ? [sunday.node.position.x, sunday.node.position.y + sunday.headY, sunday.node.position.z] : null; }, know, set, line, tell, gathered, speaks,
+      want(up) { asked = up; }, pats: p => goat.on === "rests" || goat.S.lies > 0.75 && goat.on ? Math.hypot(p.x - YOU[0], p.z - YOU[1]) < 0.1 && Math.abs(SK.math.turn(p.yaw - YOU[2])) < 0.1 : false, over() { dayOver(); later = null; waits = false; scene.back(); return armDown(); }, next() { const s = turned2; turned2 = null; return s; },
       update(eye, look, dt) {
-        board.update(dt); if (ks.does && ks.does !== "said") rising(dt); if (z.t >= 0) comes(dt); if (su.does || su.lay >= 0) shines(dt); if (mu.t >= 0) beats(dt); if (vu.up) clicks(dt); books.update(dt); tells.update(dt); hands.update(dt); goat.update(dt);
+        acts.update(dt); night.update(dt); scene.update(dt); morn.update(dt, clock += dt); board.update(dt); pulls(dt); if (ks.does && ks.does !== "said") rising(dt); if (z.t >= 0) comes(dt); if (su.does || su.lay >= 0) shines(dt); if (mu.t >= 0) beats(dt); if (vu.up) clicks(dt); books.update(dt); tells.update(dt); hands.update(dt); goat.update(dt); arm.update(dt); if (arm.S.does === "waves then" && arm.S.t > 3.3) people.bot.feel("Surprised"); if (later && (later[0] -= dt) < 0) { const f = later[1]; later = null; turned2 = f(); }
         if (goat.on === "out" && goat.S.t > 3.0) { goat.nears(NEAR, UPTO, BED); turned2 = SIGHTS.lies; }
         // It shakes as the engine starts, gathers way backwards, and stops where the van can pass. On to the next line, and it is there already.
         if (drive.t >= 0) { drive.t += dt; const u = Math.min(1, Math.max(0, drive.t - 0.7) / 4.6), k = u * u * u * (u * (6 * u - 15) + 10); drives(WAY_OUT * k); lorry.position.y = Math.sin(drive.t * 46) * 0.004; lorry.rotation.x = Math.sin(Math.PI * 2 * u) * -0.010; }
         if (asked !== on && !seen(eye, look)) { set(asked); return true; } return false; }
     };
   };
-  SK.evening = { build, direct, FOLK, SEATS };
+  SK.evening = { build, direct, FOLK, SEATS, broomShape };
 })();
