@@ -174,8 +174,8 @@
     const BESIDE = [0.42, -32.55], UP = [-0.55, -34.25], z = { row: null, at: "", t: -1, yaw: 0, press: 0, from: [0, 0, 0] };
     const lay = (n, p, q) => { [n.position.x, n.position.y, n.position.z] = p; [n.rotation.x, n.rotation.y, n.rotation.z] = q; };
     // Where the tin is, how it is turned, and each hand: its place, the way of its fingers, the way of its palm. `b`: a finger on the tape player's button.
-    const P = { up: [0.180, 1.060, 0.060], ur: [-1.45, -1.45, 0], h: [0.300, 0.945, 0.120], hf: [-0.75, 0.10, 0.65], hq: [-0.1, 1, 0],
-      op: [0, 1.045, 0.300], or: [0.12, 0, 0], l: [0.03, 1.010, 0.295], lf: [-0.95, 0, 0.30], lq: [0, 1, 0], r: [-0.168, 1.080, 0.315], rf: [0.55, -0.15, 0.8], rq: [0.9, 0.3, -0.3], b: [-0.045, 1.125, 0.360], bf: [0.35, -0.75, 0.55], bq: [0.5, -0.4, -0.75] };
+    const P = { up: [0.180, 1.060, 0.060], ur: [-1.45, -1.45, 0], h: [0.225, 0.935, -0.015], hf: [-0.35, 0.08, 0.93], hq: [-0.05, 1, 0],
+      op: [0, 1.045, 0.300], or: [0.12, 0, 0], l: [0.03, 1.010, 0.295], lf: [-0.95, 0, 0.30], lq: [0, 1, 0], r: [-0.168, 1.080, 0.315], rf: [0.55, -0.15, 0.8], rq: [0.9, 0.3, -0.3], b: [-0.045, 1.125, 0.360], bf: [0.45, -0.60, 0.66], bq: [0.05, -0.75, -0.66] };
     const bears = r => {
       if (held.visible) {
         lay(held, P.op, P.or); r.plant(1, [P.l, unit(P.lf), unit(P.lq), "flat", 1]);

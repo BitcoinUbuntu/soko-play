@@ -237,6 +237,7 @@ allocation-free frame loop, pooled effects, nothing truncated, keyboard, touch a
 | js/world.js | the market: ground, stalls, props, lamps, collision, time of day changes | `SK.world` |
 | js/people.js | PoWBoT, the cast, crowd, animals, expressions, animation | `SK.people` |
 | js/people-move.js | How the crowd walks, stands, rides and talks | `SK.move` |
+| js/joints.js | How far a shoulder, elbow, forearm and wrist can go. Every arm passes through it, last thing | `SK.joints` |
 | js/story.js | the story engine, pure (runs in Node) | `SK.story` |
 | js/story/*.js | the words | data |
 | js/ui.js + style.css | dialogue panel, inventory, journal, phone, videos, title, settings | `SK.ui` |
@@ -517,6 +518,7 @@ How PoWBoT moves (`js/people-bot.js`, and `js/people-arms.js` for the arms):
 How the market's people move (Glenn, 31 Dec 2026: less like robots than the robot):
 
 - `js/people-move.js` poses everybody in the crowd; `js/people-crowd.js` decides where they go and what they look at.
+- `js/joints.js` keeps every arm human, whatever a pose asks for: first another elbow for the same hand, then a wrist turned less, and only then a hand that falls short. So give a hand a place it can really reach. If a hand ends up turned or short, the pose is written wrong; mend the pose, not the limits. Knees, ankles and heels are kept the same way in `step1` in `js/people-body.js`. `wrists` in `js/people-cast.js` lets a few chosen poses go a little further.
 - **Hands hold what they hold**: a grip is a place on the vehicle (`BIKE`, `BODA`, `CART`), and arms and legs are worked out from it. Move a handlebar or pedal and that number moves too.
 - A foot stays where it was put down, heel first, and the hips, shoulders and arms follow the step. Nobody turns faster than a person can, and nobody walks through things.
 - Everybody has habits of their own (`style`): step, bounce, arm swing, how they stand. They shift their weight, glance about, take turns in talk, and pick up goods and put them back.

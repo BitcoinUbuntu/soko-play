@@ -211,17 +211,18 @@
   };
   // Carried in both hands (Glenn, 1 Jan 2027): it rests on the palms, thumbs at its sides; something tall has one hand below it and one at
   // its side. Each is fitted to whoever carries it in the story. `between`: where it stands from the middle of the two palms.
+  // No palm turns up flat with its fingers straight ahead while the elbow is at the waist (js/joints.js): a little further out, or the fingers turned inwards, and it does.
   // An arm near its full length is dragged along as the body sways: a hand below the middle of a thing wants to be at 1 m or higher.
   const UP = [0, 1, 0], AHEAD = [0, 0, 1], two = (x, y, z, f, p, shape, between) => { const H = [[x, y, z], f, p, shape, 1]; return { L: H, R: H, between }; };
   const CARRY = {
-    parcel: two(0.088, 1.05, 0.330, AHEAD, UP, "under", [0, 0.073, 0.010]), // Chisomo
+    parcel: two(0.088, 1.05, 0.370, AHEAD, UP, "under", [0, 0.073, 0.010]), // Chisomo
     phones: two(0.178, 0.97, 0.330, AHEAD, UP, "under", [0, 0.0390, 0.010]), // Mulenga's tray
-    notebook2: two(0.137, 1.06, 0.330, AHEAD, UP, "under", [0, 0.0397, 0.010]), // Vusi's big book, at 1.15
-    "ziada-tin-shut": two(0.137, 0.97, 0.330, AHEAD, UP, "under", [0, 0.0282, 0.010]),
-    fufu: two(0.090, 0.97, 0.330, [-0.15, 0, 0.99], [-0.55, 0.83, 0], "cup", [0, 0.0190, 0.010]), // Adjoa's bowl
+    notebook2: two(0.137, 1.03, 0.450, AHEAD, UP, "under", [0, 0.0397, 0.010]), // Vusi's big book, at 1.15
+    "ziada-tin-shut": two(0.137, 0.97, 0.370, AHEAD, UP, "under", [0, 0.0282, 0.010]),
+    fufu: two(0.127, 1.045, 0.338, [-0.69, 0, 0.725], [-0.45, 0.83, -0.315], "cup", [0, 0.0190, -0.036]), // Adjoa's bowl
     onionBag: two(0.085, 0.96, 0.330, [-0.15, 0, 0.99], [-0.3, 0.95, 0], "cup", [0, 0.166, 0.010]), // Njeri
     rice: two(0.160, 0.97, 0.360, [-0.25, 0, 0.97], [-0.85, 0.52, 0], "rim", [0, 0.026, 0.010]), // Adjoa's plate: by the rim, or her hands go into the stool
-    maizeTin: { L: [[0.085, 1.01, 0.330], [-0.5, 0, 0.87], UP, "below", 1], R: [[0.082, 1.13, 0.340], [0, 0.05, 1], [-1, 0, -0.05], "round", 1], between: [0.0625, -0.0323, -0.0008] }, // Adjoa
+    maizeTin: two(0.127, 1.13, 0.340, [0, 0.05, 1], [-1, 0, -0.05], "round", [0, -0.0930, -0.0120]), // Adjoa: between her palms
     bagVeg: { L: [[0.085, 1.01, 0.330], [-0.5, 0, 0.87], UP, "below", 1], R: [[0.070, 1.12, 0.340], [-0.05, -0.15, 0.99], [-1, 0, -0.05], "along", 1], between: [0.0543, -0.0228, -0.0002] } // Njeri
   };
   CARRY.blueTin = CARRY.maizeTin;
@@ -274,7 +275,7 @@
     };
     const stop = c => { const S = on.get(c); if (!S) return; on.delete(c); if (c.load === S.load) c.load = S.before; for (const q of S.things) { q.held.visible = false; const i = c.body.children.indexOf(q.held); if (i >= 0) c.body.children.splice(i, 1); let at = ""; for (const [, w] of q.keys) at = w; if (q.laid && !Array.isArray(at)) q.laid.visible = false; } };
     const play = (c, score) => {
-      stop(c); const S = { t: 0, looks: score.looks, keys: score.keys, long: score.long ?? Math.max(...score.keys.map(k => k[0])) + 0.6, stays: score.stays, before: c.load, things: (score.things || []).map(q => {
+      stop(c); const S = { t: 0, looks: score.looks, keys: score.keys, long: score.long ?? Math.max(...score.keys.map(k => k[0])) + 0.6, stays: score.stays, calls: score.calls, before: c.load, things: (score.things || []).map(q => {
         const g = typeof q.of === "object" ? q.of : shape(q.of), held = node({ geometry: g, matrix: mat4.create(), visible: false }), lies = q.keys.some(k => Array.isArray(k[1])), laid = lies ? node({ geometry: g, visible: false, scale: { x: q.size || 1, y: q.size || 1, z: q.size || 1 } }) : null; add(c.body, held); if (laid) { add(root, laid); laid.of = q.of; left.push(laid); } const edge = edgeOf(c, q); return { ...q, in: q.in || edge?.in, edge, held, laid }; }) };
       for (const q of S.things) if (q.keys[0][0] === 0 && typeof q.keys[0][1] === "string") for (const h of q.keys[0][1]) { const a = c.flesh?.arms[h === "L" ? 0 : 1]; if (a) a.fresh = true; }
       S.load = load(c, S); c.load = S.load; c.settle?.(); on.set(c, S); return S;
