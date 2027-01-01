@@ -375,6 +375,7 @@
   };
 
   SK.ours = {
+    athome, // for the houses on the hill (world-land.js)
     places: PLACES, shape, poster,
     // Inside one of our outlines, with 0.35 m to spare, the drawn grass, jars and stools give way.
     // Is there a block of flats here? The plain far roofs keep clear of them.
