@@ -296,6 +296,19 @@
       put(g, wx, up, wz, p.yaw + (front ? 0 : PI), 1, ink === null ? { glow: 0.2 } : { glow: 0.2, ink });
     }
   };
+  // The market's own brands, painted on (world-signs.js): which, the middle of its foot on the place's own x and y, how high, how wide.
+  // And a poster that already hangs somewhere else, once more, its middle so high and turned so many degrees: out of the same picture, so it costs nothing.
+  const SIGNS = { "20,17": [["dgaf", 1.975, 4.972, 0.84, 2.0]], "20,-22": [["dgaf", 1.96, 5.862, 0.64, 1.27]], "16.8,24.2": [["dgafBees", -0.76, 2.012, 0.86, 1.5]] }, cut = new Map();
+  const AGAIN = { "20,-22": [["poster-cafe", -1.16, 5.868, 2.13, 0.5, 1.4]], "16.8,24.2": [["poster-bus", 1.22, 2.018, 1.62, 0.6, 1.5]] };
+  const poster = name => picture(...ART.named[name]);
+  const signs = (p, stood, put) => {
+    for (const [name, x, y, h, w] of SIGNS[p.at.join()] || []) {
+      const wall = behind(stood, x, y, h + 0.3), key = name + wall.look, [wx, wz] = spot(p)(x, y);
+      if (!cut.has(key)) cut.set(key, G.painting(SK.signs[name], wall.look));
+      put(cut.get(key), wx, h + (p.lift || 0), wz, p.yaw + PI, w, { glow: 0.2, ink: wall.ink });
+    }
+    for (const [name, x, y, h, w, deg] of AGAIN[p.at.join()] || []) { const [wx, wz] = spot(p)(x, y); put(SK.kit.mesh().picture({ patch: poster(name), w, rot: [0, 0, deg * PI / 180] }).done(), wx, h + (p.lift || 0), wz, p.yaw + PI, 1, { glow: 0.2 }); }
+  };
   // The wall just behind a spot of paint: the ink numbers it was given.
   const behind = (stood, x, y, h) => {
     for (const { g, ink, px, py, ph } of stood) {
@@ -311,7 +324,7 @@
   };
 
   SK.ours = {
-    places: PLACES, shape,
+    places: PLACES, shape, poster,
     // Inside one of our outlines, with 0.35 m to spare, the drawn grass, jars and stools give way.
     // Is there a block of flats here? The plain far roofs keep clear of them.
     flats: (x, z) => FLATS.some(p => { const [a, b] = spot(p)(0, 5); return Math.hypot(x - a, z - b) < 15; }),
@@ -336,7 +349,7 @@
             add(joint, part); add(hold, joint); add(root, hold); moving.push({ part, kind: `${name}/${s.name}`, seed: moving.length * 2.4 });
           }
         }
-        hang(p, stood, put);
+        hang(p, stood, put); signs(p, stood, put);
         if (p.lamp) { const [x, y, h, reach] = p.lamp, [a, b] = to(x, y); lamp(a, h, b, reach, 1.0, 0.64, 0.33); }
         if (p.hot) { const [x, y, h, size] = p.hot, [a, b] = to(x, y), [fa, fb] = to(x, y - 0.4); smoke(a, up + h, b, size); lamp(fa, up + h, fb, 3, 1.0, 0.42, 0.14, true); }
       }

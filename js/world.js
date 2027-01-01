@@ -151,9 +151,10 @@
       cafe(-33.6, -26.4, C.yellow, ["#17807a", C.cream]); cafe(-33.5, -13.9, C.orange, [C.red, C.cream]); cafe(-37.6, -27, C.red, null);
       put(G.banana(2.8, 3), -32.4, t.h, -20.2, 0, 0.62, null, key); put(G.can(C.red, C.leaf, 0, 5), -32.5, t.h, -14.9, 0, 1, null, key); put(G.can(C.teal, C.leaf, 1, 6), -32.4, t.h, -24.6, 0, 1.1, null, key);
       // The south face carries a painting (world-mural.js). It is part of its wall: one ink number, the wall's own, so no pen line goes round every shape.
-      const wall = k.done(), M = SK.mural, bytes = Uint8Array.from(atob(M.data), c => c.charCodeAt(0)), at = new Uint16Array(bytes.buffer), mural = G.raw(); let v = 0;
-      for (const [c, n] of M.colours) { const col = hex(c); for (let i = 0; i < n; i += 3) { const a = [0, 1, 2].map(() => mural.v(at[v++] / 2000, at[v++] / 2000, 0, 0, 0, 1, col, wall.data[10])); mural.tri(...a); } }
-      const painted = put(mural.done(), t.x1 - 0.04 - M.size[0], 0.02, t.z1 + 0.012, 0, 1, null, key);
+      // Round the corner, beside the water kiosk, an advert for the honey badger's matches (world-signs.js).
+      const wall = k.done(), look = wall.data[10], wide = SK.mural.size[0];
+      put(G.painting(SK.mural, look, wide), t.x1 - 0.04 - wide / 2, 0.02, t.z1 + 0.012, 0, 1, null, key);
+      put(G.painting(SK.signs.dgaf, look, 1.95), -42.1, 0.55, t.z0 - 0.012, PI, 1, { glow: 0.2 }, key);
       put(wall, 0, 0, 0, 0, 1, null, key);
       lamp(-33.6, t.h + 2.2, -26.2, 5, 1, 0.62, 0.32); lamp(-33.5, t.h + 2.2, -14.2, 5, 1, 0.62, 0.32); lamp(-28.5, 1.8, -17.5, 5, 1, 0.6, 0.3);
     }
@@ -245,7 +246,9 @@
       [G.banana(2.6, 1), -29.4, 11.6, 0, 0.3], [G.banana(2.9, 2), -28.4, 10.8, 1, 0.3], [G.banana(2.5, 3), 34.4, -26, 0, 0.3], [G.banana(2.8, 4), 13.2, 41.4, 0, 0.3], [G.banana(2.4, 5), 14.6, 41, 1, 0.3], [G.banana(2.7, 6), -7.6, 43.4, 0, 0.3], [G.crate(C.plank), -21.6, 26.4, 0.4, 0.35], [G.crate(C.teal), -21.1, 26.9, 1.2, 0.35], [G.drum(C.yellow), 40.2, 1.6, 0, 0.35], [G.drum(C.sky, C.cream), 40.9, 2.2, 0, 0.35]
     ];
     for (const [g, x, z, yaw = 0, r = 0, y = 0, s = 1] of loose) at(g, x, z, yaw, s, r, y);
-    for (const [x, z, yaw, name, behind] of [[-8.6, 29.5, 0.6, "poster1", "poster4"], [15.6, 20.2, -0.7, "poster3", "poster2"], [-25.4, 12.6, 1.2, "poster2", "poster5"], [31.8, 5.2, -1.2, "poster5", "poster3"], [10.2, -20.4, -0.5, "poster2", "poster3"], [-9.8, -18.6, 0.5, "poster4", "poster1"]]) { const k = kit.mesh(); k.box({ size: [1.1, 1.62, 0.07], at: [0, 1.05, 0], color: C.wood }).picture({ patch: P[name], w: 0.98, at: [0, 1.06, 0.04] }).picture({ patch: P[behind], w: 0.98, at: [0, 1.06, -0.04], rot: [0, PI, 0] }); for (const s of [-0.5, 0.5]) k.box({ size: [0.08, 1.9, 0.08], at: [s, 0.95, 0], color: C.bark }); put(k.done(), x, 0, z, yaw); solid(x, z, 0.55, 0.12, yaw); }
+    // Boards: the Professor on one side, and since he ran away somebody else has used the other. The one by Ziada keeps him to the front: Ziada has it read out.
+    const paper = (k, n, side) => k.picture({ patch: P[n] || SK.ours.poster(n), w: 0.98, at: [0, 1.06, 0.04 * side], rot: [0, side > 0 ? 0 : PI, 0] });
+    for (const [x, z, yaw, name, behind] of [[-8.6, 29.5, 0.6, "poster1", "poster-sunday"], [15.6, 20.2, -0.7, "poster-football-board", "poster3"], [-25.4, 12.6, 1.2, "poster-football-print", "poster2"], [31.8, 5.2, -1.2, "poster-bao", "poster5"], [10.2, -20.4, -0.5, "poster2", "poster-ziada"], [-9.8, -18.6, 0.5, "poster-bus", "poster4"]]) { const k = kit.mesh(); k.box({ size: [1.1, 1.62, 0.07], at: [0, 1.05, 0], color: C.wood }); paper(k, name, 1); paper(k, behind, -1); for (const s of [-0.5, 0.5]) k.box({ size: [0.08, 1.9, 0.08], at: [s, 0.95, 0], color: C.bark }); put(k.done(), x, 0, z, yaw); solid(x, z, 0.55, 0.12, yaw); }
     for (let i = 0; i < 110; i++) { const a = rnd() * TAU, r = 14 + rnd() * 30, x = Math.cos(a) * r, z = Math.sin(a) * r; if (groundAt(x, z) || LANES.some(l => apart(l, a) < 1.8 / r)) continue; put(G.tuft(i % 2 ? "#8fae3f" : "#b0a848"), x, 0, z, a, 0.8 + rnd() * 0.7); }
     const pebble = G.rock(); for (let i = 0; i < 90; i++) { const a = rnd() * TAU, r = 10 + rnd() * 34, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!groundAt(x, z)) put(pebble, x, 0, z, a, 0.4 + rnd() * 0.9); }
 
