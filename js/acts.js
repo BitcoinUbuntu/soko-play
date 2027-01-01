@@ -191,7 +191,7 @@
     "vusi pencil 1": { f: [[0.6, 0.7, 0.42], [0.7, 0.9, 0.54], [0.9, 1.1, 0.66], [0.8, 1, 0.6]], thumb: 0.1, in: [-0.0268, 0.0322, -0.0342, 0.789, -1.17, -0.906] }
   };
   const edgeOf = (c, q) => {
-    if (typeof q.of !== "string" || q.in || q.far) return null; const size = q.size || 1, kind = q.of === "sticker" ? "sticker" : /^phone(?!Case)/.test(q.of) ? "phone" : q.of === "driverBlue" ? "driver" : q.grip || q.of, name = `${c.id} ${kind} ${size}`, e = EDGE[name]; if (!e) return null;
+    if (typeof q.of !== "string" && !q.grip || q.in || q.far) return null; const size = q.size || 1, kind = q.of === "sticker" ? "sticker" : /^phone(?!Case)/.test(q.of) ? "phone" : q.of === "driverBlue" ? "driver" : q.grip || q.of, name = `${c.id} ${kind} ${size}`, e = EDGE[name]; if (!e) return null;
     SK.clay.HANDS[name] ||= { f: e.f, s: -0.011, thumb: e.thumb }; return { name, in: e.in.length > 3 ? e.in : [...e.in, 0, 0, 0], grip: e.in.length > 3, long: ({ phone: 0.076, envelope: 0.045, quarter: 0.022, note: 0.017, slip: 0.075 }[kind] || 0.052) * size };
   };
   // Where a hand has to be for one `point` of what it grips to come to `p`, in metres from where somebody stands: the lead of a pencil on
@@ -260,17 +260,16 @@
       { const [a, b, w] = span(K, "gaze", u); if (a && a[1].gaze && !(talks && !S.looks)) { const g = b && b[1].gaze ? mix(a[1].gaze, b[1].gaze, w) : a[1].gaze; r.fixed = true; r.gaze(g[0], g[1]); } }
       const was = r.after; r.after = () => { was?.(); for (const q of S.things) hangs(c, q, u); };
     };
-    // Let go of a little above its place, a thing goes down to it instead of jumping there.
-    const SETTLE = 0.16, settles = (c, q, k) => {
-      if (k >= 1 || !q.was) { q.was = null; return; } const A = q.was, n = q.laid, p = n.position, r = n.rotation, s = n.scale.x, e = smooth(0, 1, k); euler(M2, p.x, p.y, p.z, r.x, r.y, r.z, s); mat4.invert(M1, c.body.world); mat4.mul(M1, M1, M2);
-      if (Math.hypot(M1[12] - A[12], M1[13] - A[13], M1[14] - A[14]) > 0.20) { q.was = null; return; } // put somewhere else on purpose
-      const col = i => [0, 1, 2].map(j => A[i + j] + (M1[i + j] - A[i + j]) * e), Y = unit(col(4)), Z = unit(col(8)), X = unit(cross(Y, Z)), W = cross(X, Y), m = q.held.matrix; [X, Y, W].forEach((v, i) => v.forEach((x, j) => m[i * 4 + j] = x * s)); for (let j = 12; j < 15; j++) m[j] = A[j] + (M1[j] - A[j]) * e; q.held.visible = true; n.visible = false;
-    };
+    // Let go of a little above its place, a thing goes down to it instead of jumping there; picked up, it comes into the hand the same way.
+    const SETTLE = 0.16, slid = (q, A, B, e, s) => { const col = i => [0, 1, 2].map(j => A[i + j] + (B[i + j] - A[i + j]) * e), Y = unit(col(4)), Z = unit(col(8)), X = unit(cross(Y, Z)), W = cross(X, Y), m = q.held.matrix, p = [0, 1, 2].map(j => A[12 + j] + (B[12 + j] - A[12 + j]) * e); [X, Y, W].forEach((v, i) => v.forEach((x, j) => m[i * 4 + j] = x * s)); p.forEach((v, j) => m[12 + j] = v); };
+    // Where it lies, as seen by whoever takes it or lays it down; false when that is further off than a hand lets go of something.
+    const spot = (c, q, A) => { const n = q.laid, p = n.position, r = n.rotation; euler(M2, p.x, p.y, p.z, r.x, r.y, r.z, n.scale.x); mat4.invert(M1, c.body.world); mat4.mul(M1, M1, M2); return Math.hypot(M1[12] - A[12], M1[13] - A[13], M1[14] - A[14]) <= 0.20; };
+    const settles = (c, q, k) => { if (k >= 1 || !q.was || !spot(c, q, q.was)) { q.was = null; return; } slid(q, q.was, M1, smooth(0, 1, k), q.laid.scale.x); q.held.visible = true; q.laid.visible = false; };
     const hangs = (c, q, u) => {
-      let at = "", since = 0; for (const [s, w] of q.keys) if (s <= u) { at = w; since = s; } const both = at === "LR", hand = both || at === "L" || at === "R";
+      let at = "", since = 0, from = ""; for (const [s, w] of q.keys) if (s <= u) { from = at; at = w; since = s; } const both = at === "LR", hand = both || at === "L" || at === "R";
       q.held.visible = hand; if (q.laid) q.laid.visible = Array.isArray(at);
       if (both) { const a = palm(c, 1, q.far, 0).p, b = palm(c, -1, q.far, 0).p, o = q.between || [0, 0, 0]; euler(q.held.matrix, (a[0] + b[0]) / 2 + o[0], (a[1] + b[1]) / 2 + o[1], (a[2] + b[2]) / 2 + o[2], 0, 0, 0, q.size || 1); } // level, between two hands
-      else if (hand) { const m = at === "L" ? 1 : -1, P = palm(c, m, q.far, q.off), w = q.edge && !q.edge.grip ? swing(c, m, P, q.edge) : 0, o = w ? [q.in[0], q.in[1] + q.edge.long * Math.sin(w), q.in[2] - q.edge.long * (1 - Math.cos(w)), -w, 0, 0] : q.lies && m > 0 ? q.lies : q.in || [0, 0, 0]; put(M1, P); M1[15] = 1; M1[3] = M1[7] = M1[11] = 0; euler(M2, (o[0] || 0) * m, o[1] || 0, o[2] || 0, o[3] || 0, (o[4] || 0) * m, (o[5] || 0) * m, q.size || 1); mat4.mul(q.held.matrix, M1, M2); (q.was ||= mat4.create()).set(q.held.matrix); }
+      else if (hand) { const m = at === "L" ? 1 : -1, P = palm(c, m, q.far, q.off), w = q.edge && !q.edge.grip ? swing(c, m, P, q.edge) : 0, o = w ? [q.in[0], q.in[1] + q.edge.long * Math.sin(w), q.in[2] - q.edge.long * (1 - Math.cos(w)), -w, 0, 0] : q.lies && m > 0 ? q.lies : q.in || [0, 0, 0]; put(M1, P); M1[15] = 1; M1[3] = M1[7] = M1[11] = 0; euler(M2, (o[0] || 0) * m, o[1] || 0, o[2] || 0, o[3] || 0, (o[4] || 0) * m, (o[5] || 0) * m, q.size || 1); mat4.mul(q.held.matrix, M1, M2); (q.was ||= mat4.create()).set(q.held.matrix); const k = (u - since) / SETTLE; if (Array.isArray(from) && k < 1 && spot(c, q, q.was)) slid(q, M1, q.was, smooth(0, 1, k), q.size || 1); }
       else if (Array.isArray(at)) { const [x, y, z, a = 0, b = 0, d = 0] = at, p = q.laid.position, n = q.laid.rotation; p.x = x; p.y = y; p.z = z; n.x = a; n.y = b; n.z = d; settles(c, q, (u - since) / SETTLE); }
     };
     const stop = c => { const S = on.get(c); if (!S) return; on.delete(c); if (c.load === S.load) c.load = S.before; for (const q of S.things) { q.held.visible = false; const i = c.body.children.indexOf(q.held); if (i >= 0) c.body.children.splice(i, 1); let at = ""; for (const [, w] of q.keys) at = w; if (q.laid && !Array.isArray(at)) q.laid.visible = false; } };

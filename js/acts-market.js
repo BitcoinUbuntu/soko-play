@@ -25,20 +25,30 @@
     // Takes something out and holds it up: to look at (`reads`), to be looked at (`shows`), or on the open hand (`gives`).
     const holds = (c, of, how = "shows", o = {}) => { const m = o.hand || "L", P = v => v === "shows" ? SHOWS : v, K = (v, g, x = {}) => ({ [m]: P(v), gaze: g, ...x }); acts.play(c, { stays: true, looks: true, keys: [[0, K(o.from || "pocket", DOWN)], [0.30, K(o.from || "pocket", DOWN)], [1.0, K(how, how === "reads" ? [0, 0.34] : G)]], things: [{ of, size: o.size, in: o.in, keys: [[0, ""], [o.from === "reads" || o.from === "shows" ? 0 : 0.42, m]] }] }); return face(c, m); };
     // Lays something on the table and leaves it there.
-    const lays = (c, of, o = {}) => { const m = o.hand || "R", x = o.x ?? 0, z = o.z ?? 0.46, T = toTable(c, x, z), K = (v, g, b) => ({ [m]: v, gaze: g, bow: b }); acts.play(c, { looks: true, keys: [[0, K(o.from || "pocket", DOWN, 0)], [0.30, K(o.from || "pocket", DOWN, 0)], [1.05, K(reach(c, x, z, 0.17, m), T, 0.10)], [1.35, K(reach(c, x, z, 0.06, m), T, 0.16)], [1.55, K(reach(c, x, z, 0.06, m), T, 0.16)], [2.3, K(null, G, 0)]], things: [{ of, size: o.size, in: o.in, keys: [[0, ""], [o.from ? 0 : 0.42, m], [1.45, at(c, x, TOP + (o.up || 0.006), z, o.turn || 0)]] }] }); return o.far === 0 ? null : table(c, x, z, o.far, o.high ?? o.up); };
+    const lays = (c, of, o = {}) => { const m = o.hand || "R", x = o.x ?? 0, z = o.z ?? 0.46, T = toTable(c, x, z), K = (v, g, b) => ({ [m]: v, gaze: g, bow: b }); acts.play(c, { looks: true, keys: [[0, K(o.from || "pocket", DOWN, 0)], [0.30, K(o.from || "pocket", DOWN, 0)], [1.05, K(reach(c, x, z, 0.17, m), T, 0.10)], [1.35, K(reach(c, x, z, o.down ?? 0.06, m), T, 0.16)], [1.55, K(reach(c, x, z, o.down ?? 0.06, m), T, 0.16)], [2.3, K(null, G, 0)]], things: [{ of, size: o.size, in: o.in, keys: [[0, ""], [o.from ? 0 : 0.42, m], [1.45, at(c, x, TOP + (o.up || 0.006), z, o.turn || 0)]] }] }); return o.far === 0 ? null : table(c, x, z, o.far, o.high ?? o.up); };
     const C = cast;
 
     const lent = [], put = (c, of, x, z, o = {}) => acts.lay(of, o.near ? near(c, x, o.y ?? TOP, z, o.turn || 0) : at(c, x, o.y ?? TOP, z, o.turn || 0), o.size);
-    // The tool that somebody laid down before the talk: picked up, and put down again.
-    const own = (c, side, shows) => {
-      const m = side === "L" ? 1 : -1, a = c.arm.find(q => q.tool && q.m === m), M = a.spot, W = (c.home.yaw || 0) + WORK[c.id][2], dx = M[12] - c.home.x, dz = M[14] - c.home.z, x = dx * Math.cos(W) - dz * Math.sin(W), z = dx * Math.sin(W) + dz * Math.cos(W);
-      const D = { R: reach(c, x, z), bow: 0.14, gaze: toTable(c, x, z) }, UP = h(0.170, 1.160, 0.320, [-0.40, 0.05, 0.91], [-0.90, 0.05, -0.40], "grip", 1); lent.length = 0; lent.push({ a, t: 0 }); // in a talk the table is at the right hand, whichever hand works with the tool
-      acts.play(c, { looks: true, keys: [[0, { R: null, bow: 0, gaze: DOWN }], [0.55, D], [0.70, D], [1.3, { R: UP, bow: 0, gaze: DOWN }], [2.1, { R: UP, bow: 0, gaze: shows ? G : DOWN }], [2.8, D], [3.0, D], [3.7, { R: null, bow: 0, gaze: G }]], things: [{ of: c.id === "mulenga" ? "driverBlue" : "driver", keys: [[0, ""], [0.62, "R"], [2.9, ""]] }] }); return face(c, "R", 1.45);
+    // A place in the market as a hand has it: to its own side, up, ahead.
+    const handAt = (c, p, m = "R") => { const d = c.home.yaw || 0, k = Math.cos(d), q = Math.sin(d), x = p[0] - c.home.x, z = p[2] - c.home.z; return [(x * k - z * q) * (m === "L" ? 1 : -1), p[1] - (c.home.y || 0), x * q + z * k]; };
+    // Ziada's own screwdriver, which she laid down before the talk: the very same one goes into her hand and back to its place. As a shape of its
+    // own it lies the way `driver` in js/acts.js does, the handle at the middle and the tip at -z, so the same hold fits.
+    const SHIFT = 0.0415, mine = a => a.mine ||= (() => {
+      const g = a.lay.geometry, L = a.lie, F = SK.kit.FLOATS, d = Float32Array.from(g.data), turn = (x, y, z, w) => { const v = [0, 1, 2].map(r => L[r] * x + L[r + 4] * y + L[r + 8] * z + L[r + 12] * w); return [-v[0], v[1], -v[2] - SHIFT * w]; };
+      for (let i = 0; i < d.length; i += F) { d.set(turn(d[i], d[i + 1], d[i + 2], 1), i); d.set(turn(d[i + 3], d[i + 4], d[i + 5], 0), i + 3); }
+      return { data: d, index: g.index, count: g.count, x: 0, y: 0, z: -0.04, r: 0.12 };
+    })();
+    const own = (c, shows) => {
+      const a = c.arm.find(q => q.tool && q.m < 0), [x, y, z, ry] = a.rest, lies = at(c, x - Math.sin(ry) * SHIFT, y, z - Math.cos(ry) * SHIFT, ry + PI), d = lies[4] - (c.home.yaw || 0), of = mine(a);
+      // She leans over the table, takes it by the handle, lifts it a hand's breadth or two, looks at it and lays it back. Further up or upright
+      // her elbow tips over on the way and the hand dips into the table. Of all holds tried this one is right however she stood before.
+      const on = up => SK.acts.brings(c, { of: "driver" }, [0, 0, 0], handAt(c, [lies[0], lies[1] + up, lies[2]]), [0.59, -0.78, -0.20], [-0.38, -0.49, 0.79], [0, 0, 1], [-Math.sin(d), 0, Math.cos(d)]);
+      const T = toTable(c, x, z), D = (up, gaze = T) => ({ R: on(up), bow: 0.40, gaze }), N = gaze => ({ R: null, bow: 0, gaze }), LOW = 0.014, TOOK = 0.87, LAID = 3.16;
+      acts.gone(of); lent.length = 0; lent.push({ a }); a.lent = true;
+      acts.play(c, { looks: true, keys: [[0, N(DOWN)], [0.55, D(0.07)], [0.80, D(LOW)], [0.98, D(LOW)], [1.25, D(0.09)], [1.75, D(0.17, DOWN)], [2.1, D(0.17, shows ? G : DOWN)], [2.4, D(0.17)], [2.85, D(0.09)], [3.1, D(LOW)], [3.28, D(LOW)], [3.5, D(0.09)], [4.2, N(G)]], things: [{ of, grip: "driver", keys: [[0, lies], [TOOK, "R"], [LAID, lies]] }] }); return face(c, "R", 1.45);
     };
     // Both hands carry it, level, in front of the body, as `CARRY` in js/acts.js says: `y` and `z` are for the picture.
     const carries = (c, of, o = {}) => { const y = o.y ?? 1.00, z = o.z ?? 0.330, H = SK.acts.carry(of), Z = SK.acts.carry(of, 0, -0.03); acts.play(c, { stays: !o.long, long: o.long, looks: true, keys: [[0, { ...Z, gaze: DOWN, bow: 0.05 }], [0.6, { ...H, gaze: DOWN, bow: 0 }], [1.6, { ...H, gaze: o.gaze || G, bow: 0 }]], things: [{ of, size: o.size, between: SK.acts.CARRY[of].between, keys: [[0, "LR"]] }, ...(o.more || [])] }); return close(c, near(c, 0, y + (o.see ?? 0.17), z + 0.09), o.far || 1.15, o.side ?? 0.25, o.up ?? 0.42); };
-    // A place in the market as a hand has it: to its own side, up, ahead.
-    const handAt = (c, p, m = "R") => { const d = c.home.yaw || 0, k = Math.cos(d), q = Math.sin(d), x = p[0] - c.home.x, z = p[2] - c.home.z; return [(x * k - z * q) * (m === "L" ? 1 : -1), p[1] - (c.home.y || 0), x * q + z * k]; };
     // The hand that has the lead of its pencil at `p`, the other end over the shoulder.
     const LEAD = [0, 0, -0.076], pens = (c, p) => SK.acts.brings(c, { of: "pencil" }, LEAD, p, [-0.45, -0.25, 0.86], [-0.55, -0.80, -0.25], [0, 0, 1], [0.35, 0.80, -0.40]);
     // Written on the spot: the paper lies on the table and the pencil runs over it.
@@ -53,8 +63,8 @@
     const LINES = {
       ziada: [
         [/^Ziada holds up a mirror/, () => holds(C.ziada, "bikeMirror", h(0.235, 1.085, 0.330, [-0.95, 0.10, 0.30], [-0.30, 0.00, -0.95], "grip", 1), { size: 1.15 })],
-        [/^Ziada picks up a screwdriver/, () => own(C.ziada, "R", true)],
-        [/^Ziada puts down her screwdriver/, () => own(C.ziada, "R")],
+        [/^Ziada picks up a screwdriver/, () => own(C.ziada, true)],
+        [/^Ziada puts down her screwdriver/, () => own(C.ziada)],
         [/^Ziada holds up an orange sticker/, () => holds(C.ziada, "sticker", "shows", { from: "apron", size: 1.35 })],
         [/^Ziada opens her book/, () => holds(C.ziada, "owes", "shows", { in: [-0.03, 0.012, -0.03, 0, 0, 0] })],
         [/^Ziada types on her own phone/, () => types(C.ziada, "phoneTeal")],
@@ -109,7 +119,7 @@
         [/^Mulenga hands you a bicycle lock/, () => holds(C.mulenga, "bike-lock", "gives", { in: [0.01, 0.004, 0.02, 0, 0, 0] })],
         [/^The lock falls open in your hands/, () => { put(C.mulenga, "lockOpen", 0.235, 0.50, { turn: 0.6 }); return table(C.mulenga, 0.2, 0.46, 0.75); }],
         [/^Mulenga waits for you to add an excuse/, () => looks(C.mulenga)],
-        [/^Mulenga puts down his screwdriver/, () => own(C.mulenga, "R")],
+        [/^Mulenga puts down his screwdriver/, () => { const c = C.mulenga; lays(c, "driverBlue", { x: -0.03, z: 0.47, up: 0.014, turn: 4.93, down: 0.005, far: 0 }); return face(c, "R", 1.45); }],
         [/^Mulenga opens the drawer marked CRYPTO/, () => { const s = pulls(C.mulenga, "drawerFull"); return { ...s, eye: [s.eye[0], s.eye[1] + 0.12, s.eye[2]] }; }],
         [/^Mulenga turns over a receipt and draws/, () => drafts(C.mulenga, "plan", -0.035, 0.40, { turn: 1.15 })],
         [/^A tape player lies open on Mulenga's bench/, () => { put(C.mulenga, "player", 0.225, 0.44, { turn: 1.25 }); return table(C.mulenga, 0.2, 0.44, 0.65); }],
@@ -170,7 +180,7 @@
       // PoWBoT himself turns, wobbles or lies down: called once his place and the way he faces are set.
       bends(b, dt) { b.rotation.x = b.rotation.z = 0; others?.bends(b, dt); },
       update(dt) {
-        others?.update(dt); acts.update(dt); for (const l of lent) { l.t += dt; l.a.lent = l.t > 0.62 && l.t < 2.9; }
+        others?.update(dt); acts.update(dt);
         for (const s of slides) { if (s.t >= 1.6) continue; s.t += dt; const u = smooth(s.turn ? 0.2 : 0.4, 1.5, s.t); if (s.turn) s.n.rotation.y = s.turn[0] + (s.turn[1] - s.turn[0]) * u; else { s.n.position.x = s.from[0] + s.by[0] * u; s.n.position.z = s.from[1] + s.by[1] * u; } }
       }
     };
