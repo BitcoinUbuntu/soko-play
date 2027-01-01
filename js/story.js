@@ -65,7 +65,7 @@
   const create = saved => {
     const flags = new Set(saved?.flags), trust = { ...TRUST_START, ...saved?.trust };
     const listeners = new Set();
-    let sats = saved?.sats ?? SATS_START, talk = null;
+    let sats = saved?.sats ?? SATS_START, bucks = saved?.bucks ?? 0, talk = null; const bets = {};
 
     // A save from before a thing could be carried: whoever is past that moment has it.
     if (saved) for (const id in items) { const i = items[id]; if (!i.kept && flags.has(i.since) && !flags.has(i.until) && !flags.has("gave." + id)) flags.add("item." + id); }
@@ -175,6 +175,13 @@
       get talking() { return talk && talk.who; },
       get node() { return talk && talk.node; },
       get sats() { return sats; },
+      // Ooga bucks: the market's play money, kept apart from his bitcoin. Won or lost with `addBucks`, never below nothing.
+      get bucks() { return bucks; },
+      addBucks(n) { const had = bucks; bucks = Math.max(0, Math.round(bucks + n)); if (bucks !== had) emit("bucks", "", bucks - had); },
+      // A bet at a game table leaves his purse when the game starts. Whoever has less than the bet plays all the same: the host puts it in, and his own purse stays as it is.
+      betOn: id => bets[id], // what he put in himself, or nothing at all while no game is on
+      placeBet(id, n) { const own = bucks >= n ? n : 0; bets[id] = own; bucks -= own; emit("bucks", "", -own); },
+      endBet(id, won) { if (!(id in bets)) return; delete bets[id]; bucks += won; emit("bucks", "", won); },
       get count() { return onboarded(); },
       trust: id => trust[id] ?? 0,
       has: name => flags.has(name),
@@ -221,7 +228,7 @@
         if (back) emit("sats", "", back);
         enter("end");
       },
-      save: () => ({ version: SAVE_VERSION, flags: [...flags], trust: { ...trust }, sats }),
+      save: () => ({ version: SAVE_VERSION, flags: [...flags], trust: { ...trust }, sats, bucks: Object.values(bets).reduce((n, own) => n + own, bucks) }), // a game on a table isn't kept when the page closes, so its bet is saved as still his
       notes: () => Object.values(notes).filter(n => flags.has("knows." + n.id)),
       isNew: id => flags.has("new." + id),
       get newNotes() { let n = 0; for (const id in notes) if (flags.has("new." + id)) n++; return n; },
@@ -240,7 +247,7 @@
       if (s?.version !== SAVE_VERSION || !Array.isArray(s.flags)) return null;
       const trust = {};
       for (const id of TRADERS) if (Number.isInteger(s.trust?.[id])) trust[id] = clampTrust(s.trust[id]);
-      return { flags: s.flags.filter(f => typeof f === "string").slice(0, 5000), trust, sats: Number.isInteger(s.sats) && s.sats >= 0 ? s.sats : SATS_START };
+      return { flags: s.flags.filter(f => typeof f === "string").slice(0, 5000), trust, sats: Number.isInteger(s.sats) && s.sats >= 0 ? s.sats : SATS_START, bucks: Number.isSafeInteger(s.bucks) && s.bucks >= 0 ? s.bucks : 0 };
     } catch { return null; }
   };
 

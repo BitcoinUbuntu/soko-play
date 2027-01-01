@@ -156,7 +156,7 @@
     onCam: kind => { shot = kind; },
     onVideo: on => { video = on; audio.setVolume("music", on ? 0 : ui.prefs.music); },
     setVolume: (kind, v) => audio.setVolume(kind, v),
-    onReset() { playing = false; /* or it is written once more as the page goes */ if (!LOOK) try { localStorage.removeItem(SAVE_KEY); } catch { /* Nothing was kept. */ } location.reload(); },
+    onReset() { playing = false; if (!LOOK) games.forget(); /* or it is written once more as the page goes */ if (!LOOK) try { localStorage.removeItem(SAVE_KEY); } catch { /* Nothing was kept. */ } location.reload(); },
     onMotion: calm => { env.wind = calm ? 0.25 : 1; }
   };
   let shot = "close", sayTill = 0;
@@ -164,6 +164,9 @@
   // The dream before he wakes, drawn like everything else (js/dream.js).
   const dream = query.get("dream") === "film" ? null : SK.dream.create({ root, env, world, people, hear: (water, ride) => audio.dreamt(water, ride) });
   if (dream) ui.mind.stage = dream;
+  // The games at the tables (js/games-table.js).
+  const games = SK.gameTable.create({ root, ui, hear: name => audio.cue(name), still: p => people.holdStill(p, 0.9), story: () => state });
+  ui0.append(games.box);
   const listen = () => state.on(onStory);
   listen();
 
@@ -200,9 +203,11 @@
   for (const id in LANDS) actions.push({ kind: "video", id, text: `Watch the ${LANDS[id]} screen` });
   actions.push({ kind: "video", id: "all", text: "Watch the night cinema" });
   if (world.stalls.ziada?.screen) actions.push({ kind: "video", id: "latest", text: "Watch the latest from every country" });
+  for (const id of games.list) actions.push({ kind: "game", id, text: "Play " + games.names[id] });
   actions.push({ kind: "gate", id: "gate", text: "Leave for Ooga Booga Land" });
   const act = a => {
     if (a.kind === "talk") talk(a.id);
+    else if (a.kind === "game") { me.yaw = Math.atan2(games.middle(a.id)[0] - me.x, games.middle(a.id)[1] - me.z); me.speed = way.x = way.v = 0; held.clear(); near = null; games.open(a.id); }
     else if (a.kind === "video") { audio.cue("page"); ui.videos(a.id === "latest" ? "all" : a.id); }
     else { write(); const link = document.createElement("a"); link.href = HOME; link.click(); }
   };
@@ -218,6 +223,7 @@
         if (a.id === "professor" && !cast.professor.node.visible) { x = 0; z = -31; a.text = "Look at the poster"; }
         else { const f = frontOf(a.id), p = placeOf(a.id); a.text = "Talk to " + NAMES[a.id]; x = f ? f.x : p.x; z = f ? f.z : p.z; r = f ? 2.4 : 2.6; }
       } else if (a.kind === "gate") { x = 0; z = 43; r = 1.9; }
+      else if (a.kind === "game") { const s = games.seat(a.id); x = s[0]; z = s[2]; r = 1.5; }
       else if (a.id === "all") { x = 12; z = -32; r = 3.4; bias = 0.5; }
       else {
         // A screen is switched on from in front of it: on the picture's side, and within its width.
@@ -284,7 +290,7 @@
     audio.open();
     // The usual places: A does it, or hops with nobody near, B goes back, Y is the inventory, X reads a talk back, View the journal, Menu the settings, and a click of the left stick hurries.
     if (ui.busy || playing) { if (down & 8) ui.press("bag"); if (down & 1 << 8) ui.press("notebook"); if (down & 4 && ui.busy) ui.press("script"); }
-    if (ui.busy) { if (down & 1 << 9) ui.press("back"); if (down & 1) ui.press("act"); if (down & 2) ui.press("back"); if (down & 1 << 12) ui.press("up"); if (down & 1 << 13) ui.press("down"); }
+    if (ui.busy) { if (down & 1 << 9) ui.press("back"); if (down & 1) ui.press("act"); if (down & 2) ui.press("back"); if (down & 1 << 12) ui.press("up"); if (down & 1 << 13) ui.press("down"); if (games.on) { if (down & 1 << 14) ui.press("left"); if (down & 1 << 15) ui.press("right"); } }
     else if (playing) { if (down & 1) { if (near) act(near); else if (!fly.on) hop(); } if (down & 1 << 9) ui.settings(); }
   };
 
@@ -460,11 +466,11 @@
   // Zoomed all the way in, the view slides on into PoWBoT's own eyes, and back out. Never during a talk.
   const NEAR = 2.6, EYES = 0.88, WIDE = 1.08, own = { on: false, mix: 0, speed: 0, out: 1 }; // metres, metres above the ground, radians
   const frameEyes = dt => {
-    const walking = playing && !talkTo && !fly.on && !over, want = own.on && walking ? 1 : 0, off = own.mix - want, push = (own.speed + 9 * off) * dt, fall = Math.exp(-9 * dt);
+    const walking = playing && !talkTo && !fly.on && !over && !games.on, want = own.on && walking ? 1 : 0, off = own.mix - want, push = (own.speed + 9 * off) * dt, fall = Math.exp(-9 * dt);
     own.mix = clamp(want + (off + push) * fall); own.speed = (own.speed - 9 * push) * fall;
     if (Math.abs(own.mix - want) < 0.002) { own.mix = want; own.speed = 0; }
     const m = walking ? own.mix : 0;
-    cam.fov = lerp(FOV, WIDE, m); bot.node.visible = m < 0.55 && !inside;
+    cam.fov = lerp(FOV, WIDE, m); bot.node.visible = m < 0.55 && !inside && !games.hides;
     if (!m) return;
     // Level on the way in, a little down again on the way out.
     const level = want && own.mix < 0.98 ? 0.03 : !want && orbit.pitch < 0.16 ? 0.2 : null;
@@ -499,20 +505,21 @@
     if (!ui.calm && cam.fade > 0.6 && (hail -= dt) < 0) { bot.wave(); hail = 11 + Math.random() * 6; }
   };
   const WAKE = 2.8, GLIDE = 0.42; // seconds
-  let woke = false, wokeAt = 0, framed = "", glide = 0;
+  let woke = false, wokeAt = 0, framed = "", glide = 0, lens = FOV;
   const fromEye = vec(), fromLook = vec();
   const view = dt => {
     env.key.reach = 0; lookOut();
     if (over) { wantEye.x = over[0]; wantEye.y = over[1]; wantEye.z = over[2]; wantLook.x = over[3]; wantLook.y = over[4]; wantLook.z = over[5]; }
     else if (talkTo && sight) { const s = ui.shape === "tall" ? sight.tall : sight; [wantEye.x, wantEye.y, wantEye.z] = s.eye; [wantLook.x, wantLook.y, wantLook.z] = s.look; if (sight.key) { [env.key.x, env.key.y, env.key.z] = sight.key; env.key.reach = 2.2; } }
-    else if (talkTo) frameTalk(); else if (fly.on) frameFly(); else if (playing) frameWalk(dt); else frameTitle(dt);
+    else if (talkTo) frameTalk(); else if (games.on) games.frame(wantEye, wantLook); else if (fly.on) frameFly(); else if (playing) frameWalk(dt); else frameTitle(dt);
     frameEyes(dt);
     // Walking, the camera trails, but out of his own eyes it must not; in a talk every change of shot is one short move that arrives and stops.
-    const shotNow = talkTo && !over ? `${subject} ${shot} ${ui.shape} ${raised()} ${ui.paying}` : "";
+    const shotNow = talkTo && !over ? `${subject} ${shot} ${ui.shape} ${raised()} ${ui.paying}` : games.on && !over ? `game ${innerWidth} ${innerHeight} ${games.shot}` : "";
     if (shotNow && shotNow !== framed) { glide = cut || ui.calm ? GLIDE : 0; Object.assign(fromEye, eye); Object.assign(fromLook, look); }
     framed = shotNow;
     if (shotNow) glide += dt;
     const g = clamp(glide / GLIDE), k = cut || over || fly.on ? 1 : shotNow ? 1 - (1 - g) ** 3 : lerp(damp(11, dt), 1, own.mix * own.mix), e0 = shotNow ? fromEye : eye, l0 = shotNow ? fromLook : look;
+    lens = games.on && !over ? lerp(lens, games.fov, cut ? 1 : k) : lerp(lens, FOV, cut ? 1 : damp(11, dt)); if (Math.abs(lens - FOV) > 1e-3) cam.fov = lens;
     cut = false;
     eye.x = lerp(e0.x, wantEye.x, k); eye.y = lerp(e0.y, wantEye.y, k); eye.z = lerp(e0.z, wantEye.z, k);
     look.x = lerp(l0.x, wantLook.x, k); look.y = lerp(l0.y, wantLook.y, k); look.z = lerp(l0.z, wantLook.z, k);
@@ -579,7 +586,7 @@
     little.update(dt); view(dt); if (stage.update(eye, look, dt)) settle(false);
     { const s = stage.next(); if (s && talkTo) { cut = true; if (typeof s === "string") { subject = s; sight = null; people.holdStill(cast[s].node.position); } else { sight = s; people.holdStill(s.at && { x: s.at[0], z: s.at[1] }); } } } // the picture changes in the middle of a line
     bot.phone(ui.reading, eye); bot.calm = ui.calm; bot.pats = stage.pats(me); env.flash = bot.flash; env.wheels = bot.wheels; env.feet = people.feet; env.folk = people.crowd.people;
-    world.update(dt, env);
+    games.update(dt, eye); world.update(dt, env);
     people.update(dt, elapsed, eye);
     bot.shine(eye, env.coinShine, env.earShine);
     // The ears are PoWBoT's, turned the way we look; flying, they are where we are.
@@ -607,7 +614,7 @@
     if (DEBUG && __soko.frozen) return;
     update(dt);
     // Nothing is drawn behind the dream: it covers the market.
-    if (!ui.mind.on) { SK.station.look(cam.position); ink.render(root, cam, env); aim(); }
+    if (!ui.mind.on) { SK.station.look(cam.position); ink.render(root, cam, env); aim(); games.label(ink.project); }
     else if (dream?.on) showDream(dt);
   };
 
@@ -703,7 +710,7 @@
   if (DEBUG) window.__soko = { dust,
     frozen: false, cover, hooks, state: () => state, me, orbit, cam, env, world, people, ui, ink, audio, start, talk, find, update,
     setDay(v) { day = v; DAYS.fill(v); DUSK[0] = v; }, at(...v) { over = v.length ? v : null; }, go(x, z, yaw = me.yaw) { me.x = x; me.z = z; me.yaw = yaw; orbit.yaw = turn(yaw + Math.PI); cut = true; },
-    onboard(...ids) { for (const id of ids) state.setFlag("onboard." + id); settle(true); }, dream, showDream, draw() { SK.station.look(cam.position); ink.render(root, cam, env); aim(); }
+    onboard(...ids) { for (const id of ids) state.setFlag("onboard." + id); settle(true); }, dream, showDream, draw() { SK.station.look(cam.position); ink.render(root, cam, env); aim(); games.label(ink.project); }, games
   };
   requestAnimationFrame(frame);
 })();

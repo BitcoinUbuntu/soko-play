@@ -146,7 +146,7 @@
     const prefs = readPrefs(), stick = { x: 0, y: 0 };
     const calm = () => prefs.calm ?? slow.matches;
     const call = (name, ...a) => hooks[name]?.(...a);
-    let off = null, raf = 0, modal = null, T = null, cover = null, promptAct = null, placeTimer = 0, gone = false;
+    let off = null, raf = 0, modal = null, T = null, cover = null, table = null, promptAct = null, placeTimer = 0, gone = false;
 
     const live = h("div.sr", { "aria-live": "polite", "aria-atomic": "true" });
     const stickerRow = h("div.stickers", { role: "img" });
@@ -173,7 +173,7 @@
 
     // What may take input: the top layer only.
     const guard = () => {
-      hud.inert = !!(T || modal || cover);
+      hud.inert = !!(T || modal || cover || table);
       talkBox.inert = !!modal; coverBox.inert = !!modal;
       root.classList.toggle("busy", hud.inert); root.classList.toggle("titled", !!cover);
       if (hud.inert) stick.x = stick.y = 0;
@@ -969,9 +969,10 @@
     document.body.append(h("i.paper", { "aria-hidden": "true" })); // its paper, fetched with the game
     const bag = () => {
       if (cover) return;
-      const rows = state.items();
+      const rows = state.items(), n = state.bucks;
+      const bucks = n > 0 && h("article.item.bucks", null, h("img", { src: "art/bag/ooga-bucks.webp", alt: "A pile of banknotes, each with a caveman, two bananas and the number 1" }), h("div", null, h("strong", null, sats(n)), h("h4", null, n === 1 ? "Ooga buck" : "Ooga bucks"), h("p", null, "Good for bananas. Not for bitcoin.")));
       openModal("bag", "Inventory", [h("header", null, h("h2", null, letters("Inventory")), h("p.purse", null, icon("coin"), h("b", null, sats(state.sats)), " sats")),
-        h("div.sheet", { tabindex: "0" }, rows.length ? h("div.shelf", null, rows.map(i => h("article.item", null, SK.items.art(i.id), h("h4", null, i.name), h("p", null, i.text), h("p.from", null, `${i.kept ? "Kept by" : "From"} ${nameOf(i.from)}`)))) : h("p.count", null, "Your hands are empty."))]);
+        h("div.sheet", { tabindex: "0" }, rows.length || bucks ? h("div.shelf", null, bucks, rows.map(i => h("article.item", null, SK.items.art(i.id), h("h4", null, i.name), h("p", null, i.text), h("p.from", null, `${i.kept ? "Kept by" : "From"} ${nameOf(i.from)}`)))) : h("p.count", null, "Your hands are empty."))]);
     };
 
     // ---- Stall screens ----
@@ -1127,6 +1128,7 @@
     };
     // The same few verbs for the keyboard and a game pad: "act", "back", "up", "down", "notebook", "bag".
     const press = verb => {
+      if (table && !modal) return table.press(verb);
       if (verb === "up" || verb === "down") return step(verb === "up" ? -1 : 1);
       if (verb === "notebook") return modal?.kind === "notebook" ? closeModal() : (!modal || modal.closable) && notebook();
       if (verb === "script") return modal?.kind === "script" ? closeModal() : T && !T.dream && (!modal || modal.closable) && script();
@@ -1146,6 +1148,12 @@
       if (k === "i" || k === "I") return take("bag");
       if ((k === "r" || k === "R") && (T || modal?.kind === "script")) return take("script");
       if ((k === "m" || k === "M") && !e.repeat && !modal && !cover) return setMusic(prefs.music > 0 ? 0 : loud);
+      if (table && !modal) { // at a game: js/games-table.js
+        const way = { arrowup: "up", w: "up", arrowdown: "down", s: "down", arrowleft: "left", a: "left", arrowright: "right", d: "right" }[k.toLowerCase()];
+        if (way) { e.preventDefault(); return press(way); }
+        if (k === "e" || k === "E" || (k === " " || k === "Enter") && a?.tagName !== "BUTTON") take("act");
+        return;
+      }
       if (T && !modal) {
         if (/^(Arrow(Up|Down)|[wWsS])$/.test(k)) return take(/^(ArrowUp|w)$/i.test(k) ? "up" : "down");
         if (/^[1-9]$/.test(k) && T.mode === "ask") { e.preventDefault(); if (!e.repeat) pick(+k - 1); return; }
@@ -1210,7 +1218,9 @@
       close: closeModal,
       // A new game or a loaded one: the same page over another story state.
       setState(next) { if (T) finish(); state = next; listen(); },
-      get busy() { return !!(T || modal || cover); },
+      get busy() { return !!(T || modal || cover || table); },
+      // Somebody sits down to a game, or gets up: { press } takes the keys meanwhile.
+      atTable(t) { table = t; root.classList.toggle("at-table", !!t); prompt(null); guard(); },
       get calm() { return calm(); },
       mind, aim,
       get prefs() { return { ...prefs, calm: calm() }; },
@@ -1234,5 +1244,5 @@
     };
   };
 
-  SK.ui = { create, letters };
+  SK.ui = { create, letters, h };
 })();
