@@ -62,11 +62,11 @@
       if (!k.does && !k.out.length && !k.moved.length && !k.held) return;
       if (k.held) { k.held.visible = false; k.held = null; arm.set(""); } if (k.sits) { k.sits.ground(false); k.sits = null; } for (const c of k.moved) home(c); k.moved.length = 0;
       if (k.soup) fresh("fufu"); k.soup = false;
-      for (const p of k.out) { p.act = "watch"; p.does = null; leaves(p); const i = all.out.indexOf(p); if (i >= 0) all.out.splice(i, 1); } if (k.out.length) drops(); k.out.length = 0; k.does = ""; k.turn = null; fresh("benchLow", "crate", "drawerLetters");
+      for (const p of k.out) { p.act = "watch"; p.does = { t: 0, way: "" }; leaves(p); const i = all.out.indexOf(p); if (i >= 0) all.out.splice(i, 1); } if (k.out.length) drops(); k.out.length = 0; k.does = ""; k.turn = null; fresh("benchLow", "crate", "drawerLetters");
     };
     const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
     return {
-      LINES, next, over: next, get here() { return k.does || k.held || k.out.length || k.moved.length ? 1 : 0; },
+      LINES, next, over: next, tools: { takes, calls, moves, sees, spot, KEY, is, his, k }, get here() { return k.does || k.held || k.out.length || k.moved.length ? 1 : 0; },
       update(dt) {
         if (!k.does) return; const t = k.t += dt, n = k.held;
         if (k.does === "fans") { n.rotation.x = PI / 2 + Math.sin(t * 7.5) * 0.45; n.position.z = 0.55 + Math.sin(t * 7.5 - 0.6) * 0.16; }

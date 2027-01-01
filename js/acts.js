@@ -138,7 +138,7 @@
     mirrorNames: () => { const k = K().box({ size: [0.40, 0.50, 0.018], at: [0, 0.33, 0], color: "#a5652f" }).box({ size: [0.364, 0.464, 0.002], at: [0, 0.33, 0.0098], color: "#efd9a8" }).box({ size: [0.364, 0.464, 0.002], at: [0, 0.33, -0.0098], color: "#cfeaf2" }).box({ size: [0.30, 0.016, 0.10], at: [0, 0.008, 0], color: "#8f5628" }).box({ size: [0.022, 0.36, 0.022], at: [-0.215, 0.18, 0], color: "#8f5628" }).box({ size: [0.022, 0.36, 0.022], at: [0.215, 0.18, 0], color: "#8f5628" }); return k; },
     phoneCase: () => K().box({ size: [0.086, 0.007, 0.160], at: [0, 0.0035, 0], color: "#8a5a34" }).box({ size: [0.080, 0.003, 0.154], at: [0, 0.0075, 0], color: "#5c3b22" }).box({ size: [0.086, 0.160, 0.006], at: [0, 0.080, -0.083], rot: [-0.35, 0, 0], color: "#a06a3e" }).done()
   });
-  const made = {}, shape = name => made[name] ||= MAKE[name] ? MAKE[name]() : (() => { const G = SK.marketProps; if (typeof name === "object") return name; return G.merge([G.place(SK.ours.shape(name).find(s => !s.name).g, 0, 0, 0, 0, 1, { glow: 0.2 })]); })(); // or anything made in Blender
+  const made = {}, shape = name => made[name] ||= MAKE[name] || SK.marketJobs.MAKE[name] ? (MAKE[name] || SK.marketJobs.MAKE[name])() : (() => { const G = SK.marketProps; if (typeof name === "object") return name; return G.merge([G.place(SK.ours.shape(name).find(s => !s.name).g, 0, 0, 0, 0, 1, { glow: 0.2 })]); })(); // or anything made in Blender
 
   // ---- Hands. In metres from where somebody of 1.66 m stands: x to the side of that hand, y up, z in front. ----
   const HANDS = {

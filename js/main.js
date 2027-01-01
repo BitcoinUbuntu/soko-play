@@ -123,7 +123,7 @@
       }
       if (newday && who !== "*") stage.morn.speaks();
       if (who === "*" || cast[who] || counts) {
-        let s = (who === "*" || counts) && talkTo === "professor" ? stage.tell(text) : null; if (talkTo !== "professor") { if (who === "*") s = little.tell(talkTo, text); else s = little.speaks(who); }
+        let s = (who === "*" || counts) && talkTo === "professor" ? stage.tell(text) : null; if (talkTo !== "professor") { if (who === "*") s = little.tell(talkTo, text); else s = little.speaks(who, text); }
         if (typeof s === "string") { if (subject !== s) { subject = s; cut = true; people.holdStill(cast[s].node.position); } s = null; }
         if (newday && s && s !== sight) { [me.x, me.z, me.yaw] = s.bot || stage.morn.BOT; me.y = world.groundAt(me.x, me.z); mark.on = base.on = false; subject = "professor"; }
         if (s !== sight) { sight = s; cut = true; people.holdStill(s ? s.at && { x: s.at[0], z: s.at[1] } : !subject || poster() && subject === talkTo ? null : cast[subject].node.position); }

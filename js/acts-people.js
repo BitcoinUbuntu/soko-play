@@ -93,21 +93,22 @@
 
     const more = SK.marketMore.create({ world, cast, bot, arm, root, acts, near, at, close, face, put, fresh, h, TOP, puts, falls, home: c => home(c) }); for (const id in more.LINES) LINES[id] = [...(LINES[id] || []), ...more.LINES[id]];
     const also = SK.marketAlso.create({ world, cast, bot, arm, root, acts, crowd, who, near, at, close, face, put, fresh, reach, toTable, h, TOP, puts, home: c => home(c), comes, leaves, hang, drops, k }); for (const id in also.LINES) LINES[id] = [...(LINES[id] || []), ...also.LINES[id]];
+    const jobs = SK.marketJobs.create({ cast, bot, arm, acts, near, at, close, face, put, fresh, reach, toTable, h, TOP, hang, also }); for (const id in jobs.LINES) LINES[id] = [...(LINES[id] || []), ...jobs.LINES[id]];
     return {
-      LINES,
+      LINES, SAYS: jobs.SAYS, get job() { return jobs.on; },
       // The next line is somebody else's: whoever only stood in that one picture has gone.
-      bends: (b, dt) => more.bends(b, dt),
-      next(told) { also.next(); more.next(told); if (k.moved.has(cast.vusi)) home(cast.vusi); k.after = null; if (k.said) { k.said = false; home(cast.chiso); } if (k.arm) { arm.set(arm.S.does === "held" ? "held" : ""); if (arm.S.does !== "held") k.arm = false; } if (k.sits) return; if (goat.on) { goat.off(); if (k.bite) k.bite.visible = false; } if (k.does === "rides") { off(); k.does = ""; } if (k.does === "leans") { leaves(baba); k.out.splice(k.out.indexOf(baba), 1); k.does = ""; } if (k.fast && k.fast.trek && k.fast.trek.to) { k.fast.trek = null; leaves(k.fast); k.out.splice(k.out.indexOf(k.fast), 1); drops(); k.fast = null; } },
+      bends: (b, dt) => { more.bends(b, dt); jobs.bends(b); },
+      next(told) { jobs.next(); also.next(); more.next(told); if (k.moved.has(cast.vusi)) home(cast.vusi); k.after = null; if (k.said) { k.said = false; home(cast.chiso); } if (k.arm) { arm.set(arm.S.does === "held" ? "held" : ""); if (arm.S.does !== "held") k.arm = false; } if (k.sits) return; if (goat.on) { goat.off(); if (k.bite) k.bite.visible = false; } if (k.does === "rides") { off(); k.does = ""; } if (k.does === "leans") { leaves(baba); k.out.splice(k.out.indexOf(baba), 1); k.does = ""; } if (k.fast && k.fast.trek && k.fast.trek.to) { k.fast.trek = null; leaves(k.fast); k.out.splice(k.out.indexOf(k.fast), 1); drops(); k.fast = null; } },
       // Somebody who came by says something: the picture is theirs.
       says(id, c) { const own = more.says(id); if (own) return own; const n = k.moved.has(cast[id]) ? cast[id] : null; if (!n) return null; k.said = id === "chiso"; const p = n.node.position, y = n.node.rotation.y, f = (x, h2, z) => [p.x + x * Math.cos(y) + z * Math.sin(y), h2, p.z - x * Math.sin(y) + z * Math.cos(y)], q = n.headY; return { eye: f(-0.55, q + 0.02, 1.55), look: f(-0.05, q - 0.16, 0), tall: { eye: f(-0.6, q, 1.75), look: f(0, q - 0.26, 0) }, at: [p.x, p.z], key: f(-0.3, q + 0.6, 1.2) }; },
       keeps: c => c === cast.chiso && k.moved.has(c), // both his hands are full as long as he is there
       get here() { return also.here || more.here || k.out.length || k.moved.size || k.arm || goat.on ? 1 : 0; },
       over() {
-        also.over(); more.over(); off(); k.after = null; k.said = false; k.falls.length = 0; drops(); for (const p of k.out) { if (p === bread) { p.always = p.shown = false; hands.home(); crowd.hide(p, false); } else leaves(p); } k.out.length = 0; k.does = ""; k.fast = null; if (goat.on) goat.off(); if (k.bite) k.bite.visible = false; if (k.arm) { arm.set(""); k.arm = false; }
+        jobs.next(); also.over(); more.over(); off(); k.after = null; k.said = false; k.falls.length = 0; drops(); for (const p of k.out) { if (p === bread) { p.always = p.shown = false; hands.home(); crowd.hide(p, false); } else leaves(p); } k.out.length = 0; k.does = ""; k.fast = null; if (goat.on) goat.off(); if (k.bite) k.bite.visible = false; if (k.arm) { arm.set(""); k.arm = false; }
         up(); for (const c of [...k.moved.keys()]) home(c);
       },
       update(dt) {
-        also.update(dt); more.update(dt); k.t += dt; if (goat.on) goat.update(dt); if (k.after && (k.after[0] -= dt) <= 0) { const f = k.after[1]; k.after = null; f(); }
+        also.update(dt); jobs.update(dt); more.update(dt); k.t += dt; if (goat.on) goat.update(dt); if (k.after && (k.after[0] -= dt) <= 0) { const f = k.after[1]; k.after = null; f(); }
         for (const f of k.falls) { if (f.t > f.secs + 0.6) continue; f.t += dt; const u = Math.min(1, f.t / f.secs), v = Math.min(1, Math.max(0, (f.t - f.secs) / 0.28)), p = f.n.position; p.x = f.from[0] + (f.to[0] - f.from[0]) * u; p.z = f.from[2] + (f.to[2] - f.from[2]) * u; p.y = f.from[1] + (f.to[1] - f.from[1]) * u * u + (v < 1 ? f.bounce * 4 * v * (1 - v) : 0); f.n.rotation.y = f.yaw + f.turns * Math.min(1, f.t / (f.secs + 0.28)); if (f.turns > 1) f.n.rotation.x = f.a + PI / 2 * Math.min(1, u * 1.1); }
         if (k.does === "bread") { const p = bread.node.position, c = cast.ziada.home, a = look(p.x, p.z, c.x, c.z) + (k.t > 1.5 && k.t < 2.8 ? Math.sin((k.t - 1.5) * 9.6) * 0.42 : 0); bread.eyes = [p.x + Math.sin(a) * 2, p.z + Math.cos(a) * 2]; }
         if (k.does === "rides" && bread.trek) bread.trek.room = 3.2;
