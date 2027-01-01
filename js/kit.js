@@ -3,7 +3,7 @@
 // they are flat against each other. Pass `ink: false` for a detail that should share the line of the part before it.
 //
 // Every part takes: color, at [x, y, z], rot [x, y, z] (radians, turned Y X Z), scale (number or [x, y, z]),
-// glow (0..1 always shines, 2 shines with the market's lamps), sway (0..1 how far wind moves it), ink.
+// glow (0..1 always shines, 2 shines with the market's lamps, 3 a light box, 4 a window: glass by day, lit at night), sway (0..1 how far wind moves it), ink.
 // Pictures and lettering live on one shared sheet: `kit.paint(w, h, draw)` returns a patch for `picture`.
 (() => {
   "use strict";
