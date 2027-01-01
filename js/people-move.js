@@ -214,7 +214,7 @@
       // At rest: what they do with them now.
       const what = bag ? null : says > 0.5 ? null : (WAYS[I.way] || WAYS.hang)[i];
       if (what) { const q = HANDS[what]; for (let j = 0; j < 7; j++) G[j] = q[j]; if (what === "hip") G[0] *= a.wide / 0.164; else if (what === "clasp" || what === "hold") { G[1] += i * -0.022; G[2] *= p.girth; } else if (what === "back") G[2] *= p.girth; else if (what === "scratch") G[2] += Math.sin(t * 13) * 0.016; else if (what === "offer") { G[0] += drift(t * 1.4, seed) * 0.07; G[1] += drift(t * 1.9, seed) * 0.03; } }
-      else hang(G, a.wide, 0.03 + slow * 0.05 * m + J * 0.8, 0.14 + k.bend * 0.6 + (bag ? 0.05 : 0), bag ? p.wide || 0.17 : 0.115, 0.35);
+      else hang(G, a.wide, 0.03 + slow * 0.05 * m + J * 0.8, 0.14 + k.bend * 0.6 + (bag ? 0.05 : 0), bag ? p.wide || 0.17 : p.baby ? 0.19 : 0.115, 0.35);
       if (says > 0 && !bag) { // words: the hands rise with a phrase, keep time, and sink again
         const both = smooth(-0.2, 0.3, drift(t * 0.31, seed + 9)), h = says * smooth(-0.35, 0.25, drift(t * 0.9, seed + 2)) * (i ? 1 : both), n = i * 2.3;
         const q = [0.175 + drift(t * 1.7, seed + n) * 0.075, 0.070 + drift(t * 2.1, seed + n + 1) * 0.075 + beat * 0.030, 0.255 + drift(t * 1.5, seed + n + 2) * 0.050, 0.6, -1, -0.5, -0.5 + drift(t * 1.2, seed + n) * 0.6]; for (let j = 0; j < 7; j++) G[j] = lerp(G[j], q[j], h);
@@ -226,7 +226,7 @@
       const e = damp(says > 0 || reach > 0 ? 7 : 4.6, dt) * smooth(-0.04, 0.35, a.since);
       for (let j = 0; j < 7; j++) g[j] += (G[j] - g[j]) * e;
       // Walking: the arm swings from the shoulder, further forward than back, and the elbow follows a moment later.
-      hang(G, a.wide, 0.02 + (sw > 0 ? sw * 0.36 : sw * 0.38) * big + J, k.bend + (0.5 + late * 0.5) * 0.30 * big + (bag ? 0.05 : 0), (bag ? p.wide || 0.17 : 0.095) + Math.max(0, -sw) * 0.05, 0.30);
+      hang(G, a.wide, 0.02 + (sw > 0 ? sw * 0.36 : sw * (p.baby ? 0.10 : 0.38)) * big + J, k.bend + (0.5 + late * 0.5) * 0.30 * big + (bag ? 0.05 : 0), (bag ? p.wide || 0.17 : p.baby ? 0.19 : 0.095) + Math.max(0, -sw) * 0.05, 0.30);
       { const k = a.stride ?? w; a.stride = w > k ? Math.min(w, k + dt * (g[1] > -0.25 ? 2 : 12)) : w; } // a hand that is up, at the chin say, takes its time coming down
       round(G); for (let j = 0; j < 7; j++) G[j] = lerp(g[j], G[j], a.stride); const lifts = o.raise > 0 && i === (p.bag === 1 ? 0 : 1) ? o.raise : 0; if (lifts) raised(p, G, lifts, t); if (p.rolls) rolled(p, i, G, p.rolls, t); flat(p, G);
       carry(p, i, G, shrug + lifts * 0.030); if (lifts) palm(a, m, by(V, Tt, m * 0.25, 0.75, 4), smooth(0.35, 0.9, lifts), -m * G[6]); // its palm to the stage
