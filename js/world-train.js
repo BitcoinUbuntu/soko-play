@@ -9,11 +9,10 @@
   const SK = window.SK = window.SK || {};
   const { node, add, vec, clamp, smooth } = SK.math, PI = Math.PI, RAD = PI / 180;
   const R = SK.rail, { at, deep, LONG, WEST, Z, TOP, CROSS, STATION, FLOOR } = R;
-  // The goods wagons behind the carriage, in order, some a second time in other paint. The animals ride well away from the fuel. PITCH: how far two
+  // The goods wagons behind the carriage, in order, the guard's van last. GREEN: the containers in other paint. The animals ride well away from the fuel. PITCH: how far two
   // couplings reach into each other. ?wagons=name,name tries others.
-  const RED = { "#8d9f86": "#a24a35", "#6e806a": "#7d3529", "#adbda4": "#bf6850" }, GREEN = { "#a24a35": "#3f8a6b", "#7d3529": "#2d664f", "#bf6850": "#68ab8d", "#3462b8": "#d89a35", "#264a8d": "#a87326", "#5f8ad6": "#ebb95f" };
-  const GREY = { "#8f5a4b": "#a9adb0", "#6b4038": "#7f858b", "#ad7766": "#c8ccce", "#53343a": "#5a565e" };
-  const WAGONS = [["wagon-covered"], ["wagon-cattle"], ["wagon-sheeted"], ["wagon-copper"], ["wagon-containers"], ["wagon-tank"], ["wagon-tank", GREY], ["wagon-containers", GREEN], ["wagon-copper"], ["wagon-covered", RED]], PITCH = 0.27, TRY = new URLSearchParams(location.search).get("wagons");
+  const GREEN = { "#a24a35": "#3f8a6b", "#7d3529": "#2d664f", "#bf6850": "#68ab8d", "#3462b8": "#d89a35", "#264a8d": "#a87326", "#5f8ad6": "#ebb95f" };
+  const WAGONS = [["wagon-covered"], ["wagon-ore"], ["wagon-cattle"], ["wagon-timber"], ["wagon-copper"], ["wagon-grain"], ["wagon-sheeted"], ["wagon-containers", GREEN], ["wagon-tank"], ["wagon-guard"]], PITCH = 0.27, TRY = new URLSearchParams(location.search).get("wagons");
   // Where the carriage's middle stands at the station; the engine is so far ahead of it, and its nose; WHEEL is half a wheel.
   const REST = STATION, AHEAD = 13.12, NOSE = AHEAD + 6.3, WHEEL = 0.42;
   const FAST = { arrive: 7, leave: 8.5 }, PULL = 0.34, BRAKE = 0.34;

@@ -239,11 +239,12 @@
     ["brick", 61.5, -40.6, -E], ["curves", 54.4, -26.6, -E], ["long", 55.5, -7.6, -E], ["arches", 54.6, 13.0, -E], ["eaves", 57, 33.5, -E * 1.11],
     ["condo", -53.4, -37.3, E], ["screens", -56, -18.8, E], ["drum", -61.5, -3.8, E], ["rising", -54.3, 9.4, E], ["round", -55.2, 23, E], ["eaves", -59, 40, E],
     ["curves", -44.5, 56, PI], ["condo", -29.5, 53.4, PI], ["narrow", -15.8, 56.8, PI], ["gallery", 19.5, 59, PI], ["arches", 39.5, 62.5, -PI * 0.955], ["arches", -40.6, -67, 0], ["eaves", 15.2, -72.5, 0],
+    ["crown", 83, -24, -E], ["pyramid", 80, -3, -E], ["glass", 1.5, 82, PI], ["washing", 37, 84, PI], // the skyline: tall ones in a second row
     ["arches", -57, 55, E * 1.5], ["rising", 59, 60, -E * 1.5], // the two southern corners
   ].map(([name, x, z, yaw]) => ({ at: [x, z], yaw, edge: true, home: 0.5, things: [["flats-" + name, 0, 0, 0, 0]] })); // home: so many of its windows are lit at night
   PLACES.push(...FLATS);
   // How far each reaches from its place: left, right, behind, in front.
-  const REACH = { eaves: [7, 8.3, 9.4, 1], gallery: [7.6, 7.6, 7.6, 0.3], long: [11.1, 11.1, 8.7, 2.8], curves: [5.1, 5.1, 8.8, 1.7], arches: [7.9, 7.9, 9, 1.9], condo: [9.1, 9.1, 9.2, 0.7], round: [6.5, 6.5, 10.1, 1.1], narrow: [4, 4, 10.1, 1.3], brick: [7.6, 6.9, 9.1, 0.4], screens: [8.1, 8.1, 8.1, 0.1], drum: [5.5, 5.5, 10.9, 0.1], rising: [6.2, 5.7, 8, 1.6] };
+  const REACH = { eaves: [7, 8.3, 9.4, 1], gallery: [7.6, 7.6, 7.6, 0.3], long: [11.1, 11.1, 8.7, 2.8], curves: [5.1, 5.1, 8.8, 1.7], arches: [7.9, 7.9, 9, 1.9], condo: [9.1, 9.1, 9.2, 0.7], round: [6.5, 6.5, 10.1, 1.1], narrow: [4, 4, 10.1, 1.3], brick: [7.6, 6.9, 9.1, 0.4], screens: [8.1, 8.1, 8.1, 0.1], drum: [5.5, 5.5, 10.9, 0.1], rising: [6.2, 5.7, 8, 1.6], pyramid: [9.6, 9.3, 12.3, 0], crown: [9.5, 9.5, 13, 0], glass: [9.9, 9.9, 11.6, 0.6], washing: [6.4, 6.4, 10.4, 0.4] };
 
   // Life outside the walls, seen through the fences: loops people walk between the shops' backs and the blocks of flats, how many walk each, how far to
   // the side of it (from, more), and `road` for the one that climbs to the town. Nobody here meets the market's own outlines, so a loop must itself keep
