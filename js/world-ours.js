@@ -174,6 +174,8 @@
     // Loose things. Tyres and barrels by the rank and the workshops:
     bits(36.8, 30.5, -E, [["tyre-stack", -0.55, 0.2], ["tyre-pile", 0.3, 0.25, 0, 40], ["car-wheel", 0.95, 0.1, 0, 20]], [0.1, 0.2, 1.1, 0.45]), bits(25.4, 41, PI, [["tyre-pile"], ["car-wheel", 0.75, 0.1, 0, -15]], [0.3, 0, 0.75, 0.4]), bits(-34.6, -4.2, 1.2, [["tyre-pile"]], [0, 0, 0.36, 0.36]),
     bits(-11.6, 28.0, 0.5, [["oil-drum", -0.35, 0], ["oil-drum", 0.3, 0.12, 0, 70]], [0, 0, 0.65, 0.35]), bits(15.9, 33.4, 0, [["oil-drum"]], [0, 0, 0.27, 0.27]), bits(35.6, -5.4, 0.7, [["oil-drum"]], [0, 0, 0.27, 0.27]), bits(40.5, 1.9, -E, [["oil-drum", -0.35, 0, 0, 30], ["oil-drum", 0.3, 0.1]], [0, 0, 0.65, 0.35]),
+    // the night cinema's projector, its lens on the screen,
+    bits(12.2, -26.6, PI, [["projector"]], [0.1, 0, 0.72, 0.36]),
     // washing in the sun,
     line(-23.4, 27.2, 0.5), line(28.4, -27.4, -0.6), line(-30.0, -34.1, 0.2), line(35.6, 1.4, 1.5), line(-27.9, 15.4, 1.2),
     // deliveries,
@@ -271,7 +273,7 @@
   const outlines = PLACES.flatMap(p => { const to = spot(p); return (p.solid || []).map(([x, y, hw, hd, turn = 0]) => [...to(x, y), hw, hd, p.yaw + turn]); });
 
   // One node's corners as the ink renderer wants them: place, facing, colour, glow, ink, sway, no picture.
-  let busy = false;
+  let busy = false, film = 0, last = 0;
   const shapes = new Map(), moving = [], number = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const unpack = (pack, e, reach, swap) => {
     pack.bytes ||= Uint8Array.from(atob(pack.data), c => c.charCodeAt(0));
@@ -413,12 +415,16 @@
       for (const o of outlines) solid(...o);
       busy = false;
     },
-    update(t) {
+    // t: seconds; dark: how far the lamps are on, 0 to 1. The night cinema's reels turn only then.
+    update(t, dark = 0) {
+      film += Math.min(0.1, Math.max(0, t - last)) * dark; last = t;
       for (let i = 0; i < moving.length; i++) {
         const { part, kind, seed } = moving[i], r = part.rotation;
         if (kind.endsWith("/Tail")) r.z = Math.sin(t * 7 + seed) * 0.35 * Math.max(0, Math.sin(t * 0.7 + seed));
         else if (kind === "fan/Blades") r.y = t * 11 + seed;
         else if (kind.endsWith("/Wind wheel")) r.y = t * 1.5 + Math.sin(t * 0.31 + seed) * 1.6; // the breeze comes and goes
+        else if (kind === "projector/Full reel") r.x = -film * 1.1;
+        else if (kind === "projector/Empty reel") r.x = -film * 2;
         else if (kind.endsWith("/Signal arm")) r.y = -SK.train.signal() * PI / 4; // level means stop, down means the line is free
         else if (kind.endsWith("/Sail")) r.z = Math.sin(t * 0.6 + seed) * 0.16 + Math.sin(t * 1.7 + seed * 2) * 0.05;
         else if (kind.startsWith("goat")) r.x = 0.25 + Math.sin(t * 0.5 + seed) * 0.3;

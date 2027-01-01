@@ -12,7 +12,7 @@
   // The goods wagons behind the carriage, in order, the guard's van last. GREEN: the containers in other paint. The animals ride well away from the fuel. PITCH: how far two
   // couplings reach into each other. ?wagons=name,name tries others.
   const GREEN = { "#a24a35": "#3f8a6b", "#7d3529": "#2d664f", "#bf6850": "#68ab8d", "#3462b8": "#d89a35", "#264a8d": "#a87326", "#5f8ad6": "#ebb95f" };
-  const WAGONS = [["wagon-covered"], ["wagon-ore"], ["wagon-cattle"], ["wagon-timber"], ["wagon-copper"], ["wagon-grain"], ["wagon-sheeted"], ["wagon-containers", GREEN], ["wagon-tank"], ["wagon-guard"]], PITCH = 0.27, TRY = new URLSearchParams(location.search).get("wagons");
+  const WAGONS = [["wagon-covered"], ["wagon-water"], ["wagon-ore"], ["wagon-cattle"], ["wagon-tractor"], ["wagon-timber"], ["wagon-copper"], ["wagon-grain"], ["wagon-cotton"], ["wagon-containers", GREEN], ["wagon-sheeted"], ["wagon-tank"], ["wagon-guard"]], PITCH = 0.27, TRY = new URLSearchParams(location.search).get("wagons");
   // Where the carriage's middle stands at the station; the engine is so far ahead of it, and its nose; WHEEL is half a wheel.
   const REST = STATION, AHEAD = 13.12, NOSE = AHEAD + 6.3, WHEEL = 0.42;
   const FAST = { arrive: 7, leave: 8.5 }, PULL = 0.34, BRAKE = 0.34;

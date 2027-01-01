@@ -189,7 +189,6 @@
       const m = kit.mesh(), cx = 12, cz = -37, w = 7.6, h = w / P.cinema.aspect, y = 3.25;
       for (const x of [-1, 1]) { m.cyl({ r: 0.1, h: 6, at: [cx + x * (w / 2 + 0.45), 3, cz - 0.1], sides: 7, color: C.bark }).tube({ path: [[cx + x * (w / 2 + 0.45), 5.8, cz], [cx + x * (w / 2 + 1.5), 0, cz - 1.8]], r: 0.02, sides: 3, color: C.ink }); round(cx + x * (w / 2 + 0.45), cz, 0.25); for (let i = 0; i < 5; i++) m.tube({ path: [[cx + x * w / 2, y - h / 2 + i * h / 4, cz], [cx + x * (w / 2 + 0.42), y - h / 2 + i * h / 4 + 0.1, cz]], r: 0.015, sides: 3, color: C.ink }); }
       m.box({ size: [w + 1.2, 0.12, 0.12], at: [cx, 5.72, cz - 0.1], color: C.bark }).box({ size: [w + 0.16, h + 0.16, 0.03], at: [cx, y, cz - 0.03], color: C.cream }).picture({ patch: P.cinema, w, at: [cx, y, cz], glow: 0.25 }).box({ size: [w, 0.05, 0.05], at: [cx, y - h / 2 - 0.1, cz], color: C.bark }); solid(cx, cz, w / 2, 0.2);
-      m.box({ size: [0.7, 0.9, 0.6], at: [cx + 0.2, 0.45, -26.6], color: C.brick }).box({ size: [0.62, 0.34, 0.5], at: [cx + 0.2, 1.08, -26.6], color: C.steel }).cyl({ r: 0.1, h: 0.2, at: [cx + 0.2, 1.1, -26.93], rot: [PI / 2, 0, 0], sides: 10, color: C.ink }); for (const z of [-0.3, 0.32]) m.cyl({ r: 0.24, h: 0.05, at: [cx + 0.52, 1.42, -26.6 + z], rot: [0, 0, PI / 2], sides: 12, color: C.ink }); solid(cx + 0.2, -26.6, 0.4, 0.4);
       put(m.done(), 0, 0, 0, 0, 1, null, key); lamp(cx, y, cz + 1.8, 7.5, 0.85, 0.8, 0.62).bias = 16;
       for (const [z, c] of [[-32.6, C.red], [-30.9, C.teal], [-29.2, C.yellow]]) for (const x of [10.3, 13.7]) { put(G.bench(2.6, c, C.bark), x, 0, z, 0, 1, null, key); solid(x, z, 1.3, 0.2); for (const q of [-0.8, 0, 0.8]) seats.push({ x: x + q, z, yaw: PI, h: 0.46 }); }
       put(G.chair(C.pink), 15.6, 0, -28, 2.8, 1, null, key); put(G.soda(C.red), 7.6, 0, -30, 0.3, 1, null, key); put(G.drum(C.sky), 17.2, 0, -35.2, 0, 1, null, key); round(17.2, -35.2, 0.35);
@@ -393,7 +392,7 @@
       for (let i = 0; i < takerIds.length; i++) { const s = takers[takerIds[i]]; if (!s.lit && !s.t) continue; s.t = clamp(s.t + (s.lit ? dt / 2.4 : -dt / 0.8)); const t = s.t, c = pop((t - 0.5) * 2.4);
         for (let j = 0; j < s.stickers.length; j++) { const p = s.stickers[j], u = clamp((t - j * 0.22) * 7), k = p.size * (1.7 - 0.7 * u); p.n.visible = u > 0; p.n.scale.x = p.n.scale.y = p.n.scale.z = k; p.n.position.z = p.z + (1 - u) * 0.5; p.n.rotation.z = p.turn + (1 - u) * 0.6; } // slapped on, one after another
         s.sats.visible = t > 0.5; s.sats.scale.x = s.sats.scale.y = s.sats.scale.z = Math.max(0.01, c); s.sats.rotation.x = Math.sin(time * 4) * 0.35 * (1 - t); }
-      SK.ours.update(time); SK.train.update(dt, env.botX, env.botZ);
+      SK.ours.update(time, k); SK.train.update(dt, env.botX, env.botZ);
       light(env);
     };
 
