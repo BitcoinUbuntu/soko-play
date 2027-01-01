@@ -49,7 +49,7 @@
     njeri(S) {
       const k = S.k;
       // Tomatoes waiting for a rub.
-      bench(S, C.plank, C.bark, 0.92, "#fff1d6", (k, h) => { for (const [x, z, y] of [[-0.02, 0.09, 0], [0.055, 0.10, 0], [0.018, 0.035, 0], [0.02, 0.075, 0.055], [-0.235, 0.10, 0]]) k.ball({ r: 0.036, squash: 0.84, at: [x, h + 0.034 + y, z], sides: 9, rings: 6, color: "#e23a28" }).cyl({ r: 0.012, h: 0.004, at: [x, h + 0.066 + y, z], sides: 5, color: "#2f7d3a" }); });
+      bench(S, "#3a78c2", "#254f8c", 0.92, "#fff1d6", (k, h) => { for (const [x, z, y] of [[-0.02, 0.09, 0], [0.055, 0.10, 0], [0.018, 0.035, 0], [0.02, 0.075, 0.055], [-0.235, 0.10, 0]]) k.ball({ r: 0.036, squash: 0.84, at: [x, h + 0.034 + y, z], sides: 9, rings: 6, color: "#e23a28" }).cyl({ r: 0.012, h: 0.004, at: [x, h + 0.066 + y, z], sides: 5, color: "#2f7d3a" }); });
       named(S, "njeri", 3.1, -4.85, -2.3, 3.05, C.yellow);
       // The shop, the scale and what she sells are ours: world-ours.js.
       screen(S, "scrKE", 4.7, 0.5, -0.75, 0);
