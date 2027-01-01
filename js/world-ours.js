@@ -24,6 +24,8 @@
   const lay = (name, h) => PACK.layouts[name].map(([n, x, y, up, d, s]) => [n, x, y, up + h, d, s]);
   // What a working place leaves about. Drawn things standing there give way.
   const bits = (x, z, yaw, things, ...solid) => ({ at: [x, z], yaw, things: things.map(([name, a = 0, b = 0, h = 0, deg = 0, swap]) => [name, a, b, h, deg, swap]), solid });
+  // On the far side of the boom: so far along the road, so far to its left, turned so much from facing the market.
+  const beyond = (u, v, turn, ...rest) => ({ ...bits(...SK.road.at(u, v), SK.road.YAW + turn, ...rest), edge: true });
   // The painted seats and the plastic chairs in other colours.
   const paint = (from, to) => Object.fromEntries(from.map((c, i) => [c, to[i]])), SEAT = Object.fromEntries(Object.entries({ teal: ["#17918a", "#0f6c67", "#45aea7"], yellow: ["#f2b632", "#c48d1c", "#f8cf6d"], violet: ["#7a4fb0", "#5b3888", "#9a75c8"] }).map(([k, v]) => [k, paint(["216,64,47", "171,48,31", "238,109,78"], v)]));
   const CHAIR = Object.fromEntries(Object.entries({ white: ["#f1ece0", "#cfc7b7", "#ffffff"], pink: ["#ee6fa0", "#c94c7d", "#ff9cc0"], green: ["#2f9e6b", "#237850", "#5cc092"] }).map(([k, v]) => [k, paint(["37,155,230", "24,120,189", "98,189,244"], v)]));
@@ -187,6 +189,15 @@
     bits(13.55, 11.25, 2.4, [["chair-blue", 0, 0, 0, 0, CHAIR.white]], [0, 0, 0.28, 0.28]), bits(14.3, 10.2, 1.2, [["chair-orange"]], [0, 0, 0.28, 0.28]), bits(-25.6, 4.4, 0.7, [["chair-blue"]], [0, 0, 0.28, 0.28]), bits(-26.6, 4.9, 1.6, [["wooden-chair"]], [0, 0, 0.24, 0.24]), bits(15.6, -28, 2.8, [["chair-blue", 0, 0, 0, 0, CHAIR.pink]]),
     // the way out for the minibuses: the boom (shut), its guard, and what the guard has painted for somebody on two wheels,
     { ...bits(...SK.road.GATE, SK.road.YAW, [["boom", -3.42], ["boom-hut", -4.85, 0.95], ["boom-sign", 3.95, -0.75, 0, 8], ["speed-hump", 0, 2.35, 0.018]], [-0.2, 0, 5.9, 0.12], [-3.45, 0, 0.51, 0.46], [-4.85, 0.95, 0.78, 0.8], [3.0, 0, 0.23, 0.23], [3.95, -0.75, 0.27, 0.27]), lamp: [-4.2, 0.1, 2.1, 5] },
+    // beyond the boom, seen over it: a nursery straight across the junction, with its board to the market; what the unfinished block is being built
+    // with; a signpost; a stand for boda bodas before the arches; a lorry that has stopped on the way out, branches on the tar behind it to say so,
+    beyond(17.4, -0.8, 0, [["nursery-shade"], ["seedlings-trees", -1.35, -1.35, 0, 2], ["seedlings-flowers", 1.25, -1.45, 0, -3], ["seedlings-trees", -3.1, 0.35, 0, 6], ["seedlings-golden", 3.15, 0.5, 0, -5], ["painted-pots", -4.5, -1.5, 0, 12]], [0, 1, 2, 1.3], [0, -1.4, 2.6, 0.6], [-3.1, 0.35, 1.2, 0.6], [3.15, 0.5, 1.2, 0.6], [-4.5, -1.5, 1.9, 0.5]),
+    beyond(12.9, -2.7, 0, [["signpost"]], [0, 0, 0.35, 0.35]),
+    beyond(17.2, 7.1, 0.12, [["brick-stack", 0, 0, 0, 0]], [0.2, 0, 1.6, 0.5]), beyond(18.5, 10.1, 0.5, [["concrete-mixer", 0, 0, 0, 200], ["pallet", 0.2, -1.5, 0, 8], ["cement-sacks", 0.2, -1.5, 0.1, 8]], [0, 0, 1.2, 0.6], [0.2, -1.5, 0.7, 0.4]), beyond(18.3, 13.6, 0.35, [["sand-heaps"], ["wheelbarrow", 0.5, -1.7, 0, 60, BARROW.blue]], [0.3, 0.2, 2.4, 1.1], [0.5, -1.7, 0.9, 0.5]),
+    { at: [43.0, 59.3], yaw: -2.75, edge: true, things: [["boda-stage", 0, 0, 0, 0], ["boda", -2.9, -0.6, 0, 25], ["boda", 2.9, -0.9, 0, -30, { "207,47,42": "#e0a52f", "232,86,74": "#f2c65a" }]], solid: [[0, 0.2, 1.7, 0.9], [-2.9, -0.6, 0.5, 0.9], [2.9, -0.9, 0.5, 0.9]], lamp: [0, -0.9, 2.1, 5] },
+    { at: [56.2, 44.6], yaw: 2.68, edge: true, things: [["lorry", 0, 0, 0, 0]], solid: [[0, 0, 1.1, 3]] }, { at: [52.3, 48.6], yaw: 0.9, edge: true, things: [["road-branches", 0, 0, 0.03, 0]], solid: [] },
+    ...[[50.8, 51.0, 0.65], [57.1, 34.8, 1.48], [57.4, 30.3, 1.5], [39.0, 58.1, -2.93], [34.8, 58.7, -2.87], [32.4, 62.2, -1.59]].map(([x, z, yaw]) => ({ at: [x, z], yaw, edge: true, things: [["verge-stones", 0, 0, 0, 0]], solid: [[0, 0, 2.05, 0.2]] })),
+    ...[[49.9, 63.0, 0.3, "flame-tree-young"], [65.5, 46.0, 1, "flame-tree"], [33.6, 60.8, 0, "bush"], [34.9, 60.9, 1, "bush"], [45.3, 61.2, 0.5, "bush"]].map(([x, z, yaw, name]) => ({ at: [x, z], yaw, edge: true, things: [[name, 0, 0, 0, 0]], solid: [[0, 0, 0.3, 0.3]] })),
     // where the minibuses stop, and the pump over the railway,
     bits(17.6, 34.2, 0.9, [["bus-shelter"]], [0, 1.2, 1.9, 0.42], [-2.04, 0.65, 0.2, 1], [2.04, 0.65, 0.2, 1], [-1.62, -0.3, 0.24, 0.24], [1.62, -0.3, 0.24, 0.24]), bits(43.5, -66.2, 0.2, [["borehole"]]),
     // crates on their way to a stall, barrows, and what the music comes out of,
@@ -285,8 +296,8 @@
       { many: 5, side: [0.05, 0.2], pts: [[-52.3, 2.2], [-52.1, 9], [-52.1, 17], [-52.3, 30.5], [-55, 36], [-55.2, 47], [-50, 52.5], [-44, 53.3], [-46, 51.5], [-52, 47], [-53.5, 37], [-54, 31.2], [-66, 30.4], [-66, 2.2]] },
       { many: 5, side: [0.05, 0.3], pts: [[52.1, 4.4], [51.9, -8], [52.2, -20.2], [64.8, -20.2], [64.8, 4.4], [52.4, 4.4], [51.6, 12], [51.4, 19.2], [51.9, 19.2], [52.1, 12], [52.5, 4.6]] }
     ],
-    pairs: [[47.0, 42.2, 47.7, 42.6], [-27.9, -50.4, -27.1, -50.1], [8.35, -48.5, 9.1, -48.3], [-50.2, -33.4, -49.9, -32.5]],
-    stand: [[51.4, 7.6, -1.9], [36.9, 50.6, -2.4], [22.4, -47.9, 0.3], [35.9, 50.3, 2.2, true], [-29.7, -54.9, 1.2, true], [-8.6, -65.0, 0.3], [2.3, -65.3, -0.2], [22.3, -67.9, 1.3]],
+    pairs: [[42.1, 57.3, 42.9, 57.1], [47.0, 42.2, 47.7, 42.6], [-27.9, -50.4, -27.1, -50.1], [8.35, -48.5, 9.1, -48.3], [-50.2, -33.4, -49.9, -32.5]],
+    stand: [[51.4, 7.6, -1.9], [36.9, 50.6, -2.4], [22.4, -47.9, 0.3], [35.9, 50.3, 2.2, true], [-29.7, -54.9, 1.2, true], [-8.6, -65.0, 0.3], [2.3, -65.3, -0.2], [22.3, -67.9, 1.3], [48.0, 58.5, -2.4], [49.3, 54.5, 0.7], [58.7, 49.8, -1.2]],
     guard: [...SK.road.at(-0.9, 2.2), SK.road.YAW + 0.3], // by the boom; he stands inside
     platform: [[5.2, -55.2, 0.6]] // the passengers are in world-train.js
   };
