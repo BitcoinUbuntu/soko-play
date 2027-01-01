@@ -150,7 +150,11 @@
       const cafe = (x, z, c, u) => { put(G.table(0.8, 0.8, 0.72, c, C.bark), x, t.h, z, 0.3, 1, null, key); for (const [a, cc] of [[0.6, C.white], [2.6, C.teal], [4.4, C.red]]) { const sx = x + Math.cos(a) * 0.85, sz = z + Math.sin(a) * 0.85, yaw = Math.atan2(x - sx, z - sz); put(G.chair(cc), sx, t.h, sz, yaw, 1, null, key); seats.push({ x: sx, z: sz, yaw, h: 0.44 }); } if (u) put(G.umbrella(1.6, 2.4, u), x, t.h, z, 0, 1, null, key); put(G.jar(0.09, 0.22, C.cream, C.red), x, t.h + 0.72, z, 0, 1, null, key); round(x, z, 0.62); };
       cafe(-33.6, -26.4, C.yellow, ["#17807a", C.cream]); cafe(-33.5, -13.9, C.orange, [C.red, C.cream]); cafe(-37.6, -27, C.red, null);
       put(G.banana(2.8, 3), -32.4, t.h, -20.2, 0, 0.62, null, key); put(G.can(C.red, C.leaf, 0, 5), -32.5, t.h, -14.9, 0, 1, null, key); put(G.can(C.teal, C.leaf, 1, 6), -32.4, t.h, -24.6, 0, 1.1, null, key);
-      put(k.done(), 0, 0, 0, 0, 1, null, key);
+      // The south face carries a painting (world-mural.js). It is part of its wall: one ink number, the wall's own, so no pen line goes round every shape.
+      const wall = k.done(), M = SK.mural, bytes = Uint8Array.from(atob(M.data), c => c.charCodeAt(0)), at = new Uint16Array(bytes.buffer), mural = G.raw(); let v = 0;
+      for (const [c, n] of M.colours) { const col = hex(c); for (let i = 0; i < n; i += 3) { const a = [0, 1, 2].map(() => mural.v(at[v++] / 2000, at[v++] / 2000, 0, 0, 0, 1, col, wall.data[10])); mural.tri(...a); } }
+      const painted = put(mural.done(), t.x1 - 0.04 - M.size[0], 0.02, t.z1 + 0.012, 0, 1, null, key);
+      put(wall, 0, 0, 0, 0, 1, null, key);
       lamp(-33.6, t.h + 2.2, -26.2, 5, 1, 0.62, 0.32); lamp(-33.5, t.h + 2.2, -14.2, 5, 1, 0.62, 0.32); lamp(-28.5, 1.8, -17.5, 5, 1, 0.6, 0.3);
     }
 
