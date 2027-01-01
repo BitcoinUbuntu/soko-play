@@ -39,7 +39,7 @@
         }],
         [/^Then the man sees that your eyes are open/, () => { if (k.does !== "bread") LINES.ziada[1][1](); const c = cast.ziada, b = bot.node.position; bread.eyes = [b.x, b.z]; k.does = "drops"; k.t = 0; if (k.loaf) k.loaf.visible = false; bread.hands = null; const p = near(c, 0.98, 0.98, 0.62), n = acts.lay("loaf", [...p.slice(0, 3), 0, c.home.yaw + 0.6]); falls(n, near(c, 0.30, 0.05, 1.15), 0.48, 0.05, 0.5); return HIM(c); }],
         [/^The bread man rides faster/, () => {
-          const way = [[-6.6, 31.6], [-3.4, 27.0], [-0.6, 20.0], [0.4, 10.0]]; crowd.place(bread, ...way[0], look(...way[0], ...way[1]), true); bread.always = bread.shown = bread.posed = true; bread.hands = null; bread.eyes = null; crowd.hide(bread, false); hands.away = true; bike.visible = false; crowd.rides(bread, k.rack ||= hands.rack(), true); bread.act = "ride"; bread.speed = 2.6;
+          const way = [[-6.6, 31.6], [-3.4, 27.0], [-0.6, 20.0], [0.4, 10.0]]; crowd.place(bread, ...way[0], look(...way[0], ...way[1]), true); bread.always = bread.shown = bread.posed = true; bread.hands = null; bread.eyes = null; crowd.hide(bread, false); hands.rode = true; bike.visible = false; crowd.rides(bread, k.rack ||= hands.rack(), true); bread.act = "ride"; bread.speed = 2.6;
           bread.trek = { to: [...way[3], PI], by: way.slice(1, 3), wait: 0, turn: 0, room: 3.2 }; k.does = "rides"; k.t = 0; if (!k.out.includes(bread)) k.out.push(bread);
           return { eye: [-10.9, 1.75, 34.2], look: [-5.2, 0.95, 28.8], tall: { eye: [-11.0, 1.8, 34.6], look: [-5.4, 0.85, 29.0] }, at: [-6, 28], key: [-8.5, 2.6, 32.0] };
         }],
@@ -85,7 +85,7 @@
     };
     const HIM = c => ({ eye: near(c, -0.75, 1.62, 3.5).slice(0, 3), look: near(c, 0.72, 0.98, 0.5).slice(0, 3), tall: { eye: near(c, -0.7, 1.75, 5.2).slice(0, 3), look: near(c, 0.55, 0.85, 0.5).slice(0, 3) }, at: [near(c, 0.6, 0, 0.5)[0], near(c, 0.6, 0, 0.5)[2]], key: near(c, 0.5, 2.3, 2.1).slice(0, 3) });
     const home = c => { const m = k.moved.get(c); if (!m) return; const [x, y, z, yaw, led] = m, n = c.node; acts.stop(c); c.led = led; n.position.x = x; n.position.y = y; n.position.z = z; n.rotation.y = yaw; c.settle?.(); k.moved.delete(c); }, up = () => { if (!k.sits) return; k.sits.ground(false); home(k.sits); k.sits = null; };
-    const off = () => { if (!hands.away) return; hands.away = false; crowd.rides(bread, null, false); bread.posed = bread.always = bread.shown = false; bread.trek = null; bread.act = bread.was || "watch"; const i = k.out.indexOf(bread); if (i >= 0) k.out.splice(i, 1); hands.home(); crowd.hide(bread, false); };
+    const off = () => { if (!hands.rode) return; hands.rode = false; crowd.rides(bread, null, false); bread.posed = bread.always = bread.shown = false; bread.trek = null; bread.act = bread.was || "watch"; const i = k.out.indexOf(bread); if (i >= 0) k.out.splice(i, 1); hands.home(); crowd.hide(bread, false); };
     const CHAIR = [0.25, 0.20, -3.02, 0.60];
     const tin = of => { const c = cast.ziada; fresh("ziada-tin-shut", "ziada-tin-open", "redTinOpen"); put(c, of, 0.215, 0.44, { turn: 1.2 }); return close(c, at(c, 0.20, TOP + 0.10, 0.44), 0.62, 0.10, 0.66); };
     const bots = () => { const b = bot.node, y = b.rotation.y, p = b.position, f = (x, h2, z) => [p.x + x * Math.cos(y) + z * Math.sin(y), p.y + h2, p.z - x * Math.sin(y) + z * Math.cos(y)]; return { eye: f(-1.25, 1.25, 1.75), look: f(-0.12, 0.92, 0), tall: { eye: f(-1.6, 1.35, 2.3), look: f(-0.1, 0.85, 0) }, at: [p.x, p.z], key: f(-0.6, 2.1, 1.4) }; };

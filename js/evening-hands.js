@@ -63,7 +63,7 @@
       // The queue as far as Njeri's: whoever stood here has joined it, and the bread man waits by the table with his bicycle.
       away(gone) { for (const p of folk) if (p.added) crowd.hide(p, gone); },
       update(dt) {
-        bike.visible = bread.node.visible && !this.away;
+        bike.visible = bread.node.visible && !api.rode;
         if (does) for (const p of all) if (p.lifts !== undefined) { p.lifts -= dt; if (p.lifts < 0) { p.lift = Math.min(1, p.lift + dt / (0.62 + (p.seed % 0.3))); const u = p.lift; p.raise = clamp(smooth(0, 1, u)); } }
       }
     };

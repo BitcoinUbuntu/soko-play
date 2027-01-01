@@ -409,7 +409,7 @@
     // Whoever speaks in the queue turns out of it, so that we see her face.
     const speaks = who => {
       if (who && waits) waits = false; // his own line, told with no picture of its own: what comes later still comes
-      else if (who) { if (later) { const f = later[1]; later = null; f(); } armDown(); scene.speaks(who); if (who === "speciose") cash.stop([1.95, -27.73]); else if (who !== "you") cash.homewards(); hands.down(); tells.heard(who); books.heard(who); night.speaks(who); rests(); heard(); shone(who); if (who !== "vusi") switches(false); else if (vu.up && !vu.off) vu.t = 0.9; }
+      else if (who) { dayOver(); if (later) { const f = later[1]; later = null; f(); } armDown(); scene.speaks(who); if (who === "speciose") cash.stop([1.95, -27.73]); else if (who !== "you") cash.homewards(); hands.down(); tells.heard(who); books.heard(who); night.speaks(who); rests(); heard(); shone(who); if (who !== "vusi") switches(false); else if (vu.up && !vu.off) vu.t = 0.9; }
       if (mu.up && who === "mulenga") mu.shy = 0;
       if (z.at === "beside" && z.row) { if (z.t >= 0 && who) isAt("beside"); if (z.t < 0) ziada.node.rotation.y = who === "ziada" ? -0.95 : z.yaw; }
       if (hers.row && all.indexOf(adjoa) < inLine && adjoa.load) adjoa.node.rotation.y = who !== "adjoa" ? hers.yaw : all[0] === adjoa ? 2.05 : 3.55; };
@@ -495,10 +495,23 @@
       }
       pen.visible = true; return { eye: [6.6 - 0.435 * 1.55 + 0.10, 2.02, 37.2 + 0.90 * 1.55], look: [6.66, 1.98, 37.2], tall: { eye: [6.6 - 0.435 * 2.5 + 0.06, 1.98, 37.2 + 0.90 * 2.5], look: [6.66, 1.72, 37.2] }, at: [6.2, 38.2], key: [5.6, 3.0, 39.4] };
     };
+    // The day after the bad ending, from stall to stall. Nobody has much to say to him. Each is one picture, and gone at the next line.
+    const day = { out: null, busy: null }, dayOver = () => { if (day.busy) { acts.stop(day.busy); acts.gone("broomPalm"); day.busy = null; } if (day.out) { const p = day.out; p.always = p.shown = p.posed = false; p.eyes = null; crowd.hide(p, true); crowd.place(p, ...p.from, true); day.out = null; } };
+    const at2 = (c, x, y, z) => { const h = c.home, a = h.yaw || 0; return [h.x + x * Math.cos(a) + z * Math.sin(a), (h.y || 0) + y, h.z - x * Math.sin(a) + z * Math.cos(a)]; };
+    const calls = (c, x, z, sight) => { const p = at2(c, x, 0, z), q = at2(c, 0, 0, 0); if (!came) came = where(); you(p[0], p[2], Math.atan2(q[0] - p[0], q[2] - p[2])); const v = at2(c, sight[3], sight[4], sight[5]), e = at2(c, sight[0], sight[1], sight[2]), up = at2(c, sight[0] * 1.2, sight[1] + 0.15, sight[2] * 1.45); return { eye: e, look: v, tall: { eye: up, look: [v[0], v[1] - 0.12, v[2]] }, at: [q[0], q[2]], key: at2(c, 0.6, 2.3, 1.8) }; };
+    const brooms = c => { day.busy = c; const S = i => { const x = Math.sin(i * PI / 2) * 0.10; return [[0.105 - x, 0.92, 0.300], [-0.10, -0.80, 0.58], [-0.94, 0.10, -0.10], "cane", 0.8]; }, L = i => { const x = Math.sin(i * PI / 2) * 0.07; return [[0.030 + x, 1.10, 0.235], [-0.55, -0.35, 0.75], [-0.30, -0.80, -0.50], "cane", 0.8]; }; acts.play(c, { stays: true, looks: true, keys: Array.from({ length: 24 }, (_, i) => [i * 0.42, { R: S(i), L: L(i), gaze: [Math.sin(i * PI / 2) * 0.12, 0.52], bow: 0.22 }]), things: [{ of: "broomPalm", in: [0, 0, 0, PI, 0, 0], keys: [[0, "R"]] }] }); };
+    const tells2 = text => {
+      if (/^Njeri says it to her customer/.test(text)) { const c = cast.njeri, p = day.out = folk.find(q => q.comes === "first"), a = at2(c, 0.55, 0, 1.25), b = at2(c, 0, 0, 0); crowd.place(p, a[0], a[2], Math.atan2(b[0] - a[0], b[2] - a[2]), true); p.always = p.shown = p.posed = true; p.act = "watch"; p.trek = null; p.hands = null; p.eyes = [b[0], b[2]]; crowd.hide(p, false); return calls(c, -1.15, 1.35, [-0.9, 1.75, 3.7, -0.45, 1.12, 0.4]); }
+      if (/^You go from stall to stall/.test(text)) return calls(cast.graca, -0.95, 0.95, [0.7, 1.55, 3.3, -0.75, 1.10, 0.3]);
+      if (/^Sunday does not shout/.test(text)) { brooms(cast.sunday); return calls(cast.sunday, -0.95, 1.05, [0.6, 1.55, 3.2, -0.72, 1.06, 0.3]); }
+      if (/^By evening the orange stickers are still/.test(text)) return calls(cast.sunday, -0.75, 1.9, [0.9, 1.60, 4.3, -0.55, 1.45, -0.5]);
+      return null;
+    };
     const tell = text => {
       const early = morn.tell(text); if (early !== undefined) return early;
       if (on === "names") return /^The blackboard is still here/.test(text) ? SIGHTS.sheet : /^Somebody has crossed out the word LOST/.test(text) ? found() : null;
       if (on === "left") cast.ziada.attend?.(true); // she has put her work down before he gets to her
+      if (on === "left") { dayOver(); armDown(); const d = tells2(text); if (d) return d; }
       if (on === "left" && /^At her bench, Ziada is not humming/.test(text)) return SIGHTS.tin;
       if (on === "left" && /^Ziada puts the screw back into the tin/.test(text)) { tied = true; bench(); return SIGHTS.shut; }
       if (on === "left") return /^It is the next morning|^The paper on the table/.test(text) ? SIGHTS.paper : /orange robot is still on its box/.test(text) ? (cast.other.spends(true), SIGHTS.empty) : null;
@@ -615,7 +628,7 @@
     const seen = (eye, look) => { const lx = look.x - eye.x, lz = look.z - eye.z, l = Math.hypot(lx, lz) || 1; return SPOTS.some(([x, z, r]) => { const dx = x - eye.x, dz = z - eye.z, d = Math.hypot(dx, dz); return d < r + 1 || Math.acos(Math.max(-1, Math.min(1, (dx * lx + dz * lz) / (d * l)))) < 0.95 + Math.asin(Math.min(1, r / d)); }); };
     return {
       morn, acts, hands, arm, folk, get on() { return on === "evening"; }, get asked() { return asked === "evening"; }, get inLine() { return inLine; }, YOU, get small() { return on === "evening" && vu.off; }, get looks() { return came ? OVER : goat.on ? goat.face : su.does === "rub" ? OUT : su.does ? [sunday.node.position.x, sunday.node.position.y + sunday.headY, sunday.node.position.z] : null; }, know, set, line, tell, gathered, speaks,
-      want(up) { asked = up; }, pats: p => goat.on === "rests" || goat.S.lies > 0.75 && goat.on ? Math.hypot(p.x - YOU[0], p.z - YOU[1]) < 0.1 && Math.abs(SK.math.turn(p.yaw - YOU[2])) < 0.1 : false, over() { later = null; waits = false; scene.back(); return armDown(); }, next() { const s = turned2; turned2 = null; return s; },
+      want(up) { asked = up; }, pats: p => goat.on === "rests" || goat.S.lies > 0.75 && goat.on ? Math.hypot(p.x - YOU[0], p.z - YOU[1]) < 0.1 && Math.abs(SK.math.turn(p.yaw - YOU[2])) < 0.1 : false, over() { dayOver(); later = null; waits = false; scene.back(); return armDown(); }, next() { const s = turned2; turned2 = null; return s; },
       update(eye, look, dt) {
         acts.update(dt); night.update(dt); scene.update(dt); morn.update(dt, clock += dt); board.update(dt); if (ks.does && ks.does !== "said") rising(dt); if (z.t >= 0) comes(dt); if (su.does || su.lay >= 0) shines(dt); if (mu.t >= 0) beats(dt); if (vu.up) clicks(dt); books.update(dt); tells.update(dt); hands.update(dt); goat.update(dt); arm.update(dt); if (arm.S.does === "waves then" && arm.S.t > 3.3) people.bot.feel("Surprised"); if (later && (later[0] -= dt) < 0) { const f = later[1]; later = null; turned2 = f(); }
         if (goat.on === "out" && goat.S.t > 3.0) { goat.nears(NEAR, UPTO, BED); turned2 = SIGHTS.lies; }
