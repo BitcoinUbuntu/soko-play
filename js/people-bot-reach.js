@@ -36,6 +36,8 @@
     // One hand on a broom; and both arms out to the sides, to be measured.
     const SWEEP = aim("left", { cap: [1.05, -3.30, 1.25], dir: [-0.35, -0.62, -0.70], palm: [-0.85, 0.10, 0.35], along: [-0.35, -0.88, -0.20], leave: [0.78, -0.50, -0.35] });
     const WIDE = Object.fromEntries([1, -1].map(m => [m > 0 ? "left" : "right", aim(m > 0 ? "left" : "right", { cap: [m * 4.55, -0.55, 3.05], dir: [m * 0.99, -0.10, 0.05], palm: [0, -0.20, -0.98], along: [m * 0.99, -0.10, 0.05], leave: [m * 0.97, 0.05, 0.10] })]));
+    // A cloth against the side of his own head.
+    const RUB = aim("left", { cap: [2.75, -2.05, 6.55], dir: [-0.30, -0.05, 0.95], palm: [-0.96, 0.10, -0.25], along: [0.20, -0.45, 0.87], leave: [0.92, -0.38, 0.10] });
     const TAKES = Object.fromEntries([1, -1].map(m => [m > 0 ? "left" : "right", aim(m > 0 ? "left" : "right", { cap: [m * 1.12, -3.35, 0.15], dir: [-m * 0.62, -0.78, 0.10], palm: [-m * 0.25, 0.05, 0.97], along: [-m * 0.42, -0.90, 0.10], leave: [m * 0.78, -0.45, -0.45] })]));
     const chest = SK.math.node({ matrix: R.at.Torso }); SK.math.add(R.frame, chest); // what he holds rides on this
     const S = { does: "", t: 0, k: 0 }, a = A.pose(), b = A.pose();
@@ -51,6 +53,7 @@
       if (!d) return 0;
       if (d === "lifts") { if (!r) o.set(LIFT); return 0; }
       if (d === "grips") { if (!r) o.set(SWEEP); return 0; }
+      if (d === "rubs") { if (!r) { o.set(RUB); const y = Math.cos(t * 5) * 0.26, z = Math.sin(t * 5) * 0.26; o[11] += y; o[12] += z; o[4] += y * 0.6; o[5] += z * 0.6; } return 0.4; }
       if (d === "wide") { o.set(WIDE[side]); return 0.5; }
       if (d === "holds") { o.set(TAKES[side]); return 0.35; }
       if (d === "rises" && r) { const u = clamp(t / 2.6), k = smooth(0, 1, u); A.mix(b, o, HALF, k); o.set(b); shake(o, t, 0.035 * Math.min(1, t)); }
