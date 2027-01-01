@@ -810,13 +810,12 @@
     };
 
     // ---- The phone ----
-    const finger = cls => s("svg", { class: "finger " + cls, viewBox: "0 0 46 150", "aria-hidden": "true" }, [0, 1, 2, 3].map(i => s("g", { transform: `translate(${i === 0 || i === 3 ? 5 : 0} ${i * 37})` }, s("path", { d: "M46 3H20Q4 3 4 18T20 33H46Z" }), s("path", { d: "M22 4V32M35 4V32" }))));
     const screen = {};
     const phone = p => {
       T.mode = "phone";
       const face = h("div.screen"), out = name => { closeModal(); play(state.go(p[name] || p.done || p.good || p.paid || "end")); };
       untip(); shutHead();
-      openModal("phone", "Your phone", [finger("left"), finger("right"), h("div.device", null, h("i.ear"), face, h("i.home"))], { closable: false });
+      openModal("phone", "Your phone", [h("div.device", null, h("i.side"), h("i.side.low"), h("i.lens"), face)], { closable: false });
       T.paying = true; root.classList.add("paying");
       screen[p.kind](p, face, out);
       layout();
@@ -826,27 +825,33 @@
 
     screen.invoice = (p, face, out) => {
       const short = p.sats > state.sats;
-      const ticket = () => h("dl.ticket", null, h("div", null, h("dt", null, "Pay to"), h("dd.big", null, p.to)), h("div", null, h("dt", null, "For"), h("dd", null, p.for)),
-        h("div.sum", null, h("dt", null, "Amount"), h("dd", null, h("strong", null, sats(p.sats)), h("span", null, p.sats === 1 ? "sat" : "sats"))), h("div.fee", null, h("dt", null, "Network fee"), h("dd", null, "about 1 sat or less")));
+      const sum = () => h("p.sum", null, h("strong", null, sats(p.sats)), h("span", null, p.sats === 1 ? "sat" : "sats"));
+      const lines = () => h("dl.lines", null, h("div", null, h("dt", null, "Pay to"), h("dd.big", null, p.to)), h("div", null, h("dt", null, "For"), h("dd", null, p.for)), h("div.fee", null, h("dt", null, "Network fee"), h("dd", null, "about 1 sat or less")));
       const odd = () => !p.ok && h("div.odd", null, h("b", null, "What was odd"), h("p", null, p.odd));
-      const stamped = (cls, word) => h("div.stamped", null, ticket(), h("div.stamp." + cls, null, letters(word)));
+      const look = name => { face.className = "screen " + name; };
+      const ended = (cls, word, ic) => h("div.ended." + cls, null, h("i", null, icon(ic)), letters(word), sum());
       const refuse = () => {
-        swap(face, stamped("no", "Refused"), h("p.lead", null, p.ok ? "Nothing left your wallet. An invoice is only a request." : "Good. Nothing left your wallet."), odd(), button("Put the phone away", () => out("refused"), ".wide"));
+        look("over");
+        swap(face, ended("no", "Refused", "close"), lines(), odd(), h("p.lead", null, p.ok ? "Nothing left your wallet. An invoice is only a request." : "Good. Nothing left your wallet."), button("Put the phone away", () => out("refused"), ".wide"));
         live.textContent = `Refused. ${p.ok ? "" : p.odd}`;
       };
       const pay = () => {
         state.pay(p.sats);
-        const hops = [[24, 150], [92, 104], [150, 142], [210, 84], [276, 118]], path = "M" + hops.map(q => q.join(" ")).join("L");
-        const bolt = s("g", { class: "bolt" }, s("path", { d: ICON.bolt, transform: "scale(2) translate(-12 -12)" }));
-        const net = s("svg", { class: "net", viewBox: "0 0 300 200", role: "img", "aria-label": "The payment hops from node to node to reach the other phone" }, s("path", { class: "faint", d: "M24 150L60 60L150 40L210 84M92 104L60 60M150 142L210 170L276 118M150 40L276 118M92 104L150 40" }), s("path", { class: "faint", d: path }), s("path", { class: "run", d: path, pathLength: 1 }),
-          [[60, 60], [150, 40], [210, 170]].map(q => s("circle", { class: "dot", cx: q[0], cy: q[1], r: 6 })), hops.map((q, i) => s("circle", { class: i === 0 || i === 4 ? "dot end" : "dot on", cx: q[0], cy: q[1], r: i === 0 || i === 4 ? 14 : 8 })), bolt);
-        swap(face, h("p.lead", null, `Sending ${sats(p.sats)} sats…`), net, h("p.under", null, h("span", null, "You"), h("span", null, p.to)));
+        // The phone upright: from his end at the bottom to theirs at the top. On its side: from left to right.
+        const flat = root.dataset.shape === "side", at = (x, y) => flat ? [x, y] : [y * 1.5, 424 - x * 1.4], line = q => "M" + q.map(k => at(...k).join(" ")).join("L");
+        const hops = [[24, 150], [92, 104], [150, 142], [210, 84], [276, 118]].map(q => at(...q)), path = "M" + hops.map(q => q.join(" ")).join("L");
+        const bolt = s("g", { class: "bolt" }, s("path", { d: ICON.bolt, transform: "scale(2.5) translate(-12 -12)" }));
+        const net = s("svg", { class: "net", viewBox: flat ? "0 24 300 184" : "20 0 260 430", role: "img", "aria-label": "The payment hops from node to node to reach the other phone" }, [[[24, 150], [60, 60], [150, 40], [210, 84]], [[92, 104], [60, 60]], [[150, 142], [210, 170], [276, 118]], [[150, 40], [276, 118]], [[92, 104], [150, 40]]].map(q => s("path", { class: "faint", d: line(q) })), s("path", { class: "faint", d: path }), s("path", { class: "run", d: path, pathLength: 1 }),
+          [[60, 60], [150, 40], [210, 170]].map(q => at(...q)).map(q => s("circle", { class: "dot", cx: q[0], cy: q[1], r: 7 })), hops.map((q, i) => s("circle", { class: i === 0 || i === 4 ? "dot end" : "dot on", cx: q[0], cy: q[1], r: i === 0 || i === 4 ? 16 : 10 })), [["You", hops[0]], [p.to, hops[4]]].map(([t, q], i) => { const e = s("text", { x: flat ? (i ? 296 : 4) : Math.max(t.length * 4.6 + 22, Math.min(278 - t.length * 4.6, q[0])), y: flat ? 200 : q[1] + (i ? -25 : 36), class: flat ? i ? "last" : "first" : "" }); e.textContent = t; return e; }), bolt);
+        look("sending");
+        swap(face, h("p.lead", null, `Sending ${sats(p.sats)} sats…`), net);
         const done = () => {
           if (gone || !face.isConnected) return;
-          swap(face, stamped("yes", "Paid"), h("p.lead", null, `${sats(p.sats)} sats reached ${p.to}. Nobody can call it back, and that includes you.`), odd(), h("p.left", null, `${sats(state.sats)} sats left`), button("Put the phone away", () => out("paid"), ".wide"));
+          look("over");
+          swap(face, ended("yes", "Paid", "tick"), lines(), odd(), h("p.lead", null, `${sats(p.sats)} sats reached ${p.to}. Nobody can call it back, and that includes you.`), h("p.left", null, `${sats(state.sats)} sats left`), button("Put the phone away", () => out("paid"), ".wide"));
           live.textContent = `Paid ${sats(p.sats)} sats. ${p.ok ? "" : p.odd}`;
         };
-        if (calm()) { bolt.setAttribute("transform", "translate(276 118)"); net.classList.add("still"); return void setTimeout(done, 700); }
+        if (calm()) { bolt.setAttribute("transform", `translate(${hops[4].join(" ")})`); net.classList.add("still"); return void setTimeout(done, 700); }
         const run = net.querySelector(".run"), len = run.getTotalLength(), t0 = performance.now();
         const step = now => {
           if (gone || !face.isConnected) return;
@@ -857,7 +862,8 @@
         };
         requestAnimationFrame(step);
       };
-      swap(face, h("h3", null, icon("bolt"), "Lightning invoice"), ticket(), h("p.left", null, short ? `You have ${sats(state.sats)} sats. That is not enough to pay this.` : `You have ${sats(state.sats)} sats. Read every line first. A payment cannot be undone.`),
+      look("bill");
+      swap(face, h("header.purse", null, h("h3", null, icon("bolt"), "Lightning invoice"), h("p", null, `You have ${sats(state.sats)} sats`)), sum(), lines(), h("p.left", null, short ? "You do not have enough sats to pay this." : "Read every line first. A payment cannot be undone."),
         h("div.pair", null, button("Refuse", refuse, ".red", "close"), (() => { const b = button("Pay", pay, ".green", "bolt"); b.disabled = short; return b; })()));
       live.textContent = `Invoice. Pay to ${p.to}, for ${p.for}, ${sats(p.sats)} sats.`;
     };
