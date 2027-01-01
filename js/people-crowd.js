@@ -264,9 +264,9 @@
     // A baby tied on her back, looking about over the edge of the cloth.
     const babies = [], bit = (parent, geometry, o) => { const q = mk(geometry, { castShadow: false, ...o }); add(parent, q); return q; }, BABYHAIR = tint("#241820");
     const onBack = (p, f, cloth, print) => {
-      const face = G.faces[f], ink = p.ink + 31, side = babies.length & 1 ? -1 : 1, baby = node({ position: { x: side * 0.015, y: 0.335, z: -0.235 } }), scale = () => ({ x: 0.93, y: 0.80, z: 0.88 });
+      const face = G.faces[f], ink = p.ink + 31, side = babies.length & 1 ? -1 : 1, baby = node({ position: { x: side * 0.015, y: 0.350, z: -0.215 } }), scale = () => ({ x: 0.60, y: 0.51, z: 0.57 }); // a little smaller than the toddler's head, and bald
       bit(p.torso, G.sling, { ink, tint: tint(cloth), uvShift: G.prints[print] }); add(p.torso, baby);
-      bit(baby, G.headF, { ink, uvShift: face.shift, scale: scale() }); bit(baby, G.neck, { ink, uvShift: face.shift, scale: scale() }); bit(baby, G.hair.crop, { ink, tint: BABYHAIR, scale: scale() });
+      bit(baby, G.headF, { ink, uvShift: face.shift, scale: scale() }); bit(baby, G.neck, { ink, uvShift: face.shift, scale: scale() });
       for (const m of [1, -1]) bit(p.torso, G.sandal, { ink, tint: face.skin, position: { x: m * 0.185, y: 0.01, z: -0.05 }, rotation: { x: 0.5, y: m * 0.5, z: 0 }, scale: { x: 0.5, y: 0.5, z: 0.5 } });
       p.style.like = p.style.like.filter(way => way !== "back"); p.baby = baby; babies.push({ p, baby, side, n: babies.length * 13 });
     };

@@ -94,7 +94,7 @@
       g = S.deal(dealer); const first = (dealer + 1) % 4; note = JSON.stringify(g.hands); // the slip: written before a card is played, and not touched again
       let n = 0; for (let b = 0, from = 0; b < 2; from = 3, b++) for (let s = 0; s < 4; s++) for (let k = from; k < (b ? 5 : 3); k++) { const seat = (first + s) % 4, c = cards[n++]; c.seat = seat; c.card = g.hands[seat][k]; c.where = "pack"; c.node.geometry = faces[c.card]; }
       say([...(line || []), ["*", fill(N.deals[dealer ? 1 : 0], { who: NAMES[dealer] }) + " " + N.written]]); line = null; await wait(0.5); n = 0;
-      for (const many of [3, 2]) for (let s = 0; s < 4; s++) { const seat = (first + s) % 4, l = cards.slice(n, n += many); l.forEach(c => { c.where = "hand"; }); hear("tap"); const all = hand(seat); await Promise.all(all.map((c, k) => go(c, inHand(seat, k, all.length), { turn: LOOK[seat], a: seat ? PI : 0, time: 0.24 }))); }
+      pot.live(); for (const many of [3, 2]) for (let s = 0; s < 4; s++) { const seat = (first + s) % 4, l = cards.slice(n, n += many); l.forEach(c => { c.where = "hand"; }); hear("tap"); const all = hand(seat); await Promise.all(all.map((c, k) => go(c, inHand(seat, k, all.length), { turn: LOOK[seat], a: seat ? PI : 0, time: 0.24 }))); }
       await wait(0.4);
       while (!g.over) {
         const r = g.rounds.length + 1, me = g.turn === 0, open = !g.table.length, head = (r === 5 ? N.last : fill(N.round, { n: r })) + " "; let c; if (open) led = null;
@@ -125,9 +125,10 @@
       say(fits.every(Boolean) ? [["*", N.fits], ...WORDS.spar.checked.say] : N.differs); await ask([[N.back, ".wide", "back"]]); paper.hidden = true; box.dataset.shot = shot = ""; say(text, mood); hang(slip, -1.546, 1.16);
     };
     // Before a game: what everybody puts in, what is in the pot, and what he has.
-    const offer = () => { say([...(pot.short ? [] : line || []), ["*", fill(N.offer, pot.v)], ...(pot.short ? WORDS.spar.short.say : [])]); line = null; return ask([[fill(pot.short ? WORDS.table.play : WORDS.table.put, pot.v), ".wide", "put"]]); };
+    let closed = ""; // he closed the page in the middle of the last game
+    const offer = () => { if (pot.gone()) { closed = N.closed + " "; tally.games = (tally.games || 0) + 1; keep(); } say([...(pot.short ? [] : line || []), ["*", closed + fill(N.offer, pot.v)], ...(pot.short ? WORDS.spar.short.say : [])]); line = null; return ask([[fill(pot.short ? WORDS.table.play : WORDS.table.put, pot.v), ".wide", "put"]]); };
     const match = async paid => {
-      running = true; score = [0, 0, 0, 0]; over = false; if (!paid) { offers = true; await new Promise(ok => { const again = () => offer().then(ok); offers = again; again(); }); offers = false; pot.put(); pot.show(); hear("tap"); }
+      running = true; score = [0, 0, 0, 0]; over = false; if (!paid) { offers = true; await new Promise(ok => { const again = () => offer().then(ok); offers = again; again(); }); offers = false; closed = ""; pot.put(); pot.show(); hear("tap"); }
       let dealer = Math.floor(Math.random() * 4); while (!over) dealer = await play(dealer); match(true);
     };
 

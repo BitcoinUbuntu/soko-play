@@ -99,7 +99,7 @@
   const table = {
     how: "How to play", start: "Let's play", resume: "Back to the game", leave: "Leave", again: "Play again", you: "You", bucks: "Ooga bucks", sats: "Sats", bye: "{who} says",
     bet: "Bet", pot: "Pot", have: "You have", offer: "You each put in {bet} Ooga bucks. The winner takes the pot.", put: "Put in {bet}", play: "Play", againFor: "Play again for {bet}", giveUp: "Give up your {bet}", giveUpFree: "Give up",
-    won: "You take the pot: {pot} Ooga bucks!", lost: "{foe} takes the pot.", even: "You get your {bet} back.", gaveUp: "You gave up, so {foe} takes the pot.", thinks: "{foe} is thinking.", foeFirst: "{foe} lost, so {foe} goes first.", youFirst: "You lost, so you go first.", where: "Now pick where it goes.",
+    won: "You take the pot: {pot} Ooga bucks!", lost: "{foe} takes the pot.", even: "You get your {bet} back.", gaveUp: "You gave up, so {foe} takes the pot.", closed: "You closed the last game before the end, so {foe} took the pot.", thinks: "{foe} is thinking.", foeFirst: "{foe} lost, so {foe} goes first.", youFirst: "You lost, so you go first.", where: "Now pick where it goes.",
     board: "The board", empty: "empty", canTake: "you can take it", canGo: "you can go here", held: "picked up", canMove: "you can move it"
   };
 
@@ -208,7 +208,7 @@
       starts: "{who} starts.", plays: "Only {suit}s can win. {who} plays.", takes: ["You take round {n}: the {card} is the {best} {suit}.", "{who} takes round {n}: the {card} is the {best} {suit}."], best: ["highest", "only"],
       wins: ["You win the last round with the {card}, the {best} {suit}: {points}.", "{who} wins the last round with the {card}, the {best} {suit}: {points}."], points: ["", "one point", "two points", "three points"],
       game: ["That is {score}, and you win the game. You take the pot: {pot} Ooga bucks!", "That is {score}, and {who} wins the game and the pot."],
-      offer: "The four of you each put in {bet} Ooga bucks. The winner takes the pot.",
+      offer: "The four of you each put in {bet} Ooga bucks. The winner takes the pot.", closed: "You closed the last game before the end, so the others kept the pot.",
       next: "Next hand", open: "Open envelope", back: "Back to the table", slip: "What the slip says", hung: "The envelope has hung here in full view since the deal.", fits: "Every card that was played is on the slip. Nobody changed the deal.", differs: "The slip and the cards do not match!"
     }
   };
