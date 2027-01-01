@@ -128,7 +128,8 @@
     now.t += dt; const p = now.phase, was = now.s;
     if (p === "stay" && now.t > (gate.shut ? SHORT : STAY) && settled()) go("shut");
     else if (p === "shut" && doors <= 0 && (gate.down >= 1 || !gate.shut) && now.t > 5) { for (const q of riders) if (q.trip.state === "seat") q.trip.rode = true; go("leave"); }
-    else if (p === "leave" && deep(now.s - now.dir * tail) >= 3 && way() > 0) { go("away", GONE[0] + Math.random() * GONE[1]); now.dir = -now.dir; now.s = -now.dir * ((now.dir > 0 ? WEST : LONG) + NOSE + 3); }
+    // Gone once its last wagon is in the tunnel ahead: as it sets off, that wagon may still be in the one behind.
+    else if (p === "leave" && deep(now.s - now.dir * tail) >= 3 && way() > tail) { go("away", GONE[0] + Math.random() * GONE[1]); now.dir = -now.dir; now.s = -now.dir * ((now.dir > 0 ? WEST : LONG) + NOSE + 3); }
     else if (p === "away" && now.t > turn) go("call");
     else if (p === "call" && (gate.down >= 1 || !gate.shut) && now.t > 5) go("arrive");
     else if (p === "arrive" && now.dir * (REST - now.s) <= 0.002) { now.s = REST; go("stay"); }
