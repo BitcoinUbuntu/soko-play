@@ -26,9 +26,11 @@
     const face0 = g.faces[0].p, uv = C.zoneUv(W, face0);
     for (const f of g.faces) f.shift = [f.p.u0 - face0.u0, f.p.v0 - face0.v0];
     const half = [0.07, 0.15, 0.25, 0.40, 0.55, C.AU, 1.05, 1.5, 2.1, 2.7, PI], us = [...half.map(v => -v).reverse(), 0, ...half], vs = [0, 0.02, C.LOW, 0.12, 0.17, 0.215, C.SPLIT, 0.325, 0.35, 0.40, 0.47, 0.53, 0.58, 0.64, C.TOP, 0.80, 0.88, 0.95, 0.985, 1];
-    const head = s => { const H = C.headShape(s), c = clay(); c.surf({ at: H, smoothAt: H.calm, us, vs, vMin: 0, vMax: 1, under: true, uv, id: HEADSKIN }); for (const m of [-1, 1]) c.surf({ at: (a, v, out) => { const q = v * PI; out[0] = m * 0.100 + Math.sin(a) * Math.sin(q) * 0.012; out[1] = 0.142 - Math.cos(q) * 0.033; out[2] = -0.012 + Math.cos(a) * Math.sin(q) * 0.021; return out; }, nu: 7, nv: 5, vMin: 0, vMax: 1, uv: (a, v, out) => uv(3, 0.5, out), id: HEADSKIN }); c.surf({ at: loft({ w: [[-0.09, 0.062], [0.05, 0.049]], f: [[-0.09, 0.058], [0.05, 0.048]], z: [[-0.09, -0.012], [0.05, -0.004]] }), nu: 10, vs: [-0.09, -0.03, 0.05], uv: (a, v, out) => uv(3, 0.5, out), id: SKIN }); return { H, geometry: c.done() }; };
+    const head = s => { const H = C.headShape(s), c = clay(); c.surf({ at: H, smoothAt: H.calm, us, vs, vMin: 0, vMax: 1, under: true, uv, id: HEADSKIN }); for (const m of [-1, 1]) c.surf({ at: (a, v, out) => { const q = v * PI; out[0] = m * 0.100 + Math.sin(a) * Math.sin(q) * 0.012; out[1] = 0.142 - Math.cos(q) * 0.033; out[2] = -0.012 + Math.cos(a) * Math.sin(q) * 0.021; return out; }, nu: 7, nv: 5, vMin: 0, vMax: 1, uv: (a, v, out) => uv(3, 0.5, out), id: HEADSKIN }); return { H, geometry: c.done() }; };
     const hm = head({ jaw: 1.02, noseW: 1.05 }), hf = head({ jaw: 0.90, chin: 0.88, cheek: 1.06, noseW: 0.96, noseH: 0.92, brow: 0.6 });
     g.headM = hm.geometry; g.headF = hf.geometry;
+    // The neck is a piece of its own and stays upright in the shirt: fast to the head, it swung out through the back of the collar whenever somebody looked down. It goes on up inside the skull, so that no gap opens at the nape.
+    { const c = clay(); c.surf({ at: loft({ w: [[-0.09, 0.062], [0.05, 0.049], [0.09, 0.040]], f: [[-0.09, 0.058], [0.05, 0.048], [0.09, 0.040]], z: [[-0.09, -0.012], [0.05, -0.004], [0.09, 0.002]] }), nu: 10, vs: [-0.09, -0.03, 0.05, 0.09], uv: (a, v, out) => uv(3, 0.5, out), id: SKIN }); g.neck = c.done(); }
     const H = hm.H, HV = [0, 0.08, 0.2, 0.36, 0.55, 0.74, 0.9, 0.97, 1], HU = steps(-PI, PI, 24);
     const cap = (o) => { const c = clay(); T.hair(c, H, { us: HU, vs: HV, color: "#ffffff", ...o }); return c; };
     g.hair = {
@@ -171,6 +173,7 @@
       p.torso = put(body, under ? G.tucked : fem ? G.blouse : G.shirt, { tint: printN && !o.cloth && rand() < 0.35 ? tint("#fff3e0") : cloth, uvShift: shift, scale: { x: wide, y: 1, z: wide } });
       const hs = (kid ? 1.30 : 1.12);
       p.head = put(p.torso, fem ? G.headF : G.headM, { uvShift: face.shift, position: { x: 0, y: 0.450, z: 0.012 }, scale: { x: hs / wide, y: hs, z: hs / wide } });
+      const nape = Math.min(hs / wide, 1.06); p.neck = put(p.torso, G.neck, { uvShift: face.shift, position: { x: 0, y: 0.450, z: 0.010 }, scale: { x: nape, y: hs, z: nape } }); // never wider than the collar
       // Hair or headwear.
       const hairTint = tint(old ? GREY : pick(DARKS)), roll = o.wear || (fem ? pick(["scarf", "wrap", "hood", "braids", "bun", "afro", "scarf", "braids"]) : pick(["crop", "crop", "cap", "straw", "crop", "cap", "afro"]));
       p.wears = roll;
@@ -227,24 +230,24 @@
     // Somebody of the evening's gets on a bicycle like his, with `load` behind him, and off it again.
     const rides = (p, load, on) => { const q = p.ridden ||= (() => { const bike = node({ geometry: G.bicycle, visible: false }), spin = [-0.52, 0.56].map(z => node({ geometry: G.wheel, position: { x: 0, y: 0.335, z } })), crank = mk(G.crank, { castShadow: false, position: { x: 0, y: SK.move.BIKE.crank[0], z: SK.move.BIKE.crank[1] } }); add(bike, ...spin, crank, node({ geometry: load })); add(p.node, bike); return { bike, spin, crank }; })(); q.bike.visible = on; p.wheels = q.spin; p.crank = q.crank; p.ph ||= 0; p.bank = 0; p.node.rotation.z = 0; grip(p, on ? "bar" : "rest"); };
     const boda = person({ sit: true, wear: "cap", cloth: "#1fa0a0", print: 0 }), moto = node({ geometry: G.boda }); left--;
-    { const s = world.spawn || { x: 0, z: 40, yaw: PI }; place(boda, s.x + 5.5, s.z - 5, -2.2); boda.act = "boda"; grip(boda, "bar"); add(boda.node, moto); }
+    { place(boda, 10.72, 41.33, 2.66, true); boda.act = "boda"; /* at the end of the row of motorbikes by the gate (PLACES in world-ours.js), beside the airtime kiosk */ grip(boda, "bar"); add(boda.node, moto); }
     // Browsers beside the stalls, away from the screen and from where the player stands to talk.
     const stalls = Object.entries(world.stalls || {}).filter(([id]) => id !== "professor" && id !== "ziada" && id !== "kito");
     stalls.forEach(([id, s], i) => { if (left < 1 || !s.front) return; const dx = Math.cos(s.yaw || 0), dz = -Math.sin(s.yaw || 0), side = s.screen && (s.screen.x - s.x) * dx + (s.screen.z - s.z) * dz > 0 ? -1 : 1, p = person({ fem: i % 3 !== 0 }); left--; place(p, s.front.x + dx * side * 1.7, s.front.z + dz * side * 1.7, (s.yaw || 0) + PI - side * 0.35); p.act = "browse"; if (i % 2) basket(p, 0, "#e6bf73"); });
-    // On top of the crowd: somebody behind each of our stalls and, on a computer, some more about the shops.
+    // On top of the crowd: somebody behind each of our stalls and some more about the shops.
     for (const s of SK.ours?.sellers || []) { const p = person({ fem: s.fem, wear: s.wear }); p.sells = true; place(p, s.x, s.z, s.yaw, true); }
-    if (!SK.math.PHONE) (SK.ours?.folk || []).forEach((s, i) => { const p = person({ fem: i % 3 !== 1, kid: s.kid }); place(p, s.x, s.z, s.yaw); p.act = s.act; });
+    (SK.ours?.folk || []).forEach((s, i) => { const p = person({ fem: i % 3 !== 1, kid: s.kid }); place(p, s.x, s.z, s.yaw); p.act = s.act; });
     // A baby tied on her back, looking about over the edge of the cloth.
     const babies = [], bit = (parent, geometry, o) => { const q = mk(geometry, { castShadow: false, ...o }); add(parent, q); return q; }, BABYHAIR = tint("#241820");
     const onBack = (p, f, cloth, print) => {
       const face = G.faces[f], ink = p.ink + 31, side = babies.length & 1 ? -1 : 1, baby = node({ position: { x: side * 0.015, y: 0.335, z: -0.235 } }), scale = () => ({ x: 0.93, y: 0.80, z: 0.88 });
       bit(p.torso, G.sling, { ink, tint: tint(cloth), uvShift: G.prints[print] }); add(p.torso, baby);
-      bit(baby, G.headF, { ink, uvShift: face.shift, scale: scale() }); bit(baby, G.hair.crop, { ink, tint: BABYHAIR, scale: scale() });
+      bit(baby, G.headF, { ink, uvShift: face.shift, scale: scale() }); bit(baby, G.neck, { ink, uvShift: face.shift, scale: scale() }); bit(baby, G.hair.crop, { ink, tint: BABYHAIR, scale: scale() });
       for (const m of [1, -1]) bit(p.torso, G.sandal, { ink, tint: face.skin, position: { x: m * 0.185, y: 0.01, z: -0.05 }, rotation: { x: 0.5, y: m * 0.5, z: 0 }, scale: { x: 0.5, y: 0.5, z: 0.5 } });
       p.style.like = p.style.like.filter(way => way !== "back"); p.baby = baby; babies.push({ p, baby, side, n: babies.length * 13 });
     };
     // One who walks about with nothing else to carry, and one who has stopped before a shop.
-    if (!SK.math.PHONE) {
+    {
       const free = p => p.skirt && !p.kid && !p.load && p.bag === undefined && !p.sells && !p.baby;
       for (const [act, wears, ...cloth] of [["walk", "wrap", 13, "#e8432e", 6], ["stand", "afro", 3, "#39b0c8", 5]]) { const p = people.find(q => q.act === act && q.wears === wears && free(q)); if (p) onBack(p, ...cloth); }
     }
@@ -254,6 +257,7 @@
       const own = node({ position: { x: 0, y: 0, z: 0 }, scale: { x: 0.44, y: 0.44, z: 0.44 } }), trunk = node({ position: { x: 0, y: 0.20, z: 0 } }), tskin = G.faces[12].skin, cloth = tint(color), hs = 1.30;
       bit(trunk, G.shirt, { tint: cloth, uvShift: G.prints[0], ink: ink, scale: { x: 1.10, y: 0.84, z: 1.28 }, castShadow: true });
       const head = node({ position: { x: 0, y: 0.375, z: 0.012 } }); add(trunk, head);
+      bit(trunk, G.neck, { uvShift: G.faces[12].shift, ink: ink, position: { x: 0, y: 0.375, z: 0.012 }, scale: { x: hs * 1.12, y: hs, z: hs * 1.08 } });
       bit(head, G.headF, { uvShift: G.faces[12].shift, ink: ink, scale: { x: hs * 1.12, y: hs, z: hs * 1.08 }, castShadow: true }); bit(head, G.hair.crop, { tint: BABYHAIR, ink: ink, scale: { x: hs * 1.12, y: hs, z: hs * 1.08 } });
       const arms = [1, -1].map(m => { const up = bit(trunk, G.sleeve, { tint: cloth, ink: ink, position: { x: m * 0.165, y: 0.285, z: 0 }, scale: { x: 1.3, y: 0.78, z: 1.3 } }); bit(up, G.fore.rest[m > 0 ? 0 : 1], { tint: tskin, ink: ink, position: { x: 0, y: -0.272, z: 0 }, rotation: { x: -0.7, y: 0, z: 0 } }); return { up, m }; });
       const legs = [1, -1].map(m => { const leg = node({ position: { x: m * 0.095, y: -0.13, z: 0.06 }, rotation: { x: -PI / 2, y: m * 0.26, z: 0 } }); bit(leg, G.bare, { tint: tskin, ink: ink, scale: { x: 1.55, y: 1.05, z: 1.55 }, castShadow: true }); bit(leg, G.sandal, { tint: tskin, ink: ink, position: { x: 0, y: -0.375, z: 0 } }); add(trunk, leg); return leg; });
@@ -268,7 +272,7 @@
     };
     // At the school: one of them, and a toddler on the ground beside her. Their numbers are their own, so nobody else changes.
     const toddler = (() => {
-      if (SK.math.PHONE || !SK.ours?.small) return null;
+      if (!SK.ours?.small) return null;
       const kept = rand; rand = random(4711);
       const { at: [x, z, yaw], beside: [tx, tz, tyaw] } = SK.ours.small, p = person({ fem: true, face: 6, wear: "wrap", cloth: "#1fa0a0", print: 4 }); p.order = 0.1; place(p, x, z, yaw); onBack(p, 13, "#f6c23a", 3);
       const { own, trunk, moves } = little(p.ink + 77, "#e8432e");

@@ -163,15 +163,70 @@
     "vusi phone 1": { f: [[0.1, 1, 0.6], [0.15, 1, 0.6], [0, 1.1, 0.66], [0.1, 1, 0.6]], thumb: 0.2, in: [-0.012, 0.021, 0.018] },
     "ziada phone 1": { f: [[0.15, 0.9, 0.54], [0.15, 0.9, 0.54], [0.1, 0.5, 0.3], [0.05, 1.1, 0.66]], thumb: -0.1, in: [-0.001, 0.008, 0.028] },
     "ziada phone 1.15": { f: [[0.15, 0.9, 0.54], [0.1, 1, 0.6], [-0.2, 0.4, 0.24], [0.05, 1.1, 0.66]], thumb: 0, in: [0.004, 0.007, 0.04] },
-    "ziada sticker 1.35": { f: [[0, 1.3, 0.78], [0.15, 0.9, 0.54], [0.1, 0.5, 0.3], [0.3, 1, 0.6]], thumb: -0.1, in: [-0.006, 0.012, 0.022] }
+    "ziada sticker 1.35": { f: [[0, 1.3, 0.78], [0.15, 0.9, 0.54], [0.1, 0.5, 0.3], [0.3, 1, 0.6]], thumb: -0.1, in: [-0.006, 0.012, 0.022] },
+    // Papers, the same way.
+    "graca envelope 1.2": { f: [[0.1, 0.9, 0.54], [0.05, 1, 0.6], [-0.15, 0.5, 0.3], [0, 1.1, 0.66]], thumb: 0.3, in: [0.004, 0.006, 0.013] },
+    "speciose quarter 1.25": { f: [[0.1, 1, 0.6], [0.1, 1, 0.6], [0.15, 0.4, 0.24], [0.05, 1.1, 0.66]], thumb: -0.1, in: [-0.002, 0.007, -0.019] },
+    "graca letterLong 1.05": { f: [[0, 0.12, 0.07], [0, 0.12, 0.07], [0, 0.12, 0.07], [0, 0.12, 0.07]], thumb: 0.8, in: [0, 0.011, -0.010] }, // this one lies on her open hand
+    "adjoa note 1": { f: [[0.15, 1.3, 0.78], [0.15, 1.2, 0.72], [0.4, 1.3, 0.78], [0.1, 1.3, 0.78]], thumb: -0.8, in: [-0.005, 0.012, -0.026] },
+    "vusi slip 1": { f: [[0.15, 1.1, 0.66], [0, 1.3, 0.78], [-0.2, 1.1, 0.66], [0.05, 1.1, 0.66]], thumb: 0.5, in: [-0.013, 0.015, 0.019] },
+    // Gripped with the fingers round it, each fitted in the same way: thing, size, and how it lies in the hand, turns and all.
+    "ziada driver 1": { f: [[0.7, 1.2, 0.72], [0.8, 1.2, 0.72], [0.8, 1.3, 0.78], [1, 1.4, 0.84]], thumb: 0, in: [-0.0281, 0.0133, -0.0106, 0.239, 1.245, 3.061] },
+    "mulenga driver 1": { f: [[0.7, 1, 0.6], [0.8, 1, 0.6], [0.8, 1.1, 0.66], [0.9, 1.1, 0.66]], thumb: 0.1, in: [-0.0234, 0.0208, -0.0158, 0.417, 1.739, 3.054] },
+    "ziada bikeMirror 1.15": { f: [[1.1, 1.2, 0.72], [1.2, 1, 0.6], [1, 1.4, 0.84], [1.4, 1.3, 0.78]], thumb: 0.6, in: [-0.1161, 0.0325, -0.0136, 0.297, 1.354, 2.87] },
+    "adjoa ladle 1": { f: [[0.7, 1.2, 0.72], [0.8, 1.3, 0.78], [0.6, 1.5, 0.9], [0.8, 1.5, 0.9]], thumb: 0.1, in: [-0.0667, 0.0142, -0.0242, -0.206, -1.628, 0.573] },
+    "adjoa ladleDown 1": { f: [[1.2, 1.4, 0.84], [1, 1.2, 0.72], [1, 1.4, 0.84], [0.9, 1.3, 0.78]], thumb: 0.4, in: [0.0653, 0.0307, -0.0065, -0.392, 1.622, 3.129] },
+    "graca satchelBlue 1": { f: [[0.8, 1.3, 0.78], [0.8, 1.5, 0.9], [0.8, 1.1, 0.66], [0.9, 1.3, 0.78]], thumb: -0.1, in: [0.0108, -0.01, -0.0112, -0.516, 2.896, 2.665] },
+    "vusi tongs 1": { f: [[0.9, 1.3, 0.78], [0.9, 1.5, 0.9], [0.7, 1, 0.6], [0.9, 1.2, 0.72]], thumb: -0.9, in: [-0.0073, 0.0323, -0.0132, -0.473, -2.185, 1.333] },
+    "vusi potCoffee 0.9": { f: [[0.9, 1.2, 0.72], [0.9, 1.2, 0.72], [0.9, 0.9, 0.54], [1, 1, 0.6]], thumb: -0.4, in: [0.0977, 0.1072, -0.015, 1.156, 0.837, 2.359] },
+    "njeri onion 1.25": { f: [[0, 0.8, 0.48], [0, 0.7, 0.42], [0.1, 0.9, 0.54], [0.2, 0.9, 0.54]], thumb: 0.3, in: [-0.0084, 0.0256, -0.0103, -0.112, 0.344, 0.085] },
+    "njeri onion 1": { f: [[0, 1, 0.6], [0.1, 0.7, 0.42], [0.6, 0.9, 0.54], [0.4, 0.8, 0.48]], thumb: -0.3, in: [-0.0087, 0.0169, -0.0125, -0.117, -0.231, -0.035] },
+    "vusi cup 1": { f: [[0.4, 0.6, 0.36], [0.5, 0.6, 0.36], [0.5, 0.7, 0.42], [0.5, 0.6, 0.36]], thumb: 0.4, in: [-0.014, 0.0357, -0.0183, 0.245, -0.063, 1.012] },
+    "speciose cup 1": { f: [[0.2, 0.5, 0.3], [0.3, 0.5, 0.3], [0.3, 0.5, 0.3], [0.4, 0.7, 0.42]], thumb: 0.3, in: [-0.0063, 0.0265, -0.018, 0.285, -0.326, 1.2] },
+    "speciose bean 1.2": { f: [[0.9, 1.1, 0.66], [1, 1.2, 0.72], [1, 1.2, 0.72], [0.9, 1.1, 0.66]], thumb: -0.5, in: [-0.0226, 0.0112, -0.0043, 0.876, -1.937, -2.373] },
+    "speciose key 1.6": { f: [[0.7, 0.9, 0.54], [0.8, 1.1, 0.66], [1, 1.2, 0.72], [0.9, 1.1, 0.66]], thumb: -0.3, in: [-0.0152, 0.0565, -0.0372, 0.933, -0.479, -0.384] },
+    "graca pencil 1": { f: [[0.5, 0.6, 0.36], [0.7, 0.8, 0.48], [0.9, 1.1, 0.66], [0.8, 1, 0.6]], thumb: 0.1, in: [-0.0109, 0.0201, -0.0328, 0.712, -0.854, -0.559] },
+    "mulenga pencil 1": { f: [[0.6, 0.7, 0.42], [0.7, 0.8, 0.48], [0.9, 1.1, 0.66], [0.8, 1, 0.6]], thumb: 0.1, in: [-0.0342, 0.0264, -0.0309, 0.795, -1.295, -1.132] },
+    "speciose pencil 1": { f: [[0.6, 0.8, 0.48], [0.6, 0.7, 0.42], [0.8, 1.1, 0.66], [0.7, 0.9, 0.54]], thumb: 0.1, in: [-0.0197, 0.0214, -0.0279, 0.896, -1.107, -1.04] },
+    "vusi pencil 1": { f: [[0.6, 0.7, 0.42], [0.7, 0.9, 0.54], [0.9, 1.1, 0.66], [0.8, 1, 0.6]], thumb: 0.1, in: [-0.0268, 0.0322, -0.0342, 0.789, -1.17, -0.906] }
   };
-  const edgeOf = (c, q) => { const kind = typeof q.of !== "string" || q.in || q.far ? "" : q.of === "sticker" ? "sticker" : /^phone(?!Case)/.test(q.of) ? "phone" : "", name = `${c.id} ${kind} ${q.size || 1}`, e = kind && EDGE[name]; if (!e) return null; SK.clay.HANDS[name] ||= { f: e.f, s: -0.011, thumb: e.thumb }; return { name, in: [...e.in, 0, 0, 0], long: (kind === "phone" ? 0.076 : 0.052) * (q.size || 1) }; };
+  const edgeOf = (c, q) => {
+    if (typeof q.of !== "string" || q.in || q.far) return null; const size = q.size || 1, kind = q.of === "sticker" ? "sticker" : /^phone(?!Case)/.test(q.of) ? "phone" : q.of === "driverBlue" ? "driver" : q.grip || q.of, name = `${c.id} ${kind} ${size}`, e = EDGE[name]; if (!e) return null;
+    SK.clay.HANDS[name] ||= { f: e.f, s: -0.011, thumb: e.thumb }; return { name, in: e.in.length > 3 ? e.in : [...e.in, 0, 0, 0], grip: e.in.length > 3, long: ({ phone: 0.076, envelope: 0.045, quarter: 0.022, note: 0.017, slip: 0.075 }[kind] || 0.052) * size };
+  };
+  // Where a hand has to be for one `point` of what it grips to come to `p`, in metres from where somebody stands: the lead of a pencil on
+  // the paper, a cup under a pot. `f` and `n`: about how the hand is turned, fingers and palm; then it turns just so far that the thing's own
+  // `axis` points along `to`. `q` is the thing, as in a score.
+  const spun = (v, w, a) => { const k = cross(w, a), l = Math.hypot(...k); if (l < 1e-5) return v; const t = Math.atan2(l, w[0] * a[0] + w[1] * a[1] + w[2] * a[2]), u = k.map(x => x / l), x = cross(u, v), d = (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) * (1 - Math.cos(t)); return v.map((y, i) => y * Math.cos(t) + x[i] * Math.sin(t) + u[i] * d); };
+  const brings = (c, q, point, p, f, n, axis, to) => {
+    const e = edgeOf(c, q), M = mat4.create(), k = c.headY / 1.52; euler(M, ...e.in, q.size || 1); let F = frame([0, 0, 0], unit(n), unit(f).map(v => -v)); const out = v => [0, 1, 2].map(r => F.X[r] * v[0] + F.Y[r] * v[1] + F.Z[r] * v[2]);
+    if (axis) { const w = unit(out([0, 1, 2].map(r => M[r] * axis[0] + M[r + 4] * axis[1] + M[r + 8] * axis[2]))), a = unit(to); F = frame([0, 0, 0], spun(F.Y, w, a), spun(F.Z, w, a)); }
+    const d = out([0, 1, 2].map(r => M[r] * point[0] + M[r + 4] * point[1] + M[r + 8] * point[2] + M[r + 12] + [0, 0.028, -0.085][r])); return [[p[0] - d[0], (p[1] - d[1]) / k, p[2] - d[2]], F.Z.map(v => -v), F.Y, "grip", 1];
+  };
   // With the wrist bent, as in reading, the forearm comes up under its lower end: then it swings out from the fingertips, just clear of the
   // arm, sleeve and watch. How far, as a turn; 0 while the arm is well behind it. `ARM` is how thick that arm is, with a watch on it.
   const ARM = 0.034, swing = (c, side, F, e) => {
     const s = side > 0 ? "L" : "R", W = bone(c, "wrist." + s), E = bone(c, "lowerarm01." + s), y = v => F.Y[0] * v[0] + F.Y[1] * v[1] + F.Y[2] * v[2], z = v => F.Z[0] * v[0] + F.Z[1] * v[1] + F.Z[2] * v[2], w = W.map((v, i) => v - F.p[i]), d = E.map((v, i) => v - W[i]), end = e.in[2] + e.long;
     return Math.asin(Math.min(0.45, Math.max(0, (y(w) + Math.max(0, end - z(w)) * y(d) / Math.max(0.05, z(d)) + ARM - e.in[1] + 0.008) / (2 * e.long))));
   };
+  // Carried in both hands (Glenn, 1 Jan 2027): it rests on the palms, thumbs at its sides; something tall has one hand below it and one at
+  // its side. Each is fitted to whoever carries it in the story. `between`: where it stands from the middle of the two palms.
+  // An arm near its full length is dragged along as the body sways: a hand below the middle of a thing wants to be at 1 m or higher.
+  const UP = [0, 1, 0], AHEAD = [0, 0, 1], two = (x, y, z, f, p, shape, between) => { const H = [[x, y, z], f, p, shape, 1]; return { L: H, R: H, between }; };
+  const CARRY = {
+    parcel: two(0.088, 1.05, 0.330, AHEAD, UP, "under", [0, 0.073, 0.010]), // Chisomo
+    phones: two(0.178, 0.97, 0.330, AHEAD, UP, "under", [0, 0.0390, 0.010]), // Mulenga's tray
+    notebook2: two(0.137, 1.06, 0.330, AHEAD, UP, "under", [0, 0.0397, 0.010]), // Vusi's big book, at 1.15
+    "ziada-tin-shut": two(0.137, 0.97, 0.330, AHEAD, UP, "under", [0, 0.0282, 0.010]),
+    fufu: two(0.090, 0.97, 0.330, [-0.15, 0, 0.99], [-0.55, 0.83, 0], "cup", [0, 0.0190, 0.010]), // Adjoa's bowl
+    onionBag: two(0.085, 0.96, 0.330, [-0.15, 0, 0.99], [-0.3, 0.95, 0], "cup", [0, 0.166, 0.010]), // Njeri
+    rice: two(0.160, 0.97, 0.360, [-0.25, 0, 0.97], [-0.85, 0.52, 0], "rim", [0, 0.026, 0.010]), // Adjoa's plate: by the rim, or her hands go into the stool
+    maizeTin: { L: [[0.085, 1.01, 0.330], [-0.5, 0, 0.87], UP, "below", 1], R: [[0.082, 1.13, 0.340], [0, 0.05, 1], [-1, 0, -0.05], "round", 1], between: [0.0625, -0.0323, -0.0008] }, // Adjoa
+    bagVeg: { L: [[0.085, 1.01, 0.330], [-0.5, 0, 0.87], UP, "below", 1], R: [[0.070, 1.12, 0.340], [-0.05, -0.15, 0.99], [-1, 0, -0.05], "along", 1], between: [0.0543, -0.0228, -0.0002] } // Njeri
+  };
+  CARRY.blueTin = CARRY.maizeTin;
+  // Both hands for a key, moved up and ahead by so much; `between` belongs to the thing.
+  const carry = (of, up = 0, on = 0) => { const q = CARRY[of], at = h => [[h[0][0], h[0][1] + up, h[0][2] + on], ...h.slice(1)]; return { L: at(q.L), R: at(q.R) }; };
   const sided = (h, m) => typeof h === "string" ? sided(HANDS[h], m) : m > 0 ? h : [[-h[0][0], h[0][1], h[0][2]], [-h[1][0], h[1][1], h[1][2]], [-h[2][0], h[2][1], h[2][2]], h[3], h[4]];
   const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
   const between = (a, b, k) => [mix(a[0], b[0], k), unit(mix(a[1], b[1], k)), unit(mix(a[2], b[2], k)), (k < 0.5 ? a : b)[3], a[4] + (b[4] - a[4]) * k];
@@ -194,27 +249,34 @@
     const holdsSoon = (q, name, u) => q.keys.some(([s, w], i) => w === name && s <= u + 0.33 && !(q.keys[i + 1]?.[0] <= u));
     // `score`: { keys: [[second, { L, R, gaze: [side, down], bow, sink, twist }]], things: [{ of, keys: [[second, "L" | "R" | "" | [x, y, z, turns...]]], in: [offset in the hand] }], long, stays }
     const load = (c, S) => (r, t, talks) => {
-      const u = S.t, K = S.keys, k = c.headY / 1.52, D = SK.move.drift;
+      const u = S.t, K = S.keys, k = c.headY / 1.52, D = SK.move.drift, both = S.things.some(q => q.keys.some(v => v[1] === "LR")); // two hands under one thing move as one
       for (const [name, m] of [["L", 1], ["R", -1]]) {
         const [a, b, w] = span(K, name, u); if (!a || !a[1][name] && (!b || !b[1][name])) continue; const A = a[1][name], Z = b ? b[1][name] : A; if (!A && w < 0.35 || A && !Z && w > 0.65) continue;
-        const h = between(sided(A || Z, m), sided(Z || A, m), A && Z ? w : 0), e = h[3] === "piece" && S.things.find(q => q.edge && holdsSoon(q, name, u)); r.plant(m, [h[0].map((v, i) => (i === 1 ? v * k : v) + D(t * 0.7, i + m * 3) * 0.003), h[1], h[2], e ? e.edge.name : h[3], h[4]]);
+        const h = between(sided(A || Z, m), sided(Z || A, m), A && Z ? w : 0), e = S.things.find(q => q.edge && (q.edge.grip || h[3] === "piece") && holdsSoon(q, name, u)); r.plant(m, [h[0].map((v, i) => (i === 1 ? v * k : v) + D(t * 0.7, i + (both ? 3 : m * 3)) * 0.003), h[1], h[2], e ? e.edge.name : h[3], h[4]]);
       }
       const num = n => { const [a, b, w] = span(K, n, u); return !a ? 0 : a[1][n] + ((b ? b[1][n] : a[1][n]) - a[1][n]) * w; };
       r.bow = Math.max(r.bow, num("bow")); r.sink = Math.max(r.sink, num("sink")); r.twist += num("twist");
       { const [a, b, w] = span(K, "gaze", u); if (a && a[1].gaze && !(talks && !S.looks)) { const g = b && b[1].gaze ? mix(a[1].gaze, b[1].gaze, w) : a[1].gaze; r.fixed = true; r.gaze(g[0], g[1]); } }
       const was = r.after; r.after = () => { was?.(); for (const q of S.things) hangs(c, q, u); };
     };
+    // Let go of a little above its place, a thing goes down to it instead of jumping there.
+    const SETTLE = 0.16, settles = (c, q, k) => {
+      if (k >= 1 || !q.was) { q.was = null; return; } const A = q.was, n = q.laid, p = n.position, r = n.rotation, s = n.scale.x, e = smooth(0, 1, k); euler(M2, p.x, p.y, p.z, r.x, r.y, r.z, s); mat4.invert(M1, c.body.world); mat4.mul(M1, M1, M2);
+      if (Math.hypot(M1[12] - A[12], M1[13] - A[13], M1[14] - A[14]) > 0.20) { q.was = null; return; } // put somewhere else on purpose
+      const col = i => [0, 1, 2].map(j => A[i + j] + (M1[i + j] - A[i + j]) * e), Y = unit(col(4)), Z = unit(col(8)), X = unit(cross(Y, Z)), W = cross(X, Y), m = q.held.matrix; [X, Y, W].forEach((v, i) => v.forEach((x, j) => m[i * 4 + j] = x * s)); for (let j = 12; j < 15; j++) m[j] = A[j] + (M1[j] - A[j]) * e; q.held.visible = true; n.visible = false;
+    };
     const hangs = (c, q, u) => {
-      let at = ""; for (const [s, w] of q.keys) if (s <= u) at = w; const both = at === "LR", hand = both || at === "L" || at === "R";
+      let at = "", since = 0; for (const [s, w] of q.keys) if (s <= u) { at = w; since = s; } const both = at === "LR", hand = both || at === "L" || at === "R";
       q.held.visible = hand; if (q.laid) q.laid.visible = Array.isArray(at);
       if (both) { const a = palm(c, 1, q.far, 0).p, b = palm(c, -1, q.far, 0).p, o = q.between || [0, 0, 0]; euler(q.held.matrix, (a[0] + b[0]) / 2 + o[0], (a[1] + b[1]) / 2 + o[1], (a[2] + b[2]) / 2 + o[2], 0, 0, 0, q.size || 1); } // level, between two hands
-      else if (hand) { const m = at === "L" ? 1 : -1, P = palm(c, m, q.far, q.off), w = q.edge ? swing(c, m, P, q.edge) : 0, o = w ? [q.in[0], q.in[1] + q.edge.long * Math.sin(w), q.in[2] - q.edge.long * (1 - Math.cos(w)), -w, 0, 0] : q.in || [0, 0, 0]; put(M1, P); M1[15] = 1; M1[3] = M1[7] = M1[11] = 0; euler(M2, (o[0] || 0) * m, o[1] || 0, o[2] || 0, o[3] || 0, (o[4] || 0) * m, (o[5] || 0) * m, q.size || 1); mat4.mul(q.held.matrix, M1, M2); }
-      else if (Array.isArray(at)) { const [x, y, z, a = 0, b = 0, d = 0] = at, p = q.laid.position, n = q.laid.rotation; p.x = x; p.y = y; p.z = z; n.x = a; n.y = b; n.z = d; }
+      else if (hand) { const m = at === "L" ? 1 : -1, P = palm(c, m, q.far, q.off), w = q.edge && !q.edge.grip ? swing(c, m, P, q.edge) : 0, o = w ? [q.in[0], q.in[1] + q.edge.long * Math.sin(w), q.in[2] - q.edge.long * (1 - Math.cos(w)), -w, 0, 0] : q.lies && m > 0 ? q.lies : q.in || [0, 0, 0]; put(M1, P); M1[15] = 1; M1[3] = M1[7] = M1[11] = 0; euler(M2, (o[0] || 0) * m, o[1] || 0, o[2] || 0, o[3] || 0, (o[4] || 0) * m, (o[5] || 0) * m, q.size || 1); mat4.mul(q.held.matrix, M1, M2); (q.was ||= mat4.create()).set(q.held.matrix); }
+      else if (Array.isArray(at)) { const [x, y, z, a = 0, b = 0, d = 0] = at, p = q.laid.position, n = q.laid.rotation; p.x = x; p.y = y; p.z = z; n.x = a; n.y = b; n.z = d; settles(c, q, (u - since) / SETTLE); }
     };
     const stop = c => { const S = on.get(c); if (!S) return; on.delete(c); if (c.load === S.load) c.load = S.before; for (const q of S.things) { q.held.visible = false; const i = c.body.children.indexOf(q.held); if (i >= 0) c.body.children.splice(i, 1); let at = ""; for (const [, w] of q.keys) at = w; if (q.laid && !Array.isArray(at)) q.laid.visible = false; } };
     const play = (c, score) => {
       stop(c); const S = { t: 0, looks: score.looks, keys: score.keys, long: score.long ?? Math.max(...score.keys.map(k => k[0])) + 0.6, stays: score.stays, before: c.load, things: (score.things || []).map(q => {
         const g = typeof q.of === "object" ? q.of : shape(q.of), held = node({ geometry: g, matrix: mat4.create(), visible: false }), lies = q.keys.some(k => Array.isArray(k[1])), laid = lies ? node({ geometry: g, visible: false, scale: { x: q.size || 1, y: q.size || 1, z: q.size || 1 } }) : null; add(c.body, held); if (laid) { add(root, laid); laid.of = q.of; left.push(laid); } const edge = edgeOf(c, q); return { ...q, in: q.in || edge?.in, edge, held, laid }; }) };
+      for (const q of S.things) if (q.keys[0][0] === 0 && typeof q.keys[0][1] === "string") for (const h of q.keys[0][1]) { const a = c.flesh?.arms[h === "L" ? 0 : 1]; if (a) a.fresh = true; }
       S.load = load(c, S); c.load = S.load; c.settle?.(); on.set(c, S); return S;
     };
     return {
@@ -236,5 +298,5 @@
   };
   // A thing that lies flat (y up) stood against a wall: `yaw` is the way the wall faces.
   const upright = (m, x, y, z, yaw, size = 0.104) => { const k = size / 0.104, s = Math.sin(yaw), c = Math.cos(yaw), v = [c * k, 0, -s * k, 0, s * k, 0, c * k, 0, 0, -k, 0, 0, x, y, z, 1]; for (let i = 0; i < 16; i++) m[i] = v[i]; return m; };
-  SK.acts = { laptopAt, letters, wideOf, upright, create, NAMES: Object.keys(MAKE), shape, palm, bone, sided, HANDS, words, line };
+  SK.acts = { CARRY, carry, brings, laptopAt, letters, wideOf, upright, create, NAMES: Object.keys(MAKE), shape, palm, bone, sided, HANDS, words, line };
 })();

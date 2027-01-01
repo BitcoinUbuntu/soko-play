@@ -417,8 +417,9 @@
   };
   const aim = () => {
     if (!talkTo || ui.mind.on) return;
-    const c = cast[subject], n = c.node.position, wall = poster() && subject === talkTo, sin = Math.sin(ang), cos = Math.cos(ang), b = bot.node.position;
-    aims.who = wall ? null : subject; aims.left = !wall && ui.shape === "tall" && recipe(homes.size ? "" : subject, "tall").px < 0.5;
+    // In a picture of its own somebody else than the trader may speak: Chisomo, with a parcel.
+    const by = sight && cast[speaking]?.node.visible ? speaking : subject, c = cast[by], n = c.node.position, wall = poster() && by === talkTo, sin = Math.sin(ang), cos = Math.cos(ang), b = bot.node.position;
+    aims.who = wall ? null : by; aims.scene = !!sight; aims.mouth.gap = sight ? innerHeight * 0.085 : 0; aims.left = !wall && ui.shape === "tall" && recipe(homes.size ? "" : subject, "tall").px < 0.5;
     if (!wall) put(aims.mouth, n.x + sin * 0.08, n.y + c.headY - 0.07, n.z + cos * 0.08);
     // The real mouth, and where the face ends on the left, for words that stand there: a face leans, and turns to PoWBoT.
     aims.lips.on = false;

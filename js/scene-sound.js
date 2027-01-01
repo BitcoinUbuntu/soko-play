@@ -10,7 +10,7 @@
   // A recording of the market that runs for a while: [from, { run: name, till, loud, rate }]
   const run = (name, from, till, loud, rate = 1) => [from, { run: name, till, loud, rate }];
   const steps = (at, gap, many, loud = 1) => row(at, gap, many, "step", loud), writes = row(1.1, 0.2, 12, "pencil", 1), drafts = row(0.2, 0.2, 13, "pencil", 1), DRAWER = [[0.4, "drawer", 1.0]];
-  const TOOL = [[0.66, "small-metal", 0.8, 1.15], [2.86, "small-metal", 1.1, 0.9], [2.9, "put-down", 0.15, 1.7]], BROOM = [0, 0.92, 1.85, 2.77, 3.70, 4.62].map(t => [t, "rub", 1.1, 0.62]), ARM = (from, till) => run("motor", from, till, 0.10, 1.5);
+  const BROOM = [0, 0.92, 1.85, 2.77, 3.70, 4.62].map(t => [t, "rub", 1.1, 0.62]), ARM = (from, till) => run("motor", from, till, 0.10, 1.5);
   const TAPE = [[0.62, "button", 0.9]], TIN = [[0.25, "small-metal", 0.7, 1.2], [0.6, "pan", 0.22, 1.5]], WIRE = [[0.1, "small-metal", 0.6, 1.5], [0.5, "small-metal", 0.5, 1.7], [0.95, "small-metal", 0.6, 1.4]];
 
   // What the story tells. [first words, [[when, what, how loud, how fast]...]]
@@ -22,7 +22,6 @@
     [/^"You should have left that thing in its box/, [[1.6, "goat", 0.5]]],
     [/^The bread man rides faster/, [[0.1, "bell", 0.5], run("motor", 0, 2.6, 0.05, 2.2)]],
     [/^Ziada holds up a mirror/, [[0.35, "small-metal", 0.5, 1.2]]],
-    [/^(Ziada picks up a screwdriver|Ziada puts down her screwdriver|Mulenga puts down his screwdriver)/, TOOL],
     [/^Ziada holds up an orange sticker/, [[0.35, "paper", 0.5, 1.2]]],
     [/^Ziada opens her book/, [[0.4, "book-open", 1.1], [1.0, "page", 0.8]]],
     [/^Ziada types on her own phone/, row(0.6, 0.26, 9, "key", 0.55, 1.25)],
@@ -79,7 +78,7 @@
     // ---- Spéciose ----
     [/^Spéciose writes one word/, [...row(0, 0.18, 4, "pencil", 1), [0.9, "page", 0.9]]], [/^You sort beans into two bowls/, [[0.3, "seeds", 0.9], [1.0, "seeds", 0.8], [1.6, "seed", 0.8], [2.3, "seeds", 0.7]]],
     [/^You find nine bad beans/, [[0.75, "seeds", 0.8], [1.9, "seed", 0.9], [2.05, "seed", 0.7]]], [/^Spéciose drops a good bean/, [[1.92, "seed", 1.1]]], [/^Spéciose puts the stone in her pocket/, [[1.45, "cloth", 0.5]]],
-    [/^You show Spéciose how to make a wallet/, writes], [/^Spéciose folds the paper in four/, [[0, "paper", 1.0], [0.6, "paper", 0.6]]], [/^Spéciose pushes the cups aside/, [[0.1, "dish", 0.6], ...row(1.32, 0.7, 3, "small-metal", 1.1, 1.05)]],
+    [/^You show Spéciose how to make a wallet/, writes], [/^Spéciose folds the paper in four/, [[0, "paper", 1.0], [0.6, "paper", 0.6]]], [/^Spéciose pushes the cups aside/, [[0.1, "dish", 0.6], ...row(1.12, 1.0, 3, "small-metal", 1.1, 1.05)]],
     [/^Spéciose opens the wallet again/, [[0.3, "small-metal", 0.6, 1.1], [2.3, "key", 0.5], [2.6, "key", 0.5]]], [/^Spéciose makes two cups of coffee/, [[0.3, "dish", 0.6], [1.46, "dish", 1.0]]], [/^Consolate comes out/, [[0.1, "cloth", 0.7], [0.5, "cloth", 0.4]]],
     // ---- Mzee Kito and Chisomo ----
     [/^Kito opens his hand/, [[0.5, "seeds", 0.7]]], [/^You lose again\. But this time/, row(0.34, 0.36, 16, "seed", 0.9)], [/^You lose in four turns/, [...row(0, 0.18, 3, "seed", 0.9), [0.95, "soft", 0.3], [1.32, "soft", 0.3]]],

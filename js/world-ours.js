@@ -165,7 +165,7 @@
 
     // The minibus rank, and motorbikes waiting for a fare by the gate.
     { at: [22.5, 38.6], yaw: 0.12 + E, things: [["minibus", 0, 0, 0, 0]], solid: [[0, 0, 1.0, 2.45]] }, { at: [30.2, 35.6], yaw: 2.7 + E, things: [["minibus", 0, 0, 0, 0, SUN]], solid: [[0, 0, 1.0, 2.45]] }, { at: [30.6, 27.6], yaw: 0.35 + E, things: [["minibus", 0, 0, 0, 0, GREEN]], solid: [[0, 0, 1.0, 2.45]] },
-    { at: [9.6, 40.8], yaw: 2.7, things: [["boda", 0, 0, 0, 0], ["boda", 1.15, 0.2, 0, 8, BLUE]], solid: [[0.55, 0.1, 1.0, 0.95]] },
+    { at: [9.6, 40.8], yaw: 2.7, things: [["boda", 0, 0, 0, 0], ["boda", 1.15, 0.2, 0, 8, BLUE]], solid: [[0.55, 0.1, 1.0, 0.95], [-1.24, 0, 0.36, 0.95]] },
     { at: [-10.2, 36.8], yaw: 2.6 - E, things: [["bicycle", 0, 0, 0, 0]], solid: [[0, 0, 0.32, 0.95]] },
     { at: [15.4, 42.8], yaw: 2.6, things: [["wheelbarrow", 0, 0, 0, 0]], solid: [[0, 0, 0.4, 0.8]] },
     { at: [9.0, 34.6], yaw: 0, things: [["hen", 0, 0, 0, 30], ["hen", 0.75, -0.45, 0, -70], ["chick", 0.25, -0.35, 0, 10], ["chick", 0.02, -0.48, 0, 80], ["chick", 0.42, -0.72, 0, -40]] },
@@ -311,6 +311,31 @@
       put(g, wx, up, wz, p.yaw + (front ? 0 : PI), 1, ink === null ? { glow: 0.2 } : { glow: 0.2, ink });
     }
   };
+  // The market's own brands, painted on (world-signs.js): which, the middle of its foot on the place's own x and y, how high, how wide.
+  // And a poster that already hangs somewhere else, once more, its middle so high and turned so many degrees: out of the same picture, so it costs nothing.
+  const SIGNS = { "20,17": [["dgaf", 1.975, 4.972, 0.84, 2.0]], "20,-22": [["dgaf", 1.96, 5.862, 0.64, 1.27]], "16.8,24.2": [["dgafBees", -0.76, 2.012, 0.86, 1.5]] }, cut = new Map();
+  const AGAIN = { "20,-22": [["poster-cafe", -1.16, 5.868, 2.13, 0.5, 1.4]], "16.8,24.2": [["poster-bus", 1.22, 2.018, 1.62, 0.6, 1.5]] };
+  const poster = name => picture(...ART.named[name]);
+  const signs = (p, stood, put) => {
+    for (const [name, x, y, h, w] of SIGNS[p.at.join()] || []) {
+      const wall = behind(stood, x, y, h + 0.3), key = name + wall.look, [wx, wz] = spot(p)(x, y);
+      if (!cut.has(key)) cut.set(key, G.painting(SK.signs[name], wall.look));
+      put(cut.get(key), wx, h + (p.lift || 0), wz, p.yaw + PI, w, { glow: 0.2, ink: wall.ink });
+    }
+    for (const [name, x, y, h, w, deg] of AGAIN[p.at.join()] || []) { const [wx, wz] = spot(p)(x, y); put(SK.kit.mesh().picture({ patch: poster(name), w, rot: [0, 0, deg * PI / 180] }).done(), wx, h + (p.lift || 0), wz, p.yaw + PI, 1, { glow: 0.2 }); }
+  };
+  // The same as sheets of painted tin, nailed to a wall or a fence anywhere: which, the middle of the wall behind it, which way it faces, how high, how wide.
+  const TIN = [["hbWide", 8.55, -47.604, PI, 2.13, 2.95], ["dgafBees", 46.96, -55.5, -E, 0.34, 1.9], ["hb", -18.48, 34.61, -0.4208, 1.0, 1.3]];
+  // And painted straight on a wall: the same numbers.
+  const PAINTED = [["sawaSawa", 20.1, -45.7, E, 1.72, 2.34], ["plebs", -21.576, 12.135, 2.4908, 0.83, 1.86]];
+  const tin = put => {
+    for (const [name, x, z, yaw, h, w] of TIN) {
+      const M = SK.signs[name], high = w * M.size[1] / M.size[0], back = SK.kit.mesh().box({ size: [w, high, 0.03], at: [0, high / 2, 0], color: "#8a4a2c" }).done(), at = d => [x + Math.sin(yaw) * d, h, z + Math.cos(yaw) * d, yaw];
+      const { ink } = put(back, ...at(0.03), 1, { glow: 0.2 }); put(G.painting(M, back.data[10], w), ...at(0.03 + 0.015 + 0.008), 1, { glow: 0.2, ink });
+    }
+    const look = SK.kit.mesh().box({ size: [1, 1, 1], color: "#ffffff" }).done().data[10];
+    for (const [name, x, z, yaw, h, w] of PAINTED) put(G.painting(SK.signs[name], look, w), x + Math.sin(yaw) * 0.012, h, z + Math.cos(yaw) * 0.012, yaw, 1, { glow: 0.2 });
+  };
   // The wall just behind a spot of paint: the ink numbers it was given.
   const behind = (stood, x, y, h) => {
     for (const { g, ink, px, py, ph } of stood) {
@@ -326,7 +351,7 @@
   };
 
   SK.ours = {
-    places: PLACES, shape,
+    places: PLACES, shape, poster,
     // Inside one of our outlines, with 0.35 m to spare, the drawn grass, jars and stools give way.
     // Is there a block of flats here? The plain far roofs keep clear of them.
     flats: (x, z) => FLATS.some(p => { const [a, b] = spot(p)(0, 5); return Math.hypot(x - a, z - b) < 15; }),
@@ -354,10 +379,11 @@
             add(joint, part); add(hold, joint); add(root, hold); moving.push({ part, kind: `${name}/${s.name}`, seed: moving.length * 2.4 });
           }
         }
-        hang(p, stood, put);
+        hang(p, stood, put); signs(p, stood, put);
         for (const [x, y, h, reach] of p.lamps || (p.lamp ? [p.lamp] : [])) { const [a, b] = to(x, y); lamp(a, h, b, reach, 1.0, 0.64, 0.33); }
         if (p.hot) { const [x, y, h, size] = p.hot, [a, b] = to(x, y), [fa, fb] = to(x, y - 0.4); smoke(a, up + h, b, size); lamp(fa, up + h, fb, 3, 1.0, 0.42, 0.14, true); }
       }
+      tin(put);
       for (const o of outlines) solid(...o);
       busy = false;
     },

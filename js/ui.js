@@ -151,11 +151,12 @@
     const live = h("div.sr", { "aria-live": "polite", "aria-atomic": "true" });
     const stickerRow = h("div.stickers", { role: "img" });
     const bagButton = () => h("button.tool", { onclick: () => bag(), "aria-label": "Inventory", title: "Inventory (I)" }, icon("bag"));
+    const gear = title => h("button.tool.gear", { onclick: () => settings(), "aria-label": "Settings", title }, icon("gear"));
     const promptBox = h("button.prompt", { hidden: true, onclick: () => promptAct?.() });
     const placeBox = h("div.place", { hidden: true });
     const knob = h("i"), pad = h("div.stick", { "aria-hidden": "true" }, knob);
     const hud = h("div.hud", null, stickerRow,
-      h("div.hud-buttons", null, bagButton(), h("button.tool.journal", { onclick: () => notebook(), "aria-label": "Journal", title: "Journal (J)" }, icon("book")), h("button.tool", { onclick: () => settings(), "aria-label": "Settings", title: "Settings (Esc)" }, icon("gear"))),
+      h("div.hud-buttons", null, bagButton(), h("button.tool.journal", { onclick: () => notebook(), "aria-label": "Journal", title: "Journal (J)" }, icon("book")), gear("Settings (Esc)")),
       placeBox, promptBox, pad);
     const talkBox = h("section.talk", { hidden: true, onclick: e => { if (T && T.mode !== "ask" && !e.target.closest("button")) advance(); } }), layer = h("div.layer", { hidden: true }), toasts = h("div.toasts", { role: "status" }), coverBox = h("div.cover", { hidden: true });
     root.classList.add("soko-ui");
@@ -240,9 +241,9 @@
         if (type === "trust" && T && id === T.who) { showTrust(n); return; }
         const row = news(type, id, n);
         if (!row) return;
-        if (T) T.news.push(row); else toast(...row);
+        if (T) T.news.push(row); else { toast(...row); count(unread); }
       });
-      stickers(state.count);
+      stickers(state.count); count(unread);
     };
 
     // ---- Conversation ----
@@ -252,7 +253,8 @@
     const log = h("div.log"), aims = { who: null, others: [], mouth: { x: 0, y: 0, on: false }, lips: { on: false }, his: { x: 0, y: 0, on: false } };
     let unread = 0;
     const bookButton = () => { const b = h("button.tool.journal", { onclick: () => notebook(), title: "Journal (J)" }, icon("book")); counted(b); return b; };
-    const counted = b => { b.querySelector(".new")?.remove(); if (unread) b.append(h("span.new", { "aria-hidden": "true" }, String(unread))); b.setAttribute("aria-label", unread ? `Journal, ${unread} new` : "Journal"); };
+    // On the button: the notes not read yet, and whatever else was written down since the journal was last open.
+    const counted = b => { const n = unread + state.newNotes; b.querySelector(".new")?.remove(); if (n) b.append(h("span.new", { "aria-hidden": "true" }, String(n))); b.setAttribute("aria-label", n ? `Journal, ${n} new` : "Journal"); };
     const count = n => { unread = n; for (const b of root.querySelectorAll(".journal")) counted(b); };
     const pips = n => h("span.pips", { role: "img", "aria-label": `Trust ${n} of 5` }, Array.from({ length: 5 }, (_, i) => h("i" + (i < n ? ".on" : ""))));
     const showTrust = change => {
@@ -307,7 +309,8 @@
         return [left - b.x0, (hides(b, left, y) > hides(b, left, PLATE) ? PLATE : y) - b.y0];
       }
       // In a big window they come nearer, for the tail to reach.
-      const x = Math.min(0, p.x + Math.max(122, beside() + 36) - b.x0), y = m - b.h >= 44 ? Math.max(0, m - b.h - 70) : m - b.h >= 8 ? Math.max(-18, m - b.h - 44) : Math.max(0, Math.min(48, level)), high = 78 - b.y0;
+      // In a picture of its own, such as Chisomo with a parcel, the face may stand further right: there the words give way to it.
+      const near = p.x + Math.max(122, beside() + 36) - b.x0, x = near > 0 && aims.scene ? Math.min(near, innerWidth - 24 - b.w - b.x0) : Math.min(0, near), y = m - b.h >= 44 ? Math.max(0, m - b.h - 70) : m - b.h >= 8 ? Math.max(-18, m - b.h - 44) : Math.max(0, Math.min(48, level)), high = 78 - b.y0;
       const now = hides(b, b.x0 + x, b.y0 + y); if (!now) return [x, y];
       if (m - high - b.h >= 26 && hides(b, b.x0 + x, 78) < now) return [x, high];
       // Or up only as far as it takes, with the mouth still beside the words.
@@ -320,10 +323,12 @@
       if (!b.on || Math.hypot(p.x - b.on.x, p.y - b.on.y) > Math.max(24, (p.gap || 0) * .8)) {
         let [x, y] = spotOf(b, p);
         if (b.across === undefined && b.to === "mouth") {
+          // In a picture of its own there may be no room for them beside the face on the right.
+          const tight = aims.scene && p.x + Math.max(122, beside() + 36) + b.w > innerWidth - 24;
           const left = leftOf(p) - b.w;
           // Once over there, the next words of the same speaker stay there while the picture is the same.
           const there = hides(b, left, b.y0 + y), here = hides(b, b.x0 + x, b.y0 + y), stay = crossed.who === b.who && Math.abs(crossed.x - p.x) < 24;
-          b.across = left > 20 && (here > there || stay && aims.others.length && here === there); crossed.who = b.across ? b.who : null; crossed.x = p.x;
+          b.across = left > 20 && (tight || here > there || stay && aims.others.length && here === there); crossed.who = b.across ? b.who : null; crossed.x = p.x;
           if (b.across) { [x, y] = spotOf(b, p); el.classList.add("across"); }
         }
         const first = !b.on; if (first) el.style.transition = "none";   // it appears in its place, and only slides from there
@@ -342,7 +347,7 @@
       b.tx = p && p.on ? q.x : NaN; b.ty = p && p.on ? q.y : NaN;
       const x = on && q.x - b.x, y = on && q.y - b.y, off = Math.max(-y, y - b.h);
       b.flat = on && wide ? off >= (b.flat ? 10 : 24) : undefined;   // once from the top or bottom, not from the side at the next nod
-      const gap = p?.gap && Math.max(8, Math.min(p.gap, (b.flat ? off : Math.max(-x, x - b.w)) - 20));   // his head nods towards the words: the tail gives way, and stays
+      const gap = p?.gap && !(on && onLeft(b)) && Math.max(8, Math.min(p.gap, (b.flat ? off : Math.max(-x, x - b.w)) - 20));   // his head nods towards the words: the tail gives way, and stays
       const d = SK.balloon.path(b.w, b.h, b.kind, hash(b.text), b.face ? { x: b.w + 36, y: b.h * .5 + 5, max: 30, gap: 5 } : on ? { x, y, flat: b.flat, gap, max: { wide: WIDE_TAIL, tall: 64, side: talkBox.classList.contains("minded") ? 50 : 130 }[root.dataset.shape] } : null);
       b.fall.setAttribute("d", d); b.body.setAttribute("d", d);
       if (on) { el.style.setProperty("--ox", `${x}px`); el.style.setProperty("--oy", `${y}px`); }
@@ -365,7 +370,7 @@
     const aim = p => {
       // The picture has gone from whoever spoke last to somebody else: their words go with it.
       if (T && p.who && p.who !== aims.who) for (const [el, b] of drawn) if (b.to === "mouth" && b.who !== p.who && el.classList.contains("past")) { drawn.delete(el); el.remove(); }
-      aims.who = p.who; aims.others = p.others || []; Object.assign(aims.lips, p.lips);
+      aims.who = p.who; aims.scene = p.scene; aims.others = p.others || []; Object.assign(aims.lips, p.lips);
       for (const k of ["mouth", "his"]) { aims[k].x = p[k].x; aims[k].y = p[k].y; aims[k].on = p[k].on; aims[k].gap = p[k].gap; }
       aims.rest = p.rest?.on ? { x: p.rest.x, y: p.rest.y, gap: p.his.gap } : null;
       if (!T || T.dream) return;
@@ -581,8 +586,9 @@
       const L = T.typing = lineNode(who, text);
       L.quick = who === "*";
       live.textContent = who === "*" ? text : `${VOICE[who]?.name || nameOf(who)}: ${text}`;
-      // A line that shows a place or a thing has the picture to itself: the last words said would lie over it.
-      if (call("onLine", who, text, T.moods[who] || "neutral") && T.said.querySelector(".speech")) { drop(T.said, ".speech"); layout(); }
+      // A line that shows a place or a thing has the picture to itself: the last words said would lie over it. Not the line itself, when somebody in that picture says it.
+      L.n.classList.add("now"); T.said.querySelectorAll(".now").forEach(n => n !== L.n && n.classList.remove("now"));
+      if (call("onLine", who, text, T.moods[who] || "neutral") && T.said.querySelector(".speech:not(.now)")) { drop(T.said, ".speech:not(.now)"); layout(); }
       setFoot(null);
       if (!T.dream) tip("tap", coarse.matches ? "Tap anywhere to hear what comes next." : "Click anywhere, or press Space, to hear what comes next.");
       type();
@@ -609,7 +615,7 @@
       const n = h("div.noted", { "data-kind": kind, "aria-hidden": "true" }, kind === "onboard" ? sticker(true) : icon(TOAST_ICON[kind]), h("p", null, h("b", null, title), text && ` ${text}`)), t = T;
       T.slips.append(n);
       setTimeout(() => {
-        if (kind !== "onboard") count(unread + 1);
+        if (kind !== "onboard") count(unread + (kind === "note" ? 0 : 1));
         if (T !== t || calm()) return n.remove();
         const a = n.getBoundingClientRect(), b = T.book.getBoundingClientRect();
         n.style.setProperty("--dx", `${b.left + b.width / 2 - a.left - a.width / 2}px`); n.style.setProperty("--dy", `${b.top + b.height / 2 - a.top - a.height / 2}px`);
@@ -768,7 +774,7 @@
       T.book = bookButton();
       T.bag = bagButton();
       T.slips = h("div.slips");
-      talkBox.replaceChildren(T.name, T.said, T.slips, T.head, T.next, h("div.tools", null, h("button.tool", { onclick: () => script(), "aria-label": "Read back what’s been said", title: "Read back (R)" }, icon("script")), musicButton(), T.bag, T.book, state.has("story.awake") && h("button.tool.leave", { onclick: () => leaveTalk(), "aria-label": "Leave this conversation", title: "Leave (Esc)" }, icon("close"))));
+      talkBox.replaceChildren(T.name, T.said, T.slips, T.head, T.next, h("div.tools", null, h("button.tool", { onclick: () => script(), "aria-label": "Read back what’s been said", title: "Read back (R)" }, icon("script")), musicButton(), T.bag, T.book, gear("Settings"), state.has("story.awake") && h("button.tool.leave", { onclick: () => leaveTalk(), "aria-label": "Leave this conversation", title: "Leave (Esc)" }, icon("close"))));
       talkBox.hidden = false; root.classList.add("talking");
       layout(); guard();
       placeBox.hidden = true; call("onTalk", who);
@@ -809,13 +815,12 @@
     };
 
     // ---- The phone ----
-    const finger = cls => s("svg", { class: "finger " + cls, viewBox: "0 0 46 150", "aria-hidden": "true" }, [0, 1, 2, 3].map(i => s("g", { transform: `translate(${i === 0 || i === 3 ? 5 : 0} ${i * 37})` }, s("path", { d: "M46 3H20Q4 3 4 18T20 33H46Z" }), s("path", { d: "M22 4V32M35 4V32" }))));
     const screen = {};
     const phone = p => {
       T.mode = "phone";
       const face = h("div.screen"), out = name => { closeModal(); play(state.go(p[name] || p.done || p.good || p.paid || "end")); };
       untip(); shutHead();
-      openModal("phone", "Your phone", [finger("left"), finger("right"), h("div.device", null, h("i.ear"), face, h("i.home"))], { closable: false });
+      openModal("phone", "Your phone", [h("div.device", null, h("i.side"), h("i.side.low"), h("i.lens"), face)], { closable: false });
       T.paying = true; root.classList.add("paying");
       screen[p.kind](p, face, out);
       layout();
@@ -825,27 +830,33 @@
 
     screen.invoice = (p, face, out) => {
       const short = p.sats > state.sats;
-      const ticket = () => h("dl.ticket", null, h("div", null, h("dt", null, "Pay to"), h("dd.big", null, p.to)), h("div", null, h("dt", null, "For"), h("dd", null, p.for)),
-        h("div.sum", null, h("dt", null, "Amount"), h("dd", null, h("strong", null, sats(p.sats)), h("span", null, p.sats === 1 ? "sat" : "sats"))), h("div.fee", null, h("dt", null, "Network fee"), h("dd", null, "about 1 sat or less")));
+      const sum = () => h("p.sum", null, h("strong", null, sats(p.sats)), h("span", null, p.sats === 1 ? "sat" : "sats"));
+      const lines = () => h("dl.lines", null, h("div", null, h("dt", null, "Pay to"), h("dd.big", null, p.to)), h("div", null, h("dt", null, "For"), h("dd", null, p.for)), h("div.fee", null, h("dt", null, "Network fee"), h("dd", null, "about 1 sat or less")));
       const odd = () => !p.ok && h("div.odd", null, h("b", null, "What was odd"), h("p", null, p.odd));
-      const stamped = (cls, word) => h("div.stamped", null, ticket(), h("div.stamp." + cls, null, letters(word)));
+      const look = name => { face.className = "screen " + name; };
+      const ended = (cls, word, ic) => h("div.ended." + cls, null, h("i", null, icon(ic)), letters(word), sum());
       const refuse = () => {
-        swap(face, stamped("no", "Refused"), h("p.lead", null, p.ok ? "Nothing left your wallet. An invoice is only a request." : "Good. Nothing left your wallet."), odd(), button("Put the phone away", () => out("refused"), ".wide"));
+        look("over");
+        swap(face, ended("no", "Refused", "close"), lines(), odd(), h("p.lead", null, p.ok ? "Nothing left your wallet. An invoice is only a request." : "Good. Nothing left your wallet."), button("Put the phone away", () => out("refused"), ".wide"));
         live.textContent = `Refused. ${p.ok ? "" : p.odd}`;
       };
       const pay = () => {
         state.pay(p.sats);
-        const hops = [[24, 150], [92, 104], [150, 142], [210, 84], [276, 118]], path = "M" + hops.map(q => q.join(" ")).join("L");
-        const bolt = s("g", { class: "bolt" }, s("path", { d: ICON.bolt, transform: "scale(2) translate(-12 -12)" }));
-        const net = s("svg", { class: "net", viewBox: "0 0 300 200", role: "img", "aria-label": "The payment hops from node to node to reach the other phone" }, s("path", { class: "faint", d: "M24 150L60 60L150 40L210 84M92 104L60 60M150 142L210 170L276 118M150 40L276 118M92 104L150 40" }), s("path", { class: "faint", d: path }), s("path", { class: "run", d: path, pathLength: 1 }),
-          [[60, 60], [150, 40], [210, 170]].map(q => s("circle", { class: "dot", cx: q[0], cy: q[1], r: 6 })), hops.map((q, i) => s("circle", { class: i === 0 || i === 4 ? "dot end" : "dot on", cx: q[0], cy: q[1], r: i === 0 || i === 4 ? 14 : 8 })), bolt);
-        swap(face, h("p.lead", null, `Sending ${sats(p.sats)} sats…`), net, h("p.under", null, h("span", null, "You"), h("span", null, p.to)));
+        // The phone upright: from his end at the bottom to theirs at the top. On its side: from left to right.
+        const flat = root.dataset.shape === "side", at = (x, y) => flat ? [x, y] : [y * 1.5, 424 - x * 1.4], line = q => "M" + q.map(k => at(...k).join(" ")).join("L");
+        const hops = [[24, 150], [92, 104], [150, 142], [210, 84], [276, 118]].map(q => at(...q)), path = "M" + hops.map(q => q.join(" ")).join("L");
+        const bolt = s("g", { class: "bolt" }, s("path", { d: ICON.bolt, transform: "scale(2.5) translate(-12 -12)" }));
+        const net = s("svg", { class: "net", viewBox: flat ? "0 24 300 184" : "20 0 260 430", role: "img", "aria-label": "The payment hops from node to node to reach the other phone" }, [[[24, 150], [60, 60], [150, 40], [210, 84]], [[92, 104], [60, 60]], [[150, 142], [210, 170], [276, 118]], [[150, 40], [276, 118]], [[92, 104], [150, 40]]].map(q => s("path", { class: "faint", d: line(q) })), s("path", { class: "faint", d: path }), s("path", { class: "run", d: path, pathLength: 1 }),
+          [[60, 60], [150, 40], [210, 170]].map(q => at(...q)).map(q => s("circle", { class: "dot", cx: q[0], cy: q[1], r: 7 })), hops.map((q, i) => s("circle", { class: i === 0 || i === 4 ? "dot end" : "dot on", cx: q[0], cy: q[1], r: i === 0 || i === 4 ? 16 : 10 })), [["You", hops[0]], [p.to, hops[4]]].map(([t, q], i) => { const e = s("text", { x: flat ? (i ? 296 : 4) : Math.max(t.length * 4.6 + 22, Math.min(278 - t.length * 4.6, q[0])), y: flat ? 200 : q[1] + (i ? -25 : 36), class: flat ? i ? "last" : "first" : "" }); e.textContent = t; return e; }), bolt);
+        look("sending");
+        swap(face, h("p.lead", null, `Sending ${sats(p.sats)} sats…`), net);
         const done = () => {
           if (gone || !face.isConnected) return;
-          swap(face, stamped("yes", "Paid"), h("p.lead", null, `${sats(p.sats)} sats reached ${p.to}. Nobody can call it back, and that includes you.`), odd(), h("p.left", null, `${sats(state.sats)} sats left`), button("Put the phone away", () => out("paid"), ".wide"));
+          look("over");
+          swap(face, ended("yes", "Paid", "tick"), lines(), odd(), h("p.lead", null, `${sats(p.sats)} sats reached ${p.to}. Nobody can call it back, and that includes you.`), h("p.left", null, `${sats(state.sats)} sats left`), button("Put the phone away", () => out("paid"), ".wide"));
           live.textContent = `Paid ${sats(p.sats)} sats. ${p.ok ? "" : p.odd}`;
         };
-        if (calm()) { bolt.setAttribute("transform", "translate(276 118)"); net.classList.add("still"); return void setTimeout(done, 700); }
+        if (calm()) { bolt.setAttribute("transform", `translate(${hops[4].join(" ")})`); net.classList.add("still"); return void setTimeout(done, 700); }
         const run = net.querySelector(".run"), len = run.getTotalLength(), t0 = performance.now();
         const step = now => {
           if (gone || !face.isConnected) return;
@@ -856,7 +867,8 @@
         };
         requestAnimationFrame(step);
       };
-      swap(face, h("h3", null, icon("bolt"), "Lightning invoice"), ticket(), h("p.left", null, short ? `You have ${sats(state.sats)} sats. That is not enough to pay this.` : `You have ${sats(state.sats)} sats. Read every line first. A payment cannot be undone.`),
+      look("bill");
+      swap(face, h("header.purse", null, h("h3", null, icon("bolt"), "Lightning invoice"), h("p", null, `You have ${sats(state.sats)} sats`)), sum(), lines(), h("p.left", null, short ? "You do not have enough sats to pay this." : "Read every line first. A payment cannot be undone."),
         h("div.pair", null, button("Refuse", refuse, ".red", "close"), (() => { const b = button("Pay", pay, ".green", "bolt"); b.disabled = short; return b; })()));
       live.textContent = `Invoice. Pay to ${p.to}, for ${p.for}, ${sats(p.sats)} sats.`;
     };
@@ -907,12 +919,14 @@
 
     // ---- Journal ----
     let page = "notes";
+    // Cards of different heights close up under one another, each in the column with room highest up. Measured again whenever the width or the letters change.
+    const closeUp = typeof ResizeObserver === "function" ? new ResizeObserver(all => { for (const box of new Set(all.map(e => e.target.closest(".cards")))) if (box) { box.classList.add("close"); for (const c of box.children) c.style.gridRowEnd = `span ${Math.ceil((c.offsetHeight + 20) / 2)}`; } }) : null;
     const parts = v => (Array.isArray(v) ? v : [v]).filter(x => typeof x === "string" && x).map(x => h("p", null, x));
     const PAGES = {
       notes: { name: "Notes", make() {
-        const rows = state.notes(), total = Object.keys(SK.story.notes).length;
+        const rows = state.notes().sort((a, b) => state.isNew(b.id) - state.isNew(a.id)), total = Object.keys(SK.story.notes).length;
         return [h("p.count", null, rows.length ? `${rows.length} of ${total} things you can now say and mean.` : "Nothing yet. Every trader knows something you don’t. Ask, and it is written here."),
-          h("div.cards", null, rows.map(n => h("article.note", null, h("h4", null, n.title), parts(n.text ?? n.card ?? n.body), parts(n.more), n.from && h("p.from", null, `From ${nameOf(n.from)}`))))];
+          h("div.cards", null, rows.map(n => h("article.note", { "data-note": n.id }, state.isNew(n.id) && h("span.fresh", null, "New"), h("h4", null, n.title), parts(n.text ?? n.card ?? n.body), parts(n.more), n.from && h("p.from", null, `From ${nameOf(n.from)}`))))];
       } },
       blocks: { name: "Bad blocks", make() {
         const rows = state.blocks(), order = { fixed: 0, open: 1, cleared: 2 }, tag = { open: "Not verified", fixed: "Corrected. Go and own it", cleared: "Cleared" };
@@ -931,23 +945,39 @@
         }))];
       } }
     };
+    // A new note has been read once the mouse has rested on it for a moment. Where nothing hovers, on a phone or with the keys alone, once it has stood in view for a while.
+    const reads = (sheet, tab) => {
+      const noHover = matchMedia("(hover: none)"), waits = new Map();
+      const stop = c => { clearTimeout(waits.get(c)); waits.delete(c); };
+      const read = c => { stop(c); seen?.unobserve(c); const tag = c.querySelector(".fresh"); if (!tag || !c.isConnected) return; state.noteRead(c.dataset.note); tag.classList.add("gone"); setTimeout(() => tag.remove(), calm() ? 0 : 320); count(unread); tab(); };
+      const wait = (c, ms) => { if (!waits.has(c)) waits.set(c, setTimeout(read, ms, c)); };
+      const seen = typeof IntersectionObserver === "function" ? new IntersectionObserver(all => { for (const e of all) if (!noHover.matches && !byKeys) stop(e.target); else if (e.intersectionRatio > .7 || e.intersectionRect.height > sheet.clientHeight * .6) wait(e.target, 2500); else stop(e.target); }, { root: sheet, threshold: [0, .3, .5, .7, .9] }) : null;
+      let byKeys = false;
+      const cards = [...sheet.querySelectorAll(".note")].filter(c => c.querySelector(".fresh"));
+      for (const c of cards) { c.addEventListener("pointerenter", e => e.pointerType === "mouse" && wait(c, 450)); c.addEventListener("pointerleave", e => e.pointerType === "mouse" && stop(c)); c.addEventListener("click", () => read(c)); seen?.observe(c); }
+      sheet.addEventListener("keydown", () => { if (byKeys) return; byKeys = true; for (const c of cards) if (c.querySelector(".fresh:not(.gone)")) { seen?.unobserve(c); seen?.observe(c); } });
+      return () => { seen?.disconnect(); for (const c of [...waits.keys()]) stop(c); };
+    };
     const notebook = (which = page) => {
       if (cover) return;
       page = PAGES[which] ? which : "notes";
       count(0);
       const sheet = h("div.sheet", { tabindex: "0", role: "tabpanel" });
       const tabs = Object.keys(PAGES).map(id => h("button.tab", { role: "tab", onclick: () => show(id) }, PAGES[id].name, id === "blocks" && (() => { const n = state.blocks().filter(b => b.state !== "cleared").length; return n > 0 && h("i", null, String(n)); })()));
-      const show = id => { if (sheet.firstChild) call("onPage", "notebook", null); page = id; tabs.forEach((t, i) => t.setAttribute("aria-selected", Object.keys(PAGES)[i] === id)); sheet.replaceChildren(); add(sheet, PAGES[id].make()); sheet.scrollTop = 0; };
-      openModal("notebook", "Journal", [h("header", null, h("h2", null, letters("Journal"))), h("div.tabs", { role: "tablist" }, tabs), sheet]);
+      const fresh = () => { tabs[0].querySelector("i")?.remove(); if (state.newNotes) tabs[0].append(h("i", null, String(state.newNotes))); };
+      let done = null; fresh();
+      const show = id => { if (sheet.firstChild) call("onPage", "notebook", null); page = id; tabs.forEach((t, i) => t.setAttribute("aria-selected", Object.keys(PAGES)[i] === id)); closeUp?.disconnect(); done?.(); sheet.replaceChildren(); add(sheet, PAGES[id].make()); done = id === "notes" ? reads(sheet, fresh) : null; for (const c of sheet.querySelectorAll(".cards > *")) closeUp?.observe(c); sheet.scrollTop = 0; };
+      openModal("notebook", "Journal", [h("header", null, h("h2", null, letters("Journal"))), h("div.tabs", { role: "tablist" }, tabs), sheet], { onclose() { done?.(); closeUp?.disconnect(); } });
       show(page);
     };
 
     // ---- What PoWBoT carries: kept apart from the notebook, because a pie does not go in a book ----
+    document.body.append(h("i.paper", { "aria-hidden": "true" })); // its paper, fetched with the game
     const bag = () => {
       if (cover) return;
       const rows = state.items();
       openModal("bag", "Inventory", [h("header", null, h("h2", null, letters("Inventory")), h("p.purse", null, icon("coin"), h("b", null, sats(state.sats)), " sats")),
-        h("div.sheet", { tabindex: "0" }, rows.length ? h("div.shelf", null, rows.map(i => h("article.item", null, SK.items.art(i.id), h("h4", null, i.name), h("p", null, i.text), h("p.from", null, `From ${nameOf(i.from)}`)))) : h("p.count", null, "Your hands are empty."))]);
+        h("div.sheet", { tabindex: "0" }, rows.length ? h("div.shelf", null, rows.map(i => h("article.item", null, SK.items.art(i.id), h("h4", null, i.name), h("p", null, i.text), h("p.from", null, `${i.kept ? "Kept by" : "From"} ${nameOf(i.from)}`)))) : h("p.count", null, "Your hands are empty."))]);
     };
 
     // ---- Stall screens ----

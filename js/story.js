@@ -68,7 +68,7 @@
     let sats = saved?.sats ?? SATS_START, talk = null;
 
     // A save from before a thing could be carried: whoever is past that moment has it.
-    if (saved) for (const id in items) { const i = items[id]; if (flags.has(i.since) && !flags.has(i.until) && !flags.has("gave." + id)) flags.add("item." + id); }
+    if (saved) for (const id in items) { const i = items[id]; if (!i.kept && flags.has(i.since) && !flags.has(i.until) && !flags.has("gave." + id)) flags.add("item." + id); }
 
     const emit = (type, id, amount = 0) => { for (const fn of listeners) fn(type, id, amount); };
     const onboarded = () => { let n = 0; for (const id of TRADERS) if (flags.has("onboard." + id)) n++; return n; };
@@ -89,7 +89,7 @@
     };
     const learn = id => {
       if (flags.has("knows." + id)) return;
-      flags.add("knows." + id);
+      flags.add("knows." + id); flags.add("new." + id);   // new until it has been read in the journal
       emit("note", id);
     };
     const addTrust = (who, n) => {
@@ -223,8 +223,11 @@
       },
       save: () => ({ version: SAVE_VERSION, flags: [...flags], trust: { ...trust }, sats }),
       notes: () => Object.values(notes).filter(n => flags.has("knows." + n.id)),
+      isNew: id => flags.has("new." + id),
+      get newNotes() { let n = 0; for (const id in notes) if (flags.has("new." + id)) n++; return n; },
+      noteRead(id) { if (flags.delete("new." + id)) emit("read", id); },
       voices: () => VOICES.filter(v => flags.has("voice." + v)),
-      items: () => Object.values(items).filter(i => flags.has("item." + i.id)),
+      items: () => Object.values(items).filter(i => flags.has(i.kept ? i.since : "item." + i.id)),
       blocks: () => Object.values(blocks).filter(b => flags.has("bad." + b.id) || flags.has("cleared." + b.id))
         .map(b => ({ ...b, state: flags.has("cleared." + b.id) ? "cleared" : flags.has("fixed." + b.id) ? "fixed" : "open" }))
     };
