@@ -42,7 +42,7 @@
     return m.done();
   };
 
-  const sparTable = ({ root, ui, hear, done, bench, talk, story, tally, keep }) => {
+  const sparTable = ({ root, ui, hear, done, bench, talk, story, tally, keep, host }) => {
     const S = SK.spar, { fill, tell, turnOf } = talk, pot = talk.wager("spar", story), { h } = SK.ui, K = { half: [0.335, 0.345], mid: [0, -0.008, 0], far: 1.72 }, BOARD = { half: [0.27, 0.27], mid: [-1.55, -1.50, 0.50], pitch: 0.10 };
     const B = bench("spar", K, ui, () => card), { place, at, frame, fresh } = B, body = SK.ours.shape("card-front")[0].g;
     let low = 9, high = -9; for (let i = 1; i < body.data.length; i += SK.kit.FLOATS) { low = Math.min(low, body.data[i]); high = Math.max(high, body.data[i]); }
@@ -70,14 +70,15 @@
     // ---- The card beside the table ----
     const status = h("p.status", { role: "status" }), ends = h("div.ends"), paper = h("ul.sealed", { hidden: true, "aria-label": N.slip });
     const rows = NAMES.map((n, i) => h("div.side", { "data-who": i + 1 }, h("i", { "aria-hidden": "true" }), h("b", null, n), h("span", null, "0")));
+    let asked = null, facing = false; const turnTo = v => { facing = v; if (host) host.facing = v; box.dataset.view = v ? "host" : ""; }; // asked: how long they have been waiting for an answer
     const how = talk.teach({ id: "spar", card: () => card, title: N.name, tally, keep, fresh, v: { goal: S.GOAL, ...pot.v }, back: () => (ends.children.length > 1 ? ends.firstChild : card).focus({ preventScroll: true }) });
     const card = h("section.table-card", { "aria-label": N.name, tabindex: "-1" }, how.head, h("p.rule", null, fill(N.rule, { goal: S.GOAL })), h("div.sides", null, [rows[0], rows[2], rows[1], rows[3]]), pot.line, status, paper, ends);
     const spots = Array.from({ length: 5 }, (_, i) => h("button.spot.slip", { onclick: () => { how.close(); picking?.(i); } })), ring = h("div.spot.slip.won", { hidden: true, "aria-hidden": "true" }), dims = [0, 1, 2].map(() => h("div.spot.slip.dim", { hidden: true, "aria-hidden": "true" }));
     const box = h("div.table", { hidden: true, "data-game": "spar" }, h("div.spots", { role: "group", "aria-label": N.hand }, spots, dims, ring), card);
-    let said = []; // as it stands on the card now
-    const say = (text, mood = "") => { said = [text, mood]; tell(status, typeof text === "string" ? [["*", text]] : text, pot.v); pot.show(); card.dataset.end = mood; card.classList.toggle("gt-over", over && !offers); rows.forEach((r, i) => { r.lastChild.textContent = score[i]; r.classList.toggle("turn", !offers && !!g && !g.over && g.turn === i); }); };
+    let said = []; // as it stands on the card now, without the greeting of whoever comes back: that is said once
+    const say = (text, mood = "") => { if (typeof text !== "string" && text !== said[0]) host?.voice(text, mood === "lost" ? "neutral" : "happy"); said = [text, mood]; tell(status, typeof text === "string" ? [["*", text]] : text, pot.v); pot.show(); card.dataset.end = mood; card.classList.toggle("gt-over", over && !offers); rows.forEach((r, i) => { r.lastChild.textContent = score[i]; r.classList.toggle("turn", !offers && !!g && !g.over && g.turn === i); }); };
     const leaveB = () => h("button.btn", { onclick: () => done() }, WORDS.table.leave);
-    const ask = list => new Promise(ok => { ends.replaceChildren(...list.map(([text, kind, value]) => h("button.btn" + kind, { onclick: () => { if (value !== "leave") ends.replaceChildren(leaveB()); ok(value); } }, text)), leaveB()); ends.firstChild.focus({ preventScroll: true }); fresh(); });
+    const ask = list => new Promise(ok => { asked = 0; ends.replaceChildren(...list.map(([text, kind, value]) => h("button.btn" + kind, { onclick: () => { asked = null; if (value !== "leave") ends.replaceChildren(leaveB()); ok(value); } }, text)), leaveB()); ends.firstChild.focus({ preventScroll: true }); fresh(); });
     const nameOf = c => fill(N.card, { rank: N.ranks[S.rank(c)], suit: SUIT[S.suit(c)] }), shown = c => h("span" + (S.suit(c) === 1 || S.suit(c) === 2 ? ".r" : ""), null, RANKS[S.rank(c)] + SIGNS[S.suit(c)]);
     const point = () => new Promise(ok => {
       const mine = hand(0), may = S.moves(g);
@@ -130,8 +131,8 @@
       let dealer = Math.floor(Math.random() * 4); while (!over) dealer = await play(dealer); match(true);
     };
 
-    const open = () => { on = true; box.hidden = false; line = tally.told ? turnOf(WORDS.spar.again, tally.visits = (tally.visits ?? -1) + 1) : null; if (!running) { ends.replaceChildren(leaveB()); match(); } else if (offers) offers(); else { if (line && !over && said.length) say([...line, ...(typeof said[0] === "string" ? [["*", said[0]]] : said[0])], said[1]); line = null; card.focus({ preventScroll: true }); } fresh(); how.hello(); };
-    const close = () => { if (on) talk.goodbye(ui, over || offers || !g ? WORDS.spar.bye : WORDS.spar.away); how.drop(); on = false; box.hidden = true; };
+    const open = () => { on = true; box.hidden = false; host?.sit(true); line = tally.told ? turnOf(WORDS.spar.again, tally.visits = (tally.visits ?? -1) + 1) : null; if (!running) { ends.replaceChildren(leaveB()); match(); } else if (offers) offers(); else { if (line && !over && said.length) { const was = said; say([...line, ...(typeof was[0] === "string" ? [["*", was[0]]] : was[0])], was[1]); said = was; } line = null; card.focus({ preventScroll: true }); } fresh(); if (!tally.told) host?.voice(WORDS.spar.hello.say, "happy"); how.hello(); turnTo(!!host && !!offers); };
+    const close = () => { if (on) { const m = over || offers || !g ? WORDS.spar.bye : WORDS.spar.away; talk.goodbye(ui, m); host?.voice(m.say, "happy"); host?.sit(false); } how.drop(); on = false; box.hidden = true; };
     const press = verb => {
       if (how.on) return how.press(verb, done);
       if (verb === "back") return done();
@@ -143,6 +144,8 @@
     };
     const update = (dt, eye) => {
       const seen = on || Math.hypot(place.at[0] - eye.x, place.at[1] - eye.z) < SEEN; if (rest.visible !== seen) { rest.visible = seen; cards.forEach(c => { c.node.visible = seen; }); }
+      // Before a game and after it the camera looks round the table at the three of them; while cards are played it looks down.
+      if (on) { if (asked !== null) asked += dt; const v = !!host && !shot && (offers ? true : over && asked !== null && asked > 2); if (v !== facing) turnTo(v); }
       if (!on || !moves.length || how.on) return;
       for (const m of [...moves]) { m.t = Math.min(1, m.t + dt / m.time); m.fn(m.t); if (m.t >= 1) { moves.splice(moves.indexOf(m), 1); m.ok(); } }
       cards.forEach(set);
@@ -154,7 +157,7 @@
     };
     const label = project => { hand(0).forEach((c, i) => lie(spots[i], project, c)); const hide = !mark || !!shot; if (ring.hidden !== hide) ring.hidden = hide; if (mark) lie(ring, project, mark); const off = led === null || shot ? [] : cards.filter(c => c.where === "out" && S.suit(c.card) !== led); dims.forEach((n, i) => { const c = off[i]; if (n.hidden === !!c) n.hidden = !c; if (c) lie(n, project, c); }); }; // a card of another suit can't win: it is greyed
     dress();
-    return { id: "spar", name: N.name, box, open, close, press, update, frame: (eye, look) => frame(eye, look, shot ? BOARD : K), label, pieces: cards, seat: at(0, -1.25), middle: place.at, get shot() { return shot; }, get fov() { return B.fov; }, get game() { return g && { hand: g, score, picking: !!picking, over, shot, note }; } };
+    return { id: "spar", name: N.name, box, open, close, press, update, frame: (eye, look) => frame(eye, look, shot ? BOARD : facing ? SK.gamePeople.VIEWS.spar : K), label, pieces: cards, seat: at(0, -1.25), middle: place.at, get shot() { return shot || (facing ? "host" : ""); }, get fov() { return B.fov; }, get game() { return g && { hand: g, score, picking: !!picking, over, shot, note }; } };
   };
   SK.sparTable = sparTable;
 })();

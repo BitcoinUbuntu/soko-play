@@ -8,8 +8,8 @@
   const WINS = [[3, 0.60], [4, 0.48], [5, 0.40]], FAST = [[6, 0.36], [7, 0.32], [8, 0.29]];  // how often the cards change places, and how long each takes
   const SMALL = 10, LETS = 0.2; // the most that he ever lets anybody win, and how often
   const sats = n => n.toLocaleString("en-GB");
-  const sharkTable = ({ root, ui, hear, done, bench, talk, story, tally, keep }) => {
-    const { h } = SK.ui, { tell, fill, turnOf } = talk, W = SK.gameWords.shark, N = W.board, t0 = SK.gameWords.table, K = { half: [0.285, 0.215], mid: [0, -0.045, 0] }, { place, at, frame, fresh } = bench("shark", K, ui, () => card);
+  const sharkTable = ({ root, ui, hear, done, bench, talk, story, tally, keep, host }) => {
+    const { h } = SK.ui, { tell, fill, turnOf } = talk, W = SK.gameWords.shark, N = W.board, t0 = SK.gameWords.table, K = { half: [0.285, 0.215], mid: [0, -0.045, 0] }, B = bench("shark", K, ui, () => card), { place, at, frame, fresh } = B;
     const shape = {}; for (const n of ["red", "black", "red-bent", "black-bent", "red-bent-down", "black-bent-down"]) shape[n] = SK.ours.shape("shark-" + n)[0].g;
     const cards = [0, 1, 2].map(i => ({ slot: i, red: i === 1, bent: false, a: 0, x: (i - 1) * GAP, y: ROW, up: 0, turn: [0.07, -0.05, -0.1][i], node: node({ glow: 0.2 }) }));
     // a: 0 face up, half a turn face down. It turns about its long side's own line.
@@ -22,7 +22,7 @@
     const inSlot = i => cards.find(c => c.slot === i), red = () => cards.find(c => c.red);
 
     // ---- Time: everything he does is a row of short moves. Whoever leaves stops it all. ----
-    let on = false, moves = [], visit = 0, picking = null, phase = "", mark = null, eyes = null;
+    let on = false, moves = [], visit = 0, picking = null, phase = "", mark = null, eyes = null, asked = null, facing = false; // asked: how long he has been waiting for an answer
     const move = (time, fn) => new Promise(ok => moves.push({ t: 0, time, fn, ok })), wait = time => move(time, () => {});
     const turn = (c, a, time = 0.34) => { const from = c.a; return move(time, t => { c.a = lerp(from, a, smooth(0, 1, t)); }); };
     const lay = async face => { for (const i of [0, 1, 2]) { const c = inSlot(i); if (Math.abs(c.a - face) > 0.01) { hear("tap"); await turn(c, face, 0.26); } } };
@@ -66,12 +66,14 @@
     const spots = [0, 1, 2].map(i => h("button.spot.slip", { onclick: () => { how.close(); picking?.(i); }, "aria-label": N.spots[i] })), marks = ["", "eyes"].map(c => h("div.spot.slip.mark" + (c && "." + c), { hidden: true, "aria-hidden": "true" }));
     const box = h("div.table", { hidden: true, "data-game": "shark" }, h("div.spots", { role: "group", "aria-label": N.cards }, spots, marks), card);
     const purse = () => { play.lastChild.textContent = sats(story().bucks); real.lastChild.textContent = sats(story().sats); };
-    const say = (lines, mood = "", v) => { tell(status, lines, { bucks: sats(story().bucks), gift: sats(SMALL), ...v }); card.dataset.end = mood; purse(); };
+    const say = (lines, mood = "", v) => { host?.voice(lines, mood === "lost" ? "neutral" : "happy"); tell(status, lines, { bucks: sats(story().bucks), gift: sats(SMALL), ...v }); card.dataset.end = mood; purse(); };
     const ask = (rows, first = 0) => new Promise(ok => {
-      ends.replaceChildren(...rows.map(([text, kind, value]) => h("button.btn" + (kind || ""), { onclick: () => { ends.replaceChildren(away()); ok(value ?? text); } }, text))); ends.children[first]?.classList.add("first"); ends.children[first]?.focus({ preventScroll: true });
+      asked = 0;
+      ends.replaceChildren(...rows.map(([text, kind, value]) => h("button.btn" + (kind || ""), { onclick: () => { asked = null; ends.replaceChildren(away()); ok(value ?? text); } }, text))); ends.children[first]?.classList.add("first"); ends.children[first]?.focus({ preventScroll: true });
     });
     const away = () => h("button.btn", { onclick: () => done() }, t0.leave);
     const point = () => new Promise(ok => { picking = i => { picking = null; spots.forEach(b => { b.className = "spot slip"; }); ok(i); }; spots.forEach(b => { b.className = "spot slip free"; }); card.focus({ preventScroll: true }); }); // on none of them: a ring round one would look like a hint
+    const turnTo = v => { facing = v; if (host) host.facing = v; box.dataset.view = v ? "host" : ""; };
     const again = async () => { cards.forEach(c => { c.bent = false; }); await lay(0); };
 
     // ---- His game ----
@@ -137,8 +139,8 @@
       await next(); mark = null; tally.seen = 1; keep(); await again(); phase = "end"; show1(7, "won"); if (await ask([[t0.leave, ".wide", "leave"], [N.again, "", "again"]]) === "leave") return done(); return run();
     };
 
-    const open = () => { visit++; on = true; box.hidden = false; moves = []; picking = null; cards.forEach((c, i) => { Object.assign(c, { slot: i, x: (i - 1) * GAP, y: ROW, up: 0, a: 0, red: i === 1, bent: false }); set(c); }); spots.forEach(b => { b.className = "spot slip"; }); ends.replaceChildren(away()); run(); fresh(); how.hello(); };
-    const close = () => { if (on && bye) talk.goodbye(ui, bye); how.drop(); on = false; box.hidden = true; moves = []; picking = mark = eyes = null; phase = ""; cards.forEach((c, i) => { Object.assign(c, { slot: i, x: (i - 1) * GAP, y: ROW, up: 0, a: 0, red: i === 1, bent: false }); set(c); }); };
+    const open = () => { visit++; on = true; box.hidden = false; moves = []; host?.sit(true); turnTo(!!host); picking = null; cards.forEach((c, i) => { Object.assign(c, { slot: i, x: (i - 1) * GAP, y: ROW, up: 0, a: 0, red: i === 1, bent: false }); set(c); }); spots.forEach(b => { b.className = "spot slip"; }); ends.replaceChildren(away()); run(); fresh(); how.hello(); };
+    const close = () => { if (on && bye) { talk.goodbye(ui, bye); host?.voice(bye.say, "happy"); } if (on) host?.sit(false); asked = null; how.drop(); on = false; box.hidden = true; moves = []; picking = mark = eyes = null; phase = ""; cards.forEach((c, i) => { Object.assign(c, { slot: i, x: (i - 1) * GAP, y: ROW, up: 0, a: 0, red: i === 1, bent: false }); set(c); }); };
     const press = verb => {
       if (how.on) return how.press(verb, done);
       if (verb === "back") return done();
@@ -150,6 +152,8 @@
     };
     const update = (dt, eye) => {
       const seen = on || Math.hypot(place.at[0] - eye.x, place.at[1] - eye.z) < SEEN; if (cards[0].node.visible !== seen) cards.forEach(c => { c.node.visible = seen; });
+      // The camera looks up at his face while he talks and waits for an answer, and goes down to the cards when they move. The cards that were turned over are seen first.
+      if (on) { if (asked !== null) asked += dt; const v = !!host && phase !== "how" && asked !== null && asked > (phase === "hello" || how.on ? 0 : 1.6); if (v !== facing) turnTo(v); }
       if (!on || !moves.length || how.on) return;
       for (const m of [...moves]) { m.t = Math.min(1, m.t + dt / m.time); m.fn(m.t); if (m.t >= 1) { moves.splice(moves.indexOf(m), 1); m.ok(); } }
       cards.forEach(set);
@@ -161,7 +165,7 @@
       n.style.width = `${(u + 8).toFixed(0)}px`; n.style.height = `${(v + 8).toFixed(0)}px`; n.style.transform = `translate(${((p[0].x + p[1].x) / 2).toFixed(1)}px, ${((p[0].y + p[1].y) / 2).toFixed(1)}px) translate(-50%, -50%) matrix(${[ux / u, uy / u, vx / v, vy / v].map(k => k.toFixed(4)).join(", ")}, 0, 0)`;
     };
     const label = project => { spots.forEach((n, i) => over(n, project, (i - 1) * GAP, ROW, 0.004, inSlot(i)?.turn)); [mark, eyes].forEach((c, k) => { const n = marks[k], hide = !c || k === 1 && c === mark; if (n.hidden !== hide) n.hidden = hide; if (c) over(n, project, c.x, c.y, c.up + 0.004, c.turn); }); };
-    return { id: "shark", name: N.name, box, open, close, press, update, frame, label, pieces: cards, seat: at(0, -0.95), middle: place.at, get game() { return { phase, bucks: story().bucks, picking: !!picking, red: red().slot, over: phase === "end" }; } };
+    return { id: "shark", name: N.name, box, open, close, press, update, frame: (eye, look) => frame(eye, look, facing ? SK.gamePeople.VIEWS.shark : undefined), get shot() { return facing ? "host" : ""; }, get fov() { return B.fov; }, label, pieces: cards, seat: at(0, -0.95), middle: place.at, get game() { return { phase, bucks: story().bucks, picking: !!picking, red: red().slot, over: phase === "end" }; } };
   };
   SK.sharkTable = sharkTable;
 })();

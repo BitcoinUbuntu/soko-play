@@ -297,6 +297,8 @@
       turnBy(V, T, 48, ...f); out.push(...V); turnBy(V, T, 48, ...q); out.push(...V); return out;
     };
     return {
+      // The middle of a closed hand, and the line along which a stick or a roll lies in it, from the little finger to the first.
+      fist: i => { const s = i ? "R" : "L", p = n => { const j = B(n + s) * 3; return [S[j], S[j + 1], S[j + 2]]; }, a = p("finger2-2."), b = p("finger5-2."), c = p("finger2-3."), d = p("finger5-3."), e = p("finger3-1."), l = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); return { at: [0, 1, 2].map(k => (c[k] + d[k] + 2 * e[k]) / 4), along: [0, 1, 2].map(k => (a[k] - b[k]) / l) }; },
       ask, pinch, model: M, own: !!M.own, geometry: M.geometry, bones, face, arms, neckAt, S, Q, at: B, mid, share, chin: M.chin, short,
       // o: { lean, turn, tip: the chest; shift, sink, roll: the hips; nod, look, tilt: the head on the chest; rise, pace, go, long }
       drive(o, now, shapes, dt) {

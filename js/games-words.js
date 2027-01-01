@@ -4,12 +4,28 @@
 //   { at, when, one: [[line, ...], ...] }   the same moment in several versions, used in turn
 // `at` and `when` are for the script page (tools/script-page.mjs). later: written, and waiting for the figures.
 //
-// WHO SITS AT THE OTHER HONEST TABLES isn't chosen yet. Once it is, change the names in `people`: achi, mora and spar. Nothing else has to change.
+// The three at the card table are spar (across from the player, and he explains), spar-left and spar-right. Their names stand in `seats` too.
 (() => {
   const SK = globalThis.SK = globalThis.SK || {};
   const people = {
-    achi: { name: "Your host", ink: "#5b3a8c" },
-    mora: { name: "Your host", ink: "#5b3a8c" },
+    achi: {
+      name: "Abena", role: "Retired schoolteacher, from Ghana", ink: "#a3245c",
+      story: [
+        "Abena taught mathematics in one school for thirty-eight years. Grown men in this market still stand up straight when she looks at them.",
+        "On Friday afternoons she taught Achi, with eight bottle tops and a piece of chalk. The children thought that it was a rest. It was geometry, and she never told them.",
+        "On her last day the school gave her a clock. She gave it away the same week, because she had listened to a bell for long enough.",
+        "She knows how every game of Achi ends, and she plays a little worse than she can. A child who always loses stops asking questions. She would never tell you this, because you would mind."
+      ]
+    },
+    mora: {
+      name: "Modise", role: "Cattle farmer, in town for the day, from Botswana", ink: "#3f6212",
+      story: [
+        "Never ask Modise how many cows he has. It is like asking what he has in the bank. He knows each one by her walk.",
+        "He came to town for a part for his water pump. The shop says that it will be here this afternoon, and it said the same on his last three visits. So he waits under the baobab.",
+        "He learned Morabaraba as a boy, with stones and holes in the ground, while the real cows ate. Sometimes they ate somebody's maize, and he still thinks that the game was worth it.",
+        "His daughter studies in the city, and she does not want the farm. She sends him the price of cattle, and he answers with photographs of cows. He has told everybody that he does not mind. The cows know better."
+      ]
+    },
     yote: {
       name: "Awa", role: "Yoté and old glass beads, from Senegal", ink: "#0f5f6e",
       story: [
@@ -19,7 +35,30 @@
         "The string round her own neck has one gap in it. When she was nine she bet her grandmother's best bead on a game of Yoté, and she lost it. Since then she lets nobody at her table bet a thing that they would miss. She keeps the gap open, and she looks carefully at every old bead that comes to the market."
       ]
     },
-    spar: { name: "Your host", ink: "#5b3a8c" },
+    spar: {
+      name: "Kossi", role: "Night bus driver, from Togo", ink: "#1e40af",
+      story: [
+        "Kossi has driven the night bus for nineteen years. He sleeps in the morning. In the afternoon he has a table, a pack of cards, and nobody to be on time for.",
+        "He learned Spar in Ghana, at a border post where his bus stood for six hours. A woman who sold oranges beat him eleven times. Since then he has explained the rules to hundreds of passengers, slowly, the way he explains everything.",
+        "Before he drives off he counts the passengers twice. Years ago he counted only once, and he had to drive back two hours in the dark for a sleeping boy. The sealed envelope beside the table was his idea."
+      ]
+    },
+    "spar-left": {
+      name: "Tendai", role: "Nurse, after the night shift, from Zimbabwe", ink: "#0e6f8a",
+      story: [
+        "Tendai works at night, with sick children. After work she can't sleep at once, so she sits here until her hands are quiet.",
+        "She says little, and she remembers every card that was played. At work she remembers everything too, and she would be glad to forget some of it.",
+        "In her pocket is a letter from a hospital in another country. It would pay her three times as much. She has carried it for a month. Kossi and Elias know about it, and they say nothing, because they would miss her."
+      ]
+    },
+    "spar-right": {
+      name: "Elias", role: "Builder, waiting for work, from Namibia", ink: "#a8480b",
+      story: [
+        "Elias waits here every day with his helmet on, so that anybody who needs a builder can see him from the road. On a good day he plays only half a game.",
+        "He puts down every card as if it were a brick. He loses more often than the other two, and he laughs more.",
+        "He has helped to build eleven houses, and he rents one room. He buys the bricks for his own house a few at a time. They stand in a neat row behind his mother's kitchen, and on Sundays he goes and counts them."
+      ]
+    },
     shark: {
       name: "Lucky", role: "The card shark", ink: "#b3261c",
       story: [
@@ -74,13 +113,13 @@
       "Three of yours in a row, in any direction, and you win the pot: {pot} Ooga bucks.",
       "Whoever loses goes first in the next game."
     ] },
-    again: { at: "Hello again", when: "Every time you come back. One of these, in turn.", one: [[["achi", "You came back! Sit down."]], [["achi", "There you are. I kept your place."]], [["achi", "Good. Nobody else here is brave today."]]] },
+    again: { at: "Hello again", when: "Every time you come back. One of these, in turn.", one: [[["achi", "You came back! And you are on time."]], [["achi", "There you are. I kept your place."]], [["achi", "Good. Nobody else here is brave today."]]] },
     win: { at: "You win", when: "One of these, in turn.", one: [[["achi", "I saw that one move too late."]], [["achi", "Well played. I shall say that the sun was in my eyes."]], [["achi", "My own teacher never beat me like that."]]] },
     lose: { at: "You lose", when: "One of these, in turn.", one: [[["achi", "I lost for a whole year before I won. Play again."]], [["achi", "Look at the middle point first. I always do."]], [["achi", "Play again, or only sit. The shade is free."]]] },
     short: { at: "You don't have enough for the bet", when: "Before a game. Your own Ooga bucks stay in your purse.", say: [["achi", "Not enough Ooga bucks? I shall put in your {bet}. Win, and the pot is still yours."]] },
     draw: { at: "Nobody wins", when: "The same board has come three times.", say: [["achi", "Nobody wins? Then we both played well."]] },
     away: { at: "You leave in the middle of a game", say: [["achi", "Go well. I shall not touch your bottle tops."]] },
-    bye: { at: "Goodbye", when: "You leave after a game.", say: [["achi", "Go well. Your place is here."]] },
+    bye: { at: "Goodbye", when: "You leave after a game.", say: [["achi", "Go well. Class is over for today."]] },
     board: {
       name: "Achi", rule: "Three in a row wins, in any direction.",
       spots: ["Top left", "Top", "Top right", "Left", "Middle", "Right", "Bottom left", "Bottom", "Bottom right"], mine: "your red top", theirs: "a blue top", foe: "Blue",
@@ -100,8 +139,8 @@
       "With only three cows left, yours may fly to any free point.",
       "Leave me with two cows, or with no move, and you win the pot: {pot} Ooga bucks."
     ] },
-    again: { at: "Hello again", when: "Every time you come back. One of these, in turn.", one: [[["mora", "You came back! So did my cows."]], [["mora", "There you are. I kept your place."]], [["mora", "Sit down. I have been thinking about your cows."]]] },
-    win: { at: "You win", when: "One of these, in turn.", one: [[["mora", "I came with twelve cows, and I am walking home."]], [["mora", "You play like somebody who has owned cows."]], [["mora", "Well played. Please don't tell my family."]]] },
+    again: { at: "Hello again", when: "Every time you come back. One of these, in turn.", one: [[["mora", "You came back! So did my cows."]], [["mora", "There you are. The shop says that my pump comes today."]], [["mora", "Sit down. I have been thinking about your cows."]]] },
+    win: { at: "You win", when: "One of these, in turn.", one: [[["mora", "I came with twelve cows, and I am walking home."]], [["mora", "You play like somebody who has owned cows."]], [["mora", "Well played. Please don't tell my daughter."]]] },
     lose: { at: "You lose", when: "One of these, in turn.", one: [[["mora", "Your cows will be happy with me."]], [["mora", "You watched your own cows. Watch mine as well."]], [["mora", "Another game? Your cows already know the way."]]] },
     short: { at: "You don't have enough for the bet", when: "Before a game. Your own Ooga bucks stay in your purse.", say: [["mora", "Not enough Ooga bucks? I will put in your {bet}. If you win, the pot is still yours."]] },
     draw: { at: "Nobody wins", say: [["mora", "Nobody wins. The cows are tired, and so am I."]] },
@@ -154,16 +193,16 @@
       "Only round five scores: one point, two with a 7, three with a 6.",
       "So keep a good card for the end. First to {goal} points wins the pot: {pot} Ooga bucks."
     ] },
-    again: { at: "Hello again", when: "Every time you come back. One of these, in turn.", one: [[["spar", "Good, now we are four again."]], [["spar", "There you are. We kept your chair."]], [["spar", "Sit down. We were only talking about you."]]] },
-    win: { at: "You win the game", when: "One of these, in turn.", one: [[["spar", "You kept the right card for the end."]], [["spar", "Well won. Open the envelope, and see that we were honest."]], [["spar", "Who taught you? Don't bring that person here."]]] },
-    lose: { at: "You lose the game", when: "One of these, in turn.", one: [[["spar", "Next time, keep one good card until round five."]], [["spar", "Stay and play, or only watch. We like company."]], [["spar", "Was it bad luck? Open the envelope and see."]]] },
+    again: { at: "Hello again", when: "Every time you come back. One of these, in turn.", one: [[["spar", "Good, now we are four again."]], [["spar-left", "There you are. We kept your chair."]], [["spar-right", "Sit down! We were only talking about you."]], [["spar-right", "No work yet today. So, cards!"], ["spar", "He says that on working days too."]]] },
+    win: { at: "You win the game", when: "One of these, in turn.", one: [[["spar", "You kept the right card for the end."]], [["spar", "Well won. Open the envelope, and see that we were honest."]], [["spar-right", "Who taught you? Don't bring that person here."]], [["spar-left", "I counted every card, and you still won."]]] },
+    lose: { at: "You lose the game", when: "One of these, in turn.", one: [[["spar", "Next time, keep one good card until round five."]], [["spar-left", "Stay and play, or only watch. We like company."]], [["spar", "Was it bad luck? Open the envelope and see."]], [["spar-right", "Don't be sad. I lose more than anybody here."]]] },
     short: { at: "You don't have enough for the bet", when: "Before a game. Your own Ooga bucks stay in your purse.", say: [["spar", "Not enough Ooga bucks? We will put in your {bet}. If you win, the pot is still yours."]] },
-    checked: { at: "You open the envelope", when: "The slip and the cards match, as they always do.", say: [["spar", "You checked. Good. So do I."]] },
+    checked: { at: "You open the envelope", when: "The slip and the cards match, as they always do.", say: [["spar", "You checked. Good. I always count twice."]] },
     away: { at: "You leave in the middle of a game", say: [["spar", "We will wait. Nobody will look at your cards."]] },
     bye: { at: "Goodbye", when: "You leave after a game.", say: [["spar", "Go well. We always need a fourth."]] },
     board: {
       name: "Spar", rule: "Follow the suit. Only round 5 scores: 1 point, 2 with a 7, 3 with a 6. First to {goal} wins.",
-      seats: ["You", "Left", "Across", "Right"], suits: ["spade", "heart", "diamond", "club"], ranks: ["6", "7", "8", "9", "10", "jack", "queen", "king", "ace"], card: "{rank} of {suit}s", notNow: "not now", hand: "Your cards",
+      seats: ["You", "Tendai", "Kossi", "Elias"], suits: ["spade", "heart", "diamond", "club"], ranks: ["6", "7", "8", "9", "10", "jack", "queen", "king", "ace"], card: "{rank} of {suit}s", notNow: "not now", hand: "Your cards",
       deals: ["You deal.", "{who} deals."], written: "The deal is written down, sealed and pinned up before anybody plays.",
       last: "Last round, the one that scores.", round: "Round {n} of 5.", lead: "You start: play any card. It sets the suit.", follow: "{who} started with a {suit}. Play a {suit}.", free: "{who} started with a {suit}. You have none: play any card, but it can't win.",
       starts: "{who} starts.", plays: "Only {suit}s can win. {who} plays.", takes: ["You take round {n}: the {card} is the {best} {suit}.", "{who} takes round {n}: the {card} is the {best} {suit}."], best: ["highest", "only"],

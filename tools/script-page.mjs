@@ -173,7 +173,7 @@ const G = box.SK.gameWords, games = [], file = "games";
 const plain = t => t.replace("{stake}", "[500, 1,000 or 2,000]").replace("{goal}", "3").replace("{gift}", "[his gift]").replace(/\{(\w+)\}/g, "[$1]");
 const moment = (game, title, when, say) => { const name = (game ? game + " " + title : title).toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""), anchor = `${file}-${name.replace(/_/g, "-")}`; if (anchors.has(anchor)) throw new Error("Two scenes share the address " + anchor); anchors.add(anchor); games.push({ t: "scene", file, name, anchor, top: true, title, from: [], when, say: say.map(([who, text]) => [who, plain(text)]) }); count(file, ...say.map(l => l[1])); };
 const section = title => games.push({ t: "section", file, title });
-const known = ["shark", "auntie", "office", "student", "achi", "mora", "yote", "spar"].filter(id => G.people[id].story), spoken = m => m.steps ? null : m.say || m.one.flat();
+const known = ["shark", "auntie", "office", "student", "achi", "mora", "yote", "spar", "spar-left", "spar-right"].filter(id => G.people[id].story), spoken = m => m.steps ? null : m.say || m.one.flat();
 section("Who they are");
 for (const id of known) { const p = G.people[id]; moment("", `Who ${p.name} is`, `${p.role}. Background only: the game never shows these words.${p.as ? ` Until the player has found them out, the game calls ${p.name} “${p.as}”.` : ""}`, p.story.map(t => ["*", t])); }
 // What an honest game costs: the game's own numbers, BETS in js/games-world.js.
