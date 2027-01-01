@@ -354,9 +354,11 @@ kbd { display: grid; place-items: center; min-width: 1.9em; height: 1.9em; paddi
 .paper { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .bag .sheet { padding-top: 24px; margin: 0 4px 5px 3px; border-top: 4px solid var(--ink); }
 .bag .count { padding: 14px 18px; border: var(--line) solid var(--ink); background: var(--paper); }
-.notebook .sheet { background: repeating-linear-gradient(transparent 0 29px, rgba(15, 143, 136, .22) 29px 31px), var(--white); margin: 0 4px 5px 3px; }
+.notebook .sheet { background: repeating-linear-gradient(transparent 0 29px, rgba(15, 143, 136, .22) 29px 31px) 0 8px local, var(--white); margin: 0 4px 5px 3px; }
 .count { margin-bottom: 14px; font-weight: 700; }
+/* Cards close up under one another: each takes as many of these fine rows as it is tall (`closeUp` in js/ui.js). */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 20px; align-items: start; }
+.cards.close { grid-auto-flow: row dense; grid-auto-rows: 2px; row-gap: 0; }
 .cards article { position: relative; padding: 13px 16px 15px; border: var(--line) solid var(--ink); background: var(--paper); box-shadow: 5px 5px 0 var(--ink); }
 .cards article:nth-child(3n + 1) { rotate: -.5deg; }
 .cards article:nth-child(3n + 2) { rotate: .45deg; }

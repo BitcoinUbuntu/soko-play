@@ -908,6 +908,8 @@
 
     // ---- Journal ----
     let page = "notes";
+    // Cards of different heights close up under one another, each in the column with room highest up. Measured again whenever the width or the letters change.
+    const closeUp = typeof ResizeObserver === "function" ? new ResizeObserver(all => { for (const box of new Set(all.map(e => e.target.closest(".cards")))) if (box) { box.classList.add("close"); for (const c of box.children) c.style.gridRowEnd = `span ${Math.ceil((c.offsetHeight + 20) / 2)}`; } }) : null;
     const parts = v => (Array.isArray(v) ? v : [v]).filter(x => typeof x === "string" && x).map(x => h("p", null, x));
     const PAGES = {
       notes: { name: "Notes", make() {
@@ -938,7 +940,7 @@
       count(0);
       const sheet = h("div.sheet", { tabindex: "0", role: "tabpanel" });
       const tabs = Object.keys(PAGES).map(id => h("button.tab", { role: "tab", onclick: () => show(id) }, PAGES[id].name, id === "blocks" && (() => { const n = state.blocks().filter(b => b.state !== "cleared").length; return n > 0 && h("i", null, String(n)); })()));
-      const show = id => { if (sheet.firstChild) call("onPage", "notebook", null); page = id; tabs.forEach((t, i) => t.setAttribute("aria-selected", Object.keys(PAGES)[i] === id)); sheet.replaceChildren(); add(sheet, PAGES[id].make()); sheet.scrollTop = 0; };
+      const show = id => { if (sheet.firstChild) call("onPage", "notebook", null); page = id; tabs.forEach((t, i) => t.setAttribute("aria-selected", Object.keys(PAGES)[i] === id)); closeUp?.disconnect(); sheet.replaceChildren(); add(sheet, PAGES[id].make()); for (const c of sheet.querySelectorAll(".cards > *")) closeUp?.observe(c); sheet.scrollTop = 0; };
       openModal("notebook", "Journal", [h("header", null, h("h2", null, letters("Journal"))), h("div.tabs", { role: "tablist" }, tabs), sheet]);
       show(page);
     };
