@@ -115,10 +115,32 @@
 
     // ---- Things carried and driven ----
     const fruit = (c, n, r, y, R, cols, seed) => { const q = random(seed); for (let i = 0; i < n; i++) { const a = i * 2.4, d = R * Math.sqrt((i + 0.5) / n); c.ball({ r: r * (0.9 + q() * 0.25), at: [Math.cos(a) * d, y + (1 - d / R) * r * 1.5, Math.sin(a) * d], sides: 7, rings: 5, color: cols[i % cols.length], id: 180 + i % 9 }); } };
-    { const c = clay(); c.ring({ r: 0.065, tube: 0.026, sides: 14, around: 6, at: [0, 0.018, 0], rot: [PI / 2, 0, 0], color: "#e8432e", id: 170 }); c.lathe({ points: [[0, 0.035], [0.15, 0.035], [0.235, 0.145], [0.252, 0.150], [0.250, 0.162], [0.228, 0.155], [0.150, 0.06], [0, 0.055]], sides: 20, color: "#2f7fd0", id: 171 }); fruit(c, 13, 0.058, 0.155, 0.17, ["#f0a02e", "#e8432e", "#f6c23a"], 3); g.basin = c.done(); }
-    { const c = clay(); for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { c.box({ size: [0.46, 0.058, 0.016], at: [0, 0.05 + i * 0.075, s * 0.16], color: "#c98a4a", id: 172 + i % 2 }); c.box({ size: [0.016, 0.058, 0.30], at: [s * 0.222, 0.05 + i * 0.075, 0], color: "#b5743a", id: 174 + i % 2 }); } c.box({ size: [0.45, 0.02, 0.31], at: [0, 0.012, 0], color: "#a5662f", id: 176 }); fruit(c, 12, 0.055, 0.19, 0.17, ["#7cb342", "#4c9a3a", "#9ccc52"], 5); g.crate = c.done(); }
-    { const c = clay(); c.lathe({ points: [[0, 0], [0.15, 0.01], [0.235, 0.14], [0.12, 0.23], [0, 0.26]], sides: 9, color: "#2f7fd0", id: 171 }); c.lathe({ points: [[0.215, 0.146], [0.12, 0.235], [0, 0.265]], sides: 9, color: "#f0a02e", id: 172 }); g.basinFar = c.done(); }
-    { const c = clay(); c.box({ size: [0.44, 0.20, 0.32], at: [0, 0.10, 0], color: "#c98a4a", id: 171 }).box({ size: [0.38, 0.08, 0.27], at: [0, 0.23, 0], color: "#7cb342", id: 172 }); g.crateFar = c.done(); }
+    // What walks by on people's heads: a few bowls and a few crates, each with its own load, so that no two in sight look the same. Everyone takes the next one.
+    const BOWLS = [["#2f7fd0", ["#f0a02e", "#e8432e", "#f6c23a"]], ["#f4ead8", ["#e03a2c", "#c92a24", "#ee5a3a"]], ["#e8589a", ["#9ccc52", "#7cb342", "#c8d94e"]]];
+    // Crates: the boards (long, short, floor), then the size of a piece, how many along and across, and the colours.
+    const CRATES = [
+      ["#c98a4a", "#b5743a", "#a5662f", 0.050, 4, 3, ["#7cb342", "#4c9a3a", "#9ccc52"]], // green mangoes
+      ["#dcb888", "#c9a170", "#a5804f", 0.041, 5, 3, ["#e03a2c", "#c92a24", "#ee5a3a"]], // tomatoes
+      ["#2f9c95", "#26857f", "#1f6c68", 0.066, 3, 2, ["#a9cf6a", "#8fbf5a", "#c3dd8a"]], // cabbages
+      ["#b5623a", "#9c5230", "#7f4226", 0.047, 4, 3, ["#f0a02e", "#f6b83a", "#ee8a2a"]], // oranges
+      ["#e0b040", "#cc9a30", "#a87c24", 0.042, 5, 3, ["#8a3f78", "#6f2f64", "#a5568f"]]  // onions
+    ];
+    BOWLS.forEach(([bowl, cols], n) => {
+      let c = clay(); c.ring({ r: 0.065, tube: 0.026, sides: 14, around: 6, at: [0, 0.018, 0], rot: [PI / 2, 0, 0], color: "#e8432e", id: 170 }); c.lathe({ points: [[0, 0.035], [0.15, 0.035], [0.235, 0.145], [0.252, 0.150], [0.250, 0.162], [0.228, 0.155], [0.150, 0.06], [0, 0.055]], sides: 20, color: bowl, id: 171 }); fruit(c, 13, 0.058, 0.155, 0.17, cols, 3 + n); g["basin" + n] = c.done();
+      c = clay(); c.lathe({ points: [[0, 0], [0.15, 0.01], [0.235, 0.14], [0.12, 0.23], [0, 0.26]], sides: 9, color: bowl, id: 171 }); c.lathe({ points: [[0.215, 0.146], [0.12, 0.235], [0, 0.265]], sides: 9, color: cols[0], id: 172 }); g["basin" + n + "Far"] = c.done();
+    });
+    CRATES.forEach(([long, short, floor, r, nx, nz, cols], n) => {
+      let c = clay(), k = 0; const q = random(11 + n), X = 0.208, Z = 0.146; // the room inside the boards
+      for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { c.box({ size: [0.46, 0.058, 0.016], at: [0, 0.05 + i * 0.075, s * 0.16], color: long, id: 172 + i % 2 }); c.box({ size: [0.016, 0.058, 0.30], at: [s * 0.222, 0.05 + i * 0.075, 0], color: short, id: 174 + i % 2 }); }
+      c.box({ size: [0.45, 0.02, 0.31], at: [0, 0.012, 0], color: floor, id: 176 }); c.box({ size: [0.42, 0.10, 0.296], at: [0, 0.10, 0], color: mix(cols[1], "#2a1a20", 0.55), id: 179 });
+      // A full layer up to the rim, a smaller one on top: nothing reaches past the boards.
+      for (const [mx, mz, y] of [[nx, nz, 0.232 - r * 0.45], [nx - 1, Math.max(1, nz - 1), 0.232 + r * 0.75]]) for (let a = 0; a < mx; a++) for (let b = 0; b < mz; b++) {
+        const size = r * (0.94 + q() * 0.12), w = nx > 1 ? 2 * (X - r * 1.06) / (nx - 1) : 0, d = nz > 1 ? 2 * (Z - r * 1.06) / (nz - 1) : 0, top = mx < nx, slack = top ? 0.008 : 0;
+        c.ball({ r: size, at: [(a - (mx - 1) / 2) * w + (q() - 0.5) * slack, y + (q() - 0.5) * 0.012, (b - (mz - 1) / 2) * d + (q() - 0.5) * slack], sides: 7, rings: 5, color: cols[(k * 2 + b) % cols.length], id: 180 + k++ % 9 });
+      }
+      g["crate" + n] = c.done();
+      c = clay(); c.box({ size: [0.44, 0.20, 0.32], at: [0, 0.10, 0], color: long, id: 171 }).box({ size: [0.38, 0.08, 0.27], at: [0, 0.23, 0], color: cols[0], id: 172 }); g["crate" + n + "Far"] = c.done();
+    });
     { const c = clay(); c.lathe({ points: [[0, -0.30], [0.105, -0.30], [0.135, -0.20], [0.125, -0.11], [0.118, -0.11], [0.12, -0.19], [0, -0.20]], sides: 14, color: "#ffffff", id: 177 }); c.tube({ path: [[0, -0.12, 0.12], [0, -0.02, 0.07], [0, 0.0, 0], [0, -0.02, -0.07], [0, -0.12, -0.12]], r: 0.010, sides: 5, color: "#b9a68a", id: 178 }); c.stroke({ at: (a, y, out) => { out[0] = Math.sin(a) * 0.137; out[1] = y; out[2] = Math.cos(a) * 0.137; return out; }, pts: steps(-PI, PI, 12).map(a => [a, -0.20]), w: 0.028, w0: 1, w1: 1, color: "#e8432e", steps: 1, id: 179 }); g.basket = c.done(); }
     // Bosco's onion, half of it peeled, with the peel hanging down; and his knife, held in a fist.
     { const c = clay(), O = (a, v, out) => { const f = (v - 0.5) * PI, q = Math.cos(f) * (1 + 0.012 * Math.cos(a * 9)); out[0] = Math.sin(a) * q * 0.047; out[1] = Math.sin(f) * 0.041 + Math.max(0, v - 0.86) * 0.10; out[2] = Math.cos(a) * q * 0.047; return out; };
@@ -213,7 +235,7 @@
       p.onion = mk(G.onion, { castShadow: false, position: { x: -0.040, y: -0.352, z: 0.012 } }); p.peel = mk(G.peel, { castShadow: false, position: { x: 0.030, y: -0.020, z: 0.030 } }); p.knife = mk(G.knife, { castShadow: false, position: { x: 0.022, y: -0.330, z: 0.020 } });
       add(p.onion, p.peel); add(L, p.onion); add(R, p.knife);
     };
-    const carry = (p, load) => { p.load = load; add(p.head, mk(G[load], { ink: p.ink, castShadow: false, position: { x: 0, y: 0.305, z: -0.012 }, scale: { x: 0.92, y: 0.92, z: 0.92 } })); add(p.far.body, mk(G[load + "Far"], { ink: p.ink, position: { x: 0, y: 0.80, z: 0 } })); };
+    const given = { basin: 0, crate: 0 }, KINDS = { basin: 3, crate: 5 }, carry = (p, load) => { p.load = load; const one = load + given[load]++ % KINDS[load]; add(p.head, mk(G[one], { ink: p.ink, castShadow: false, position: { x: 0, y: 0.305, z: -0.012 }, scale: { x: 0.92, y: 0.92, z: 0.92 } })); add(p.far.body, mk(G[one + "Far"], { ink: p.ink, position: { x: 0, y: 0.80, z: 0 } })); };
     const onWalk = (p, i, m) => { if (!walks.length) return; let s = (i + 0.35 * rand()) / m * total, w = walks[0]; for (w of walks) { if (s < w.share) break; s -= w.share; } setOff(p, w, s / w.share * w.len, 0.35, 0.55); };
     const setOff = (p, w, s, side, more) => { p.walk = w; p.s = s; p.dir = rand() < 0.5 ? 1 : -1; p.lane = side + rand() * more; p.act = "walk"; p.veer = 0; p.go = p.pace = p.kid ? 1.0 + rand() * 0.35 : (p.skirt ? 0.80 : 0.95) + rand() * (p.skirt ? 0.25 : 0.40); along(w, p.s, where); place(p, where.x + where.dz * p.lane * p.dir, where.z - where.dx * p.lane * p.dir, Math.atan2(where.dx * p.dir, where.dz * p.dir)); walkers.push(p); };
     let left = count;
