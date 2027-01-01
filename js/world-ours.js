@@ -309,6 +309,14 @@
     }
     for (const [name, x, y, h, w, deg] of AGAIN[p.at.join()] || []) { const [wx, wz] = spot(p)(x, y); put(SK.kit.mesh().picture({ patch: poster(name), w, rot: [0, 0, deg * PI / 180] }).done(), wx, h + (p.lift || 0), wz, p.yaw + PI, 1, { glow: 0.2 }); }
   };
+  // The same as sheets of painted tin, nailed to a wall or a fence anywhere: which, the middle of the wall behind it, which way it faces, how high, how wide.
+  const TIN = [["hbWide", 8.55, -47.604, PI, 2.13, 2.95], ["dgafBees", 46.96, -55.5, -E, 0.34, 1.9], ["hb", -18.48, 34.61, -0.4208, 1.0, 1.3]];
+  const tin = put => {
+    for (const [name, x, z, yaw, h, w] of TIN) {
+      const M = SK.signs[name], high = w * M.size[1] / M.size[0], back = SK.kit.mesh().box({ size: [w, high, 0.03], at: [0, high / 2, 0], color: "#8a4a2c" }).done(), at = d => [x + Math.sin(yaw) * d, h, z + Math.cos(yaw) * d, yaw];
+      const { ink } = put(back, ...at(0.03), 1, { glow: 0.2 }); put(G.painting(M, back.data[10], w), ...at(0.03 + 0.015 + 0.008), 1, { glow: 0.2, ink });
+    }
+  };
   // The wall just behind a spot of paint: the ink numbers it was given.
   const behind = (stood, x, y, h) => {
     for (const { g, ink, px, py, ph } of stood) {
@@ -353,6 +361,7 @@
         if (p.lamp) { const [x, y, h, reach] = p.lamp, [a, b] = to(x, y); lamp(a, h, b, reach, 1.0, 0.64, 0.33); }
         if (p.hot) { const [x, y, h, size] = p.hot, [a, b] = to(x, y), [fa, fb] = to(x, y - 0.4); smoke(a, up + h, b, size); lamp(fa, up + h, fb, 3, 1.0, 0.42, 0.14, true); }
       }
+      tin(put);
       for (const o of outlines) solid(...o);
       busy = false;
     },
