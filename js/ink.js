@@ -173,6 +173,7 @@
     if (k.y > 0.002) k.y *= inShade(at);
     return k;
   }
+  const vec3 LAMPLIT = vec3(1.0, 0.79, 0.47);
   void main() {
     vec3 base = vColor;
     if (vUv.x >= 0.0) { vec4 t = texture(uSheet, vUv); if (t.a < 0.5) discard; base *= t.rgb / max(t.a, 0.001); }
@@ -211,16 +212,19 @@
     }
     float g = vGlow > 1.5 ? uLamp : vGlow;
     if (vGlow < 0.5) g *= 1.0 - lit; // a faint glow only fills in shade: in the sun it would turn a gold coin yellow
+    if (vGlow > 3.5) col = mix(col, base * 1.12, 0.2 * (1.0 - lit)); // a pane keeps the fill in the shade that the glass beside it has
     // A light box sits a little deeper than its paint, because the glow round it adds light back.
-    col = mix(col, vGlow > 2.5 ? base * vec3(1.06, 0.84, 0.72) : base * 1.12, g);
+    col = mix(col, vGlow > 3.5 ? LAMPLIT : vGlow > 2.5 ? base * vec3(1.06, 0.84, 0.72) : base * 1.12, g);
     if (vLine > 0.0) col = mix(col, inked(col), vLine * 0.96);
-    // Glow 2 burns like a bulb; glow 3 is a light box, lit from behind and soft enough to keep its colours.
-    oColor = vec4(col, g * (vGlow > 2.5 ? 0.2 : vGlow > 1.5 ? 1.0 : 0.7));
+    // Glow 2 burns like a bulb; glow 3 is a light box, lit from behind and soft enough to keep its colours; glow 4 is a window pane: glass
+    // by day, and somebody at home once the lamps are on.
+    oColor = vec4(col, g * (vGlow > 3.5 ? 0.6 : vGlow > 2.5 ? 0.2 : vGlow > 1.5 ? 1.0 : 0.7));
+    if (vGlow > 3.5) oColor.a += 0.14 * (1.0 - lit) * (1.0 - g);
     oMark = vec4(n * 0.5 + 0.5, vInk / 255.0);
   }`;
   // Dust: whatever is marked `soft` is drawn last, see-through and fading at its rim, and leaves nothing for the ink to go round. Its glow says how thick it is.
   const SOFT_FS = SCENE_FS.replace("float lit = smoothstep(0.04, 0.09, facing) * sh;", "float lit = 0.42 + 0.58 * shadowed(vWorld, uLight);").replace("float g = vGlow > 1.5 ? uLamp : vGlow;", "float g = 0.0;")
-    .replace("oColor = vec4(col, g * (vGlow > 2.5 ? 0.2 : vGlow > 1.5 ? 1.0 : 0.7));", "oColor = vec4(col, vGlow * smoothstep(0.05, 0.65, abs(dot(n, normalize(uEye - vWorld)))));");
+    .replace("oColor = vec4(col, g * (vGlow > 3.5 ? 0.6 : vGlow > 2.5 ? 0.2 : vGlow > 1.5 ? 1.0 : 0.7));", "oColor = vec4(col, vGlow * smoothstep(0.05, 0.65, abs(dot(n, normalize(uEye - vWorld)))));");
   // Whoever is fading out: how much of them is there, for the last mixing of the two pictures.
   const VEIL_FS = `#version 300 es
   precision highp float; in vec2 vUv; flat in float vHere; out vec4 o; uniform sampler2D uSheet;

@@ -3,7 +3,7 @@
 (() => {
   "use strict";
   const SK = window.SK = window.SK || {};
-  const { node, add, vec } = SK.math, G = SK.marketProps, F = SK.kit.FLOATS, PACK = SK.marketModels, PI = Math.PI, E = PI / 2;
+  const { node, add, vec, random } = SK.math, G = SK.marketProps, F = SK.kit.FLOATS, PACK = SK.marketModels, PI = Math.PI, E = PI / 2;
 
   // One place: at [x, z], facing yaw like everything in world.js. Within it, x runs to its left hand and y to its back.
   //   stall: a dressed stall from the pack, or things: [name, x, y, height, turn in degrees, colours to swap].
@@ -240,7 +240,7 @@
     ["condo", -53.4, -37.3, E], ["screens", -56, -18.8, E], ["drum", -61.5, -3.8, E], ["rising", -54.3, 9.4, E], ["round", -55.2, 23, E], ["eaves", -59, 40, E],
     ["curves", -44.5, 56, PI], ["condo", -29.5, 53.4, PI], ["narrow", -15.8, 56.8, PI], ["gallery", 19.5, 59, PI], ["arches", 39.5, 62.5, -PI * 0.955], ["arches", -40.6, -67, 0], ["eaves", 15.2, -72.5, 0],
     ["arches", -57, 55, E * 1.5], ["rising", 59, 60, -E * 1.5], // the two southern corners
-  ].map(([name, x, z, yaw]) => ({ at: [x, z], yaw, edge: true, things: [["flats-" + name, 0, 0, 0, 0]] }));
+  ].map(([name, x, z, yaw]) => ({ at: [x, z], yaw, edge: true, home: 0.5, things: [["flats-" + name, 0, 0, 0, 0]] })); // home: so many of its windows are lit at night
   PLACES.push(...FLATS);
   // How far each reaches from its place: left, right, behind, in front.
   const REACH = { eaves: [7, 8.3, 9.4, 1], gallery: [7.6, 7.6, 7.6, 0.3], long: [11.1, 11.1, 8.7, 2.8], curves: [5.1, 5.1, 8.8, 1.7], arches: [7.9, 7.9, 9, 1.9], condo: [9.1, 9.1, 9.2, 0.7], round: [6.5, 6.5, 10.1, 1.1], narrow: [4, 4, 10.1, 1.3], brick: [7.6, 6.9, 9.1, 0.4], screens: [8.1, 8.1, 8.1, 0.1], drum: [5.5, 5.5, 10.9, 0.1], rising: [6.2, 5.7, 8, 1.6] };
@@ -288,6 +288,30 @@
     const key = swap ? name + JSON.stringify(swap) : name; let s = shapes.get(key);
     if (!s) { const pack = [PACK, SK.townModels].find(p => p.models[name]) || SK.eveningModels, m = pack.models[name]; if (!m) throw new Error(`no model called ${name}`); shapes.set(key, s = m.nodes.map(e => ({ name: e.name, home: e.home, g: unpack(pack, e, m.reach, swap) }))); }
     return s;
+  };
+
+  // Somebody is home: so many of a building's windows (`share`) get glow 4, glass by day and lamplight at night. Panes side by side are one window. Every
+  // building has its own pattern, also when the same shape stands there twice.
+  const GLASS = ["#4e7890", "#86aebf"].map(h => number(h).join()), windows = new Map();
+  const panes = g => {
+    const d = g.data, n = d.length / F, up = Array.from({ length: n }, (_, i) => i), top = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+    const glass = i => GLASS.includes([6, 7, 8].map(a => Math.round(d[i * F + a] * 255)).join()), is = up.map(glass), found = new Map();
+    for (let t = 0; t < g.index.length; t += 3) { const [a, b, c] = g.index.subarray(t, t + 3); if (is[a]) { up[top(a)] = top(b); up[top(b)] = top(c); } }
+    for (let i = 0; i < n; i++) if (is[i]) {
+      const k = top(i); let b = found.get(k); if (!b) found.set(k, b = { lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], all: [] });
+      b.all.push(i); for (let a = 0; a < 3; a++) { b.lo[a] = Math.min(b.lo[a], d[i * F + a]); b.hi[a] = Math.max(b.hi[a], d[i * F + a]); }
+    }
+    const out = []; // a shine lies on its pane, and the next sash is a window bar away
+    for (let b of found.values()) {
+      for (let k = out.length - 1; k >= 0; k--) { const o = out[k]; if ([0, 1, 2].every(a => b.lo[a] < o.hi[a] + 0.14 && o.lo[a] < b.hi[a] + 0.14)) { b = { lo: b.lo.map((v, a) => Math.min(v, o.lo[a])), hi: b.hi.map((v, a) => Math.max(v, o.hi[a])), all: b.all.concat(o.all) }; out.splice(k, 1); } }
+      out.push(b);
+    }
+    return out;
+  };
+  const athome = (name, g, share, rnd) => {
+    if (!windows.has(name)) windows.set(name, panes(g));
+    const data = g.data.slice(); for (const w of windows.get(name)) if (rnd() < share) for (const i of w.all) data[i * F + 9] = 4;
+    return G.bounds(data, g.index);
   };
 
   // The painted ads, posters and graffiti (world-art.js) are one picture, painted onto the shared sheet as soon as it is in. Until then the walls are bare.
@@ -374,7 +398,7 @@
           const dye = p.paint && p.paint[name], nth = seen[name] = (seen[name] ?? -1) + 1, swap = own || (Array.isArray(dye) ? dye[nth % dye.length] : dye) || undefined;
           const [wx, wz] = to(x, y), turn = p.yaw + deg * PI / 180;
           for (const s of shape(name, swap)) {
-            if (!s.name) { const { ink } = put(s.g, wx, h + up, wz, turn, 1, { glow: p.glow || 0.2 }, p.edge ? `townOurs${Math.floor(wx / 24)}` : null); if (!deg) stood.push({ g: s.g, ink, px: x, py: y, ph: h }); continue; }
+            if (!s.name) { const { ink } = put(p.home ? athome(name, s.g, p.home, random(Math.round(wx * 31 + wz * 7) + 5000)) : s.g, wx, h + up, wz, turn, 1, { glow: p.glow || 0.2 }, p.edge ? `townOurs${Math.floor(wx / 24)}` : null); if (!deg) stood.push({ g: s.g, ink, px: x, py: y, ph: h }); continue; }
             const hold = node({ position: vec(wx, h + up, wz), rotation: vec(0, turn, 0) }), joint = node({ matrix: s.home }), part = node({ geometry: s.g });
             add(joint, part); add(hold, joint); add(root, hold); hold.moves = name === "semaphore"; moving.push({ part, kind: `${name}/${s.name}`, seed: moving.length * 2.4 });
           }
