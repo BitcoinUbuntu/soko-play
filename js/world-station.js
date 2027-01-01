@@ -7,6 +7,8 @@
   // Where he may be: the gap in the wall, the yard, the platform and its ramp (x from, to, z from, to). The rails bound the yard on the north.
   const YARD = [-24.9, 46.6, -57.7, -46], DECK = [-4.2, 10.2, -58.5, -53], GAP = [22.6, 31.4, -47, -40.9];
   const FLOOR = 1.44, RAMP = { x0: 10.2, x1: 17.2, z0: -56.4, z1: -54.26 };
+  // The stairs up the platform from the yard: between their two rails (x), from the lowest step to the floor (z), eight rises.
+  const STAIRS = { x0: 1.9, x1: 4.1, foot: -52.027, top: -54.1, go: 0.29, rises: 8 };
   const inside = ([a, b, c, d], x, z, r) => x >= a + r && x <= b - r && z >= c + r && z <= d - r;
   // A place outside the walls as near as may be to this one; nothing when it belongs to the market itself (home: the market's own bounds).
   const hold = (x, z, r, home, out) => {
@@ -17,8 +19,9 @@
       const u = clamp(x, b[0] + r, b[1] - r), v = clamp(z, b[2] + r, b[3] - r), d = Math.hypot(u - x, v - z); if (d < far) { far = d; out.x = u; out.z = v; }
     }
   };
-  // The platform's floor and its ramp, and the crossing.
+  // The platform's floor, its stairs and its ramp, and the crossing.
   const height = (x, z) => {
+    const s = STAIRS; if (x > s.x0 && x < s.x1 && z < s.foot && z > s.top) return FLOOR * Math.min(s.rises, Math.floor((s.foot - z) / s.go) + 1) / s.rises;
     if (z > -53.55) return 0;
     if (x > DECK[0] - 0.1 && x < RAMP.x0 && z > DECK[2] - 0.1) return FLOOR;
     if (x >= RAMP.x0 && x < RAMP.x1 && z > RAMP.z0 && z < RAMP.z1) return FLOOR * (RAMP.x1 - x) / (RAMP.x1 - RAMP.x0);
@@ -100,10 +103,10 @@
     { many: 4, side: [0.1, 0.4], pts: [[30.6, -48.9], [30.4, -53], [33, -55], [37.6, -54.9], [41.4, -54.6], [45.1, -54.1], [45.1, -53.6], [41.4, -54], [37.5, -54.1], [37.2, -50.9], [33.4, -50.3]] }
   ];
 
-  const build = ({ put, solid, lamp, root, P, kit, G }) => {
-    // The platform's edges, its stairs and the ramp's rails: he can't climb steps and doesn't fall off.
-    const mid = (a, b) => (a + b) / 2, box = (x0, x1, z0, z1) => solid(mid(x0, x1), mid(z0, z1), Math.max(0.06, (x1 - x0) / 2), Math.max(0.06, (z1 - z0) / 2));
-    box(-4.2, 10.2, -53.62, -53.62); box(0.9, 5.1, -53.6, -51.95); box(-4.2, -4.2, -58.5, -53.6); box(-4.2, 10.2, -58.5, -58.5); box(10.2, 10.2, -58.5, RAMP.z0); box(10.2, 10.2, RAMP.z1, -53.6);
+  const build = ({ put, solid, wall: edge, lamp, root, P, kit, G }) => {
+    // The platform's edges, and the rails of its stairs and its ramp: he doesn't fall off.
+    const mid = (a, b) => (a + b) / 2, box = (x0, x1, z0, z1) => edge(mid(x0, x1), mid(z0, z1), Math.max(0.06, (x1 - x0) / 2), Math.max(0.06, (z1 - z0) / 2));
+    for (const [a, b] of [[-4.2, STAIRS.x0], [STAIRS.x1, 10.2]]) box(a, b, -54.24, -53.56); for (const x of [STAIRS.x0 - 0.16, STAIRS.x1]) box(x, x + 0.16, -54.1, -51.93); box(-4.2, -4.2, -58.5, -53.6); box(-4.2, 10.2, -58.5, -58.5); box(10.2, 10.2, -58.5, RAMP.z0); box(10.2, 10.2, RAMP.z1, -53.6);
     box(10.2, 17.2, RAMP.z0, RAMP.z0); box(10.2, 17.2, RAMP.z1, RAMP.z1);
     for (const x of [-3.1, 0.95, 5.05, 9.1]) for (const z of [-54.65, -57.05]) solid(x, z, 0.13, 0.13); // the roof's posts
     // The crossing's posts and its sign; the train sign.
