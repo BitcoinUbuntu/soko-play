@@ -216,8 +216,9 @@
   const paintZone = (z, skin, draw) => paint(z.w, z.h, (c, w, h) => {
     c.fillStyle = skin; c.fillRect(0, 0, w, h);
     c.translate(PAD, PAD); c.scale((w - PAD * 2) / z.mw, -(h - PAD * 2) / z.mh); c.translate(z.a * 100, -z.hi * 300);
-    c.lineCap = c.lineJoin = "round";
+    c.lineCap = c.lineJoin = "round"; c.save();
     draw(c);
+    c.restore(); for (const m of [-1, 1]) { const edge = (PAD + 2) * z.mw / (w - PAD * 2), x = m * (z.a * 100 + PAD * z.mw / (w - PAD * 2)); c.fillRect(m > 0 ? x - edge : x, z.lo * 300 - 9, edge, z.mh + 18); } // the outermost dots are plain skin: the rest of the head repeats them, and the tip of an eyelash there drew a line to the ear and right round
   });
   const zoneUv = (z, patch) => {
     const px = (patch.u1 - patch.u0) / patch.w, py = (patch.v1 - patch.v0) / patch.h, u0 = patch.u0 + PAD * px, u1 = patch.u1 - PAD * px, v0 = patch.v0 + PAD * py, v1 = patch.v1 - PAD * py;

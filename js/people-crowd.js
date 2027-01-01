@@ -71,9 +71,19 @@
     // Under a skirt the blouse is tucked in: from the waist down it draws in, so it can't come through the cloth.
     g.tucked = dress((a, y, out) => { fB(a, y, out); const k = lerp(1, 0.80, smooth(0.05, -0.06, y)); out[0] *= k; out[2] *= k; return out; }, -0.05);
     const mB = T.torso({ ch: 1.04, sh: 1.04, wa: 1.08, hp: 1.20 });
-    // A cloth tied round her chest, and the baby it holds: one surface that swells out at the back.
-    { const c = clay(), load = (a, y) => smooth(1.75, 2.75, Math.abs(a)) * Math.sin(PI * clamp((y + 0.10) / 0.50)) ** 0.7;
-      c.surf({ at: (a, y, out) => { fB(a, y, out); const k = load(a, y); out[0] *= 1.09 + k * 0.10; out[2] = out[2] * 1.09 - k * 0.185; return out; }, us: steps(-PI, PI, 32), vs: [-0.10, -0.06, 0, 0.07, 0.14, 0.21, 0.28, 0.34, 0.375, 0.40], tile: { patch: tile.patch, per: 6, rows: 4 }, id: 63 }); g.sling = c.done(); }
+    // A baby tied on her back, after photographs from Tanzania, Mozambique and Benin: the cloth holds it from the nape to the bottom, draws together under her arms into folds and is knotted above her breasts. The legs sit astride her waist and come out below the knee.
+    { const c = clay(), at = (a, v, out) => {
+        const A = Math.abs(a), b = smooth(0.9, 2.9, A), k = smooth(lerp(1.45, 2.05, v), lerp(2.75, 3.05, v), A) * (v < 0.36 ? Math.sqrt(1 - ((0.36 - v) / 0.40) ** 2) : 1 - 0.40 * smooth(0.45, 1, v)), knee = Math.exp(-(((A - 1.95) / 0.38) ** 2) - ((v - 0.22) / 0.25) ** 2);
+        fB(a, lerp(lerp(0.225, -0.09, b), lerp(0.335, 0.300, b), v), out);
+        const fold = 1 + Math.sin(v * PI * 7 + A * 1.2) * Math.sin(PI * v) * 0.034 * (1 - 0.8 * smooth(1.6, 2.6, A));
+        out[0] *= (1.07 + k * 0.10 * (1 - v) + knee * 0.15) * fold; out[2] = (out[2] * 1.09 - k * 0.20 - knee * 0.02) * fold; return out; };
+      c.surf({ at, us: steps(-PI, PI, 40), vs: [0, 0.035, 0.08, 0.15, 0.24, 0.33, 0.42, 0.50, 0.58, 0.66, 0.74, 0.82, 0.91, 1], vMin: 0, vMax: 1, tile: { patch: tile.patch, per: 8, rows: 7 }, both: true, id: 63 });
+      c.tube({ path: steps(-PI, PI, 32).map(a => at(a, 1, [0, 0, 0])), r: 0.006, sides: 5, color: "#ffffff", id: 63 });
+      const [, y, z] = at(0, 0.5, [0, 0, 0]); c.ball({ r: 0.024, at: [0, y, z + 0.010], scale: [1.35, 1.1, 0.8], sides: 9, rings: 6, color: "#ffffff", id: 64 });
+      for (const m of [1, -1]) c.tube({ path: [[0, y, z + 0.010], [m * 0.030, y - 0.022, z + 0.016], [m * 0.052, y - 0.066, z + 0.008]], r: [0.011, 0.015, 0.006], sides: 6, color: "#ffffff", id: 65 });
+      g.sling = c.done(); }
+    { const c = clay(); c.ball({ r: 0.062, at: [0, 0.262, -0.178], scale: [1.10, 0.62, 0.80], sides: 10, rings: 6, color: "#ffffff", id: 66 }); g.babytop = c.done(); }
+    g.babyleg = [1, -1].map(m => { const c = clay(), id = SKIN; c.tube({ path: [[-m * 0.045, 0.030, -0.030], [-m * 0.018, 0.014, -0.010], [m * 0.004, -0.012, 0.000], [m * 0.014, -0.052, 0.006], [m * 0.019, -0.092, 0.010], [m * 0.020, -0.112, 0.012]], r: [0.028, 0.031, 0.032, 0.031, 0.022, 0.021], sides: 10, color: "#ffffff", id }); c.ball({ r: 0.026, at: [m * 0.024, -0.120, 0.036], scale: [0.92, 0.70, 1.75], sides: 9, rings: 6, color: "#ffffff", id }); return c.done(); });
     // An apron, a jacket front and a collar: trim that goes over either top.
     { const c = clay(); T.apron(c, T.torso({ ch: 1.06, sh: 1.0, wa: 1.08, hp: 1.12, bust: 0.022 }), { color: "#ffffff", trim: "#8d8790", y0: -0.42, off: 0.016 }); g.apron = c.done(); }
     { const c = clay(); T.collar(c, { color: "#ffffff", gap: 0.3 }); T.placket(c, mB, { color: "#efe9ee", buttons: [0.0, 0.12, 0.24, 0.345], y0: -0.2, button: "#3a3040" }); c.group({ at: [0, -0.02, 0] }, q => 0); g.collar = c.done(); }
@@ -261,14 +271,14 @@
     // On top of the crowd: somebody behind each of our stalls and some more about the shops.
     for (const s of SK.ours?.sellers || []) { const p = person({ fem: s.fem, wear: s.wear }); p.sells = true; place(p, s.x, s.z, s.yaw, true); }
     (SK.ours?.folk || []).forEach((s, i) => { const p = person({ fem: i % 3 !== 1, kid: s.kid }); place(p, s.x, s.z, s.yaw); p.act = s.act; });
-    // A baby tied on her back, looking about over the edge of the cloth.
+    // A baby tied on her back: its head between her shoulder blades, a cheek to her, looking out to one side; now and then a foot moves.
     const babies = [], bit = (parent, geometry, o) => { const q = mk(geometry, { castShadow: false, ...o }); add(parent, q); return q; }, BABYHAIR = tint("#241820");
     const onBack = (p, f, cloth, print) => {
-      const face = G.faces[f], ink = p.ink + 31, side = babies.length & 1 ? -1 : 1, baby = node({ position: { x: side * 0.015, y: 0.350, z: -0.215 } }), scale = () => ({ x: 0.60, y: 0.51, z: 0.57 }); // a little smaller than the toddler's head, and bald
-      bit(p.torso, G.sling, { ink, tint: tint(cloth), uvShift: G.prints[print] }); add(p.torso, baby);
+      const face = G.faces[f], ink = p.ink + 31, side = babies.length & 1 ? -1 : 1, baby = node({ position: { x: side * 0.012, y: 0.278, z: -0.190 } }), scale = () => ({ x: 0.60, y: 0.51, z: 0.57 }); // a little smaller than the toddler's head, and bald
+      bit(p.torso, G.sling, { ink, tint: tint(cloth), uvShift: G.prints[print] }); bit(p.torso, G.babytop, { ink, tint: tint("#f6efdc") }); add(p.torso, baby);
       bit(baby, G.headF, { ink, uvShift: face.shift, scale: scale() }); bit(baby, G.neck, { ink, uvShift: face.shift, scale: scale() });
-      for (const m of [1, -1]) bit(p.torso, G.sandal, { ink, tint: face.skin, position: { x: m * 0.185, y: 0.01, z: -0.05 }, rotation: { x: 0.5, y: m * 0.5, z: 0 }, scale: { x: 0.5, y: 0.5, z: 0.5 } });
-      p.style.like = p.style.like.filter(way => way !== "back"); p.baby = baby; babies.push({ p, baby, side, n: babies.length * 13 });
+      const legs = [1, -1].map((m, i) => bit(p.torso, G.babyleg[i], { ink, tint: face.skin, position: { x: m * 0.150, y: 0.046, z: -0.122 } }));
+      p.style.like = p.style.like.filter(way => way !== "back"); p.baby = baby; babies.push({ p, baby, legs, side, n: babies.length * 13 });
     };
     // One who walks about with nothing else to carry, and one who has stopped before a shop.
     {
@@ -508,7 +518,7 @@
         step(p, Math.min(p.slow, 0.12), t, px, pz); stand(p); p.slow = 0;
       }
       for (const { thing, owner } of things) { const d = span(owner.x - eye.x, owner.z - eye.z); thing.fade = owner.seen; thing.visible = owner.node.visible && d < THINGS && owner.seen > 0; }
-      for (const { p, baby, side, n } of babies) if (p.body.visible) { baby.rotation.y = side * (1.15 + SK.move.drift(t * 0.22, 5 + n) * 0.35); baby.rotation.x = 0.10 + SK.move.drift(t * 0.31, 9 + n) * 0.10; }
+      for (const { p, baby, legs, side, n } of babies) if (p.body.visible) { baby.rotation.y = side * (1.35 + SK.move.drift(t * 0.22, 5 + n) * 0.30); baby.rotation.x = 0.10 + SK.move.drift(t * 0.31, 9 + n) * 0.08; legs.forEach((leg, i) => { leg.rotation.x = -0.10 + SK.move.drift(t * 0.45, 17 + n + i * 7) * 0.22; }); }
       toddler?.(t, eye);
       animals(dt, t, px, pz, eye);
     };
