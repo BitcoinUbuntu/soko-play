@@ -45,7 +45,7 @@
         r.plant(1, [mix(mix([0.120, 1.270, 0.300], [-0.105, 1.090, 0.235], i), [0.24, 1.02, 0.22], o), unit(mix(mix([-0.35, 0.60, 0.70], [-0.45, -0.88, 0.10], i), [0, -0.6, 0.8], o)), unit(mix([-0.75, 0.10, -0.65], [-0.60, 0.30, -0.74], i)), "piece", 0.9]);
         hers.visible = u < 1.0; r.after = () => { hangs(); inHand(speciose, hers, 0.130); }; return;
       }
-      hers.visible = false; const f = frame(mix(hold.p, to.p, k), unit(mix(hold.y, unit(to.y), k)), unit(mix(hold.z, unit(to.z), k))), hand = at(f, mix([-0.095, -0.030, 0.035], [-0.130, 0.020, -0.235], k));
+      hers.visible = false; const f = frame(mix(hold.p, to.p, k), unit(mix(hold.y, unit(to.y), k)), unit(mix(hold.z, unit(to.z), k))), hand = at(f, mix([-0.095, -0.037, 0.035], [-0.130, 0.020, -0.235], k));
       const go = smooth(1.6, 2.6, u); r.plant(1, [mix([0.24, 1.02, 0.22], hand, go), unit(mix(f.X, f.Z, k)), unit(mix(f.Y, f.Y.map(v => -v), smooth(0.45, 0.55, k))), "flat", 0.9]);
       if (u >= 3.1) { put(open.matrix, f); open.visible = true; books.take(); s.has = true; }
       const on = smooth(4.2, 4.9, u); if (on > 0) r.plant(-1, [mix(ARM[0], at(f, [0.190, -0.032, 0.055]), on), unit(mix(ARM[1], f.X.map((v, i) => -v * 0.75 - f.Z[i] * 0.65), on)), unit(mix(ARM[2], f.Y, on)), "flat", 1.1]);

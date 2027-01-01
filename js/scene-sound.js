@@ -78,7 +78,7 @@
     // ---- Spéciose ----
     [/^Spéciose writes one word/, [...row(0, 0.18, 4, "pencil", 1), [0.9, "page", 0.9]]], [/^You sort beans into two bowls/, [[0.3, "seeds", 0.9], [1.0, "seeds", 0.8], [1.6, "seed", 0.8], [2.3, "seeds", 0.7]]],
     [/^You find nine bad beans/, [[0.75, "seeds", 0.8], [1.9, "seed", 0.9], [2.05, "seed", 0.7]]], [/^Spéciose drops a good bean/, [[1.92, "seed", 1.1]]], [/^Spéciose puts the stone in her pocket/, [[1.45, "cloth", 0.5]]],
-    [/^You show Spéciose how to make a wallet/, writes], [/^Spéciose folds the paper in four/, [[0, "paper", 1.0], [0.6, "paper", 0.6]]], [/^Spéciose pushes the cups aside/, [[0.1, "dish", 0.6], ...row(1.32, 0.7, 3, "small-metal", 1.1, 1.05)]],
+    [/^You show Spéciose how to make a wallet/, writes], [/^Spéciose folds the paper in four/, [[0, "paper", 1.0], [0.6, "paper", 0.6]]], [/^Spéciose pushes the cups aside/, [[0.1, "dish", 0.6], ...row(1.12, 1.0, 3, "small-metal", 1.1, 1.05)]],
     [/^Spéciose opens the wallet again/, [[0.3, "small-metal", 0.6, 1.1], [2.3, "key", 0.5], [2.6, "key", 0.5]]], [/^Spéciose makes two cups of coffee/, [[0.3, "dish", 0.6], [1.46, "dish", 1.0]]], [/^Consolate comes out/, [[0.1, "cloth", 0.7], [0.5, "cloth", 0.4]]],
     // ---- Mzee Kito and Chisomo ----
     [/^Kito opens his hand/, [[0.5, "seeds", 0.7]]], [/^You lose again\. But this time/, row(0.34, 0.36, 16, "seed", 0.9)], [/^You lose in four turns/, [...row(0, 0.18, 3, "seed", 0.9), [0.95, "soft", 0.3], [1.32, "soft", 0.3]]],

@@ -36,7 +36,7 @@
       r.bow = 0.98 * low; r.sink = 0.48 * low; leans(r, smooth(4.5, 5.5, u) * (1 - smooth(6.35, 7.2, u))); r.gaze(u < 4.4 ? Math.sin(u * 2.3) * 0.05 - 0.05 : 0.20 * low, u < 4.4 ? 0.56 : 0.45 * low);
       if (b.laid) { if (u < 6.2) r.plant(1, [mix(b.hand, [0.30, 1.02, 0.18], smooth(5.8, 6.2, u)), b.f, b.q, "flat", 0.9]); return; }
       const f = frame(mix(hold.p, to.p, k), unit(mix(hold.y, unit(to.y), k)), unit(mix(hold.z, unit(to.z), k))); put(open.matrix, f);
-      b.hand = at(f, mix([-0.095, -0.030, 0.035], [-0.130, 0.020, -0.235], k)); b.f = unit(mix(f.X, f.Z, k)); b.q = unit(mix(f.Y, f.Y.map(v => -v), smooth(0.45, 0.55, k))); r.plant(1, [b.hand, b.f, b.q, "flat", 0.9]);
+      b.hand = at(f, mix([-0.095, -0.030, 0.035], [-0.130, 0.020, -0.235], k)); b.f = unit(mix(f.X.map((v, i) => v - 0.16 * f.Y[i]), f.Z, k)); b.q = unit(mix(f.Y.map((v, i) => v + 0.16 * f.X[i] - 0.20 * f.Z[i]), f.Y.map(v => -v), smooth(0.45, 0.55, k))); r.plant(1, [b.hand, b.f, b.q, "flat", 0.9]);
       if (k >= 1) { b.laid = true; open.visible = false; there.visible = true; }
     };
     const book = how => {
