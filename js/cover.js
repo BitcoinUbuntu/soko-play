@@ -34,7 +34,6 @@
     };
     SK.math.updateWorld(root, null);
     walk(root);
-    for (const q of SK.ours.screens()) mark(...q); // open brickwork: its bricks are too small to count
     const full = (x, y, z) => {
       const i = Math.floor((x + HALF) / CELL), k = Math.floor((z + HALF) / CELL), j = Math.floor(y / CELL);
       return i >= 0 && k >= 0 && j >= 0 && i < N && k < N && j < L && cells[(k * N + i) * L + j] === 1 || SK.train.full(x, y, z);
