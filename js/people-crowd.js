@@ -231,9 +231,9 @@
     // Browsers beside the stalls, away from the screen and from where the player stands to talk.
     const stalls = Object.entries(world.stalls || {}).filter(([id]) => id !== "professor" && id !== "ziada" && id !== "kito");
     stalls.forEach(([id, s], i) => { if (left < 1 || !s.front) return; const dx = Math.cos(s.yaw || 0), dz = -Math.sin(s.yaw || 0), side = s.screen && (s.screen.x - s.x) * dx + (s.screen.z - s.z) * dz > 0 ? -1 : 1, p = person({ fem: i % 3 !== 0 }); left--; place(p, s.front.x + dx * side * 1.7, s.front.z + dz * side * 1.7, (s.yaw || 0) + PI - side * 0.35); p.act = "browse"; if (i % 2) basket(p, 0, "#e6bf73"); });
-    // On top of the crowd: somebody behind each of our stalls and, on a computer, some more about the shops.
+    // On top of the crowd: somebody behind each of our stalls and some more about the shops.
     for (const s of SK.ours?.sellers || []) { const p = person({ fem: s.fem, wear: s.wear }); p.sells = true; place(p, s.x, s.z, s.yaw, true); }
-    if (!SK.math.PHONE) (SK.ours?.folk || []).forEach((s, i) => { const p = person({ fem: i % 3 !== 1, kid: s.kid }); place(p, s.x, s.z, s.yaw); p.act = s.act; });
+    (SK.ours?.folk || []).forEach((s, i) => { const p = person({ fem: i % 3 !== 1, kid: s.kid }); place(p, s.x, s.z, s.yaw); p.act = s.act; });
     // A baby tied on her back, looking about over the edge of the cloth.
     const babies = [], bit = (parent, geometry, o) => { const q = mk(geometry, { castShadow: false, ...o }); add(parent, q); return q; }, BABYHAIR = tint("#241820");
     const onBack = (p, f, cloth, print) => {
@@ -244,7 +244,7 @@
       p.style.like = p.style.like.filter(way => way !== "back"); p.baby = baby; babies.push({ p, baby, side, n: babies.length * 13 });
     };
     // One who walks about with nothing else to carry, and one who has stopped before a shop.
-    if (!SK.math.PHONE) {
+    {
       const free = p => p.skirt && !p.kid && !p.load && p.bag === undefined && !p.sells && !p.baby;
       for (const [act, wears, ...cloth] of [["walk", "wrap", 13, "#e8432e", 6], ["stand", "afro", 3, "#39b0c8", 5]]) { const p = people.find(q => q.act === act && q.wears === wears && free(q)); if (p) onBack(p, ...cloth); }
     }
@@ -268,7 +268,7 @@
     };
     // At the school: one of them, and a toddler on the ground beside her. Their numbers are their own, so nobody else changes.
     const toddler = (() => {
-      if (SK.math.PHONE || !SK.ours?.small) return null;
+      if (!SK.ours?.small) return null;
       const kept = rand; rand = random(4711);
       const { at: [x, z, yaw], beside: [tx, tz, tyaw] } = SK.ours.small, p = person({ fem: true, face: 6, wear: "wrap", cloth: "#1fa0a0", print: 4 }); p.order = 0.1; place(p, x, z, yaw); onBack(p, 13, "#f6c23a", 3);
       const { own, trunk, moves } = little(p.ink + 77, "#e8432e");
