@@ -194,10 +194,10 @@
     const holdsSoon = (q, name, u) => q.keys.some(([s, w], i) => w === name && s <= u + 0.33 && !(q.keys[i + 1]?.[0] <= u));
     // `score`: { keys: [[second, { L, R, gaze: [side, down], bow, sink, twist }]], things: [{ of, keys: [[second, "L" | "R" | "" | [x, y, z, turns...]]], in: [offset in the hand] }], long, stays }
     const load = (c, S) => (r, t, talks) => {
-      const u = S.t, K = S.keys, k = c.headY / 1.52, D = SK.move.drift;
+      const u = S.t, K = S.keys, k = c.headY / 1.52, D = SK.move.drift, both = S.things.some(q => q.keys.some(v => v[1] === "LR")); // two hands under one thing move as one
       for (const [name, m] of [["L", 1], ["R", -1]]) {
         const [a, b, w] = span(K, name, u); if (!a || !a[1][name] && (!b || !b[1][name])) continue; const A = a[1][name], Z = b ? b[1][name] : A; if (!A && w < 0.35 || A && !Z && w > 0.65) continue;
-        const h = between(sided(A || Z, m), sided(Z || A, m), A && Z ? w : 0), e = h[3] === "piece" && S.things.find(q => q.edge && holdsSoon(q, name, u)); r.plant(m, [h[0].map((v, i) => (i === 1 ? v * k : v) + D(t * 0.7, i + m * 3) * 0.003), h[1], h[2], e ? e.edge.name : h[3], h[4]]);
+        const h = between(sided(A || Z, m), sided(Z || A, m), A && Z ? w : 0), e = h[3] === "piece" && S.things.find(q => q.edge && holdsSoon(q, name, u)); r.plant(m, [h[0].map((v, i) => (i === 1 ? v * k : v) + D(t * 0.7, i + (both ? 3 : m * 3)) * 0.003), h[1], h[2], e ? e.edge.name : h[3], h[4]]);
       }
       const num = n => { const [a, b, w] = span(K, n, u); return !a ? 0 : a[1][n] + ((b ? b[1][n] : a[1][n]) - a[1][n]) * w; };
       r.bow = Math.max(r.bow, num("bow")); r.sink = Math.max(r.sink, num("sink")); r.twist += num("twist");

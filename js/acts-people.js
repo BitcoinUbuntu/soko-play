@@ -23,7 +23,7 @@
     // Chisomo beside the table, with both hands full.
     const errand = (c, more, size = 1) => {
       const kid = cast.chiso, [x, , z] = near(c, 1.02, 0, 0.95), [tx, , tz] = near(c, -0.1, 0, 0.75); puts(kid, x, z, look(x, z, tx, tz)); acts.stop(kid);
-      const H = [[0.105, 1.10, 0.300], [-0.10, 0.05, 0.99], [-0.86, 0.50, 0.02], "ease", 1.0]; acts.play(kid, { stays: true, looks: true, keys: [[0, { L: H, R: H, gaze: [0, 0.05] }], [1.6, { L: H, R: H, gaze: [0.1, -0.05] }]], things: [{ of: "parcel", size: 1.15, between: [0, -0.02, 0.09], keys: [[0, "LR"]] }, { of: more, size, between: [0, 0.048, 0.09], keys: [[0, "LR"]] }] });
+      const H = [[0.088, 1.05, 0.330], [0, 0, 1], [0, 1, 0], "under", 1.0]; acts.play(kid, { stays: true, looks: true, keys: [[0, { L: H, R: H, gaze: [0, 0.05] }], [1.6, { L: H, R: H, gaze: [0.1, -0.05] }]], things: [{ of: "parcel", size: 1.15, between: [0, 0.073, 0.010], keys: [[0, "LR"]] }, { of: more, size, between: [0, more === "bow" ? 0.138 : 0.135, 0.010], keys: [[0, "LR"]] }] });
       return { ...close(c, near(c, 0.42, 1.10, 0.60), 1.85, 0.02, 0.42), key: near(c, 0.7, 2.0, 1.9).slice(0, 3) };
     };
     const falls = (n, to, secs, bounce = 0.06, turns = 0) => k.falls.push({ n, t: 0, from: [n.position.x, n.position.y, n.position.z], to, secs, bounce, turns, yaw: n.rotation.y, a: n.rotation.x });
