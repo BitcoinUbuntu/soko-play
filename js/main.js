@@ -156,7 +156,7 @@
     onCam: kind => { shot = kind; },
     onVideo: on => { video = on; audio.setVolume("music", on ? 0 : ui.prefs.music); },
     setVolume: (kind, v) => audio.setVolume(kind, v),
-    onReset() { if (!LOOK) try { localStorage.removeItem(SAVE_KEY); } catch { /* Nothing was kept. */ } location.reload(); },
+    onReset() { playing = false; /* or it is written once more as the page goes */ if (!LOOK) try { localStorage.removeItem(SAVE_KEY); } catch { /* Nothing was kept. */ } location.reload(); },
     onMotion: calm => { env.wind = calm ? 0.25 : 1; }
   };
   let shot = "close", sayTill = 0;
@@ -175,6 +175,13 @@
     if (f && instant) { me.x = f.x; me.z = f.z; }
     me.yaw = Math.atan2(p.x - me.x, p.z - me.z); me.speed = way.x = way.v = 0;
   };
+  // Off the bench and facing the market, with the whole of it ahead.
+  const setOut = () => {
+    const s = world.stalls.ziada, yaw = s ? s.yaw : 0;
+    world.resolve(me.x + Math.sin(yaw) * 4, me.z + Math.cos(yaw) * 4, 0.42, spot);
+    me.x = spot.x; me.z = spot.z; me.yaw = Math.atan2(4 - me.x, 8 - me.z); orbit.yaw = turn(me.yaw + Math.PI); orbit.pitch = 0.2; cut = true;
+    ui.toast("open", "The market is open", "");
+  };
   const talk = async id => {
     const first = state.begin(id);
     if (!first) return;
@@ -185,13 +192,7 @@
     const woken = state.has("story.awake");
     await ui.talk(id, first);
     near = null;
-    if (!woken && state.has("story.awake")) {
-      // Off the bench and facing the market, with the whole of it ahead.
-      const s = world.stalls.ziada, yaw = s ? s.yaw : 0;
-      world.resolve(me.x + Math.sin(yaw) * 4, me.z + Math.cos(yaw) * 4, 0.42, spot);
-      me.x = spot.x; me.z = spot.z; me.yaw = Math.atan2(4 - me.x, 8 - me.z); orbit.yaw = turn(me.yaw + Math.PI); orbit.pitch = 0.2; cut = true;
-      ui.toast("open", "The market is open", "");
-    }
+    if (!woken && state.has("story.awake")) { ui.played(); setOut(); }
     said.x = me.x; said.z = me.z;
   };
     const actions = [];
@@ -610,8 +611,8 @@
   };
 
   // ---- Starting ----
-  const start = fresh => {
-    if (fresh) { state = SK.story.create(); }
+  const start = (fresh, skip) => {
+    if (fresh) { state = SK.story.create(); if (skip) state.skipIntro(); }
     else state = SK.story.create(read());
     ui.setState(state); listen(); settle(true);
     playing = true; cut = true; cam.fade = 0;
@@ -623,6 +624,7 @@
     approach("ziada");
     orbit.yaw = turn(me.yaw + Math.PI);
     if (wake) { talk("ziada"); cut = true; }
+    else if (skip) { setOut(); write(); }
   };
   // Straight in, with no story to sit through. F flies or sets PoWBoT down under the eye, L goes to the last night and back.
   const lookAbout = () => {
@@ -690,7 +692,9 @@
   if (LOOK) lookAbout();
   else {
     day = DUSK[0];
-    ui.title({ onStart: () => start(true), onContinue: () => start(false), hasSave: !!read() });
+    const kept = read();
+    if (kept?.flags.includes("story.awake")) ui.played();
+    ui.title({ onStart: () => start(true), onSkip: () => start(true, true), onContinue: () => start(false), hasSave: !!kept });
     // Typing `god` on the title goes straight to looking about.
     let typed = "";
     addEventListener("keydown", e => { if (playing || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; typed = (typed + e.key.toLowerCase()).slice(-3); if (typed === "god") { query.set("look", "1"); location.search = query; } });
