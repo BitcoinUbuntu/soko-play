@@ -26,6 +26,20 @@
   const bits = (x, z, yaw, things, ...solid) => ({ at: [x, z], yaw, things: things.map(([name, a = 0, b = 0, h = 0, deg = 0, swap]) => [name, a, b, h, deg, swap]), solid });
   const line = (x, z, yaw) => bits(x, z, yaw, [["washing-line"]], [-1.62, 0, 0.1, 0.1], [1.62, 0, 0.1, 0.1]);
   const bush = (x, z, yaw, more = 0) => bits(x, z, yaw, more ? [["bush", -0.45, 0, 0, 10], ["bush", 0.5, 0.05, 0, 160]] : [["bush"]], [0, 0, more ? 0.95 : 0.5, 0.36]);
+  // The information centre, a round room with a door at the front and one at the back (degrees: 0 is its right, 90 its back). Every piece of its wall is an outline
+  // of its own, so that PoWBoT can go in.
+  const INFO = (() => {
+    const on = (deg, r, hw, hd) => { const a = deg * PI / 180; return [r * Math.cos(a), r * Math.sin(a), hw, hd, a + PI / 2]; }, each = (r, hw, hd, ...at) => at.map(a => on(a, r, hw, hd));
+    return {
+      at: [34, -23.6], yaw: -1.0, glow: 0.36, things: [["infocentre", 0, 0, 0, 0]], seller: [2.45, 3.35, "wrap"], folk: [[-3.55, 1.0, 1.35, "browse"], [-2.5, -2.4, 0.9, "browse"]],
+      lamps: [[0, 0, 2.8, 5.5], [-2.75, -1.75, 2.5, 4], [2.75, -1.75, 2.5, 4], [-2.75, 1.75, 2.5, 4], [2.75, 1.75, 2.5, 4]],
+      solid: [
+        ...Array.from({ length: 24 }, (_, i) => -172.5 + 15 * i).filter(a => Math.abs(Math.abs(a) - 90) > 10).map(a => on(a, 4.89, 0.65, 0.13)),
+        ...each(4.58, 0.56, 0.2, -37.5, -22.5, -7.5, 7.5), ...each(3.25, 0.42, 0.3, 37, 51, 65), ...each(4.48, 0.56, 0.22, 127.5, 142.5, -52.5, 22.5), // cases, desk, seats
+        ...each(6.2, 0.82, 0.27, 165, 180, 195, -15, 0, 15), ...[[2.95, 5.55], [4.95, 3.3], [5.75, 0]].flatMap(([x, y]) => [[x, y], [-x, y], [x, -y], [-x, -y]].slice(0, y ? 4 : 2)).map(([x, y]) => [x, y, 0.18, 0.08]) // beds of green, posts
+      ]
+    };
+  })();
   const PLACES = [
     // Njeri: her shop, the crates on its steps full, and the scale on its hook; one more counter beside it.
     trader("njeri", [...on(0, 2.85, 0, 0, [["greengrocer", 0, 0], ["tomatoes", -2.3, -0.42, 0.823], ["mangoes", -1.75, -0.42, 0.823], ["onions", -1.2, -0.42, 0.823], ["sukuma", -2.3, -0.9, 0.583], ["avocados", -1.7, -0.9, 0.583], ["sukuma", -1.1, -0.9, 0.583, 180],
@@ -132,7 +146,7 @@
     { ...stall("jikos", 13.6, -7.3, -1.2, [0.75, 0.95, "scarf"], [-0.4, 0.2, 1.6, 0.8]), lift: 0.016 }, { ...stall("scents", 13.0, 2.8, -1.6, [0.72, 0.8, "wrap"], [0.05, 0.35, 0.7, 0.68], [-1.45, -0.05, 0.7, 0.45], [1.25, 0, 0.54, 0.5]), paint: { "umbrella-yellow": { "251,197,49": "#8a4fa3", "230,169,28": "#6d3a86" } } },
     stall("cocobarrow", 26.6, 11.6, 0.9, [0, 1.15, ""], [0, 0, 0.45, 0.8]), stall("foodtable", 40.2, 7.2, -1.57, [0.2, 0.6, "wrap"], [0, 0.05, 0.75, 0.45], [-1.5, 0.35, 0.42, 0.36], [-1.75, -0.65, 0.8, 0.4], [1.2, 0, 0.35, 0.35]),
     stall("orangecart", 30.2, 19.4, -2.2, [0.2, 0.85, "scarf"], [0.3, 0, 1.2, 0.5], [-1.2, -0.1, 0.25, 0.25]), stall("drinks", 36.6, 22.2, -1.9, [0.6, 0.85, "cap"], [0.1, 0.05, 1.1, 0.5], [1.5, 0.1, 0.35, 0.35]), stall("seats", 38.4, 26.8, -1.7, [-0.2, 0.7, "cap"], [-0.1, -0.2, 1.7, 0.75]),
-    { ...stall("cashews", 30.6, -23.6, 0.4, [-0.95, 0.72, "cap"], [-1.4, -0.05, 0.64, 0.44], [0.15, 0.3, 0.85, 0.7], [1.5, 0.05, 0.55, 0.28], [2.65, -0.05, 0.54, 0.5]), hot: [-1.7, -0.05, 0.75, 0.3], paint: { "umbrella-yellow": { "251,197,49": "#ef8a2e", "230,169,28": "#cf6d1e" } } }, stall("roadtailor", 41, -3.2, -1.57, [-0.6, 0.72, "scarf"], [0.7, 0.1, 1.75, 0.5]),
+    { ...stall("cashews", 31.8, -35.2, -0.2, [-0.95, 0.72, "cap"], [-1.4, -0.05, 0.64, 0.44], [0.15, 0.3, 0.85, 0.7], [1.5, 0.05, 0.55, 0.28], [2.65, -0.05, 0.54, 0.5]), hot: [-1.7, -0.05, 0.75, 0.3], paint: { "umbrella-yellow": { "251,197,49": "#ef8a2e", "230,169,28": "#cf6d1e" } } }, stall("roadtailor", 41, -3.2, -1.57, [-0.6, 0.72, "scarf"], [0.7, 0.1, 1.75, 0.5]),
     // The pen, a cow in the shade, and what a working place leaves about.
     { at: [-39.2, 19], yaw: 0, things: [["goat", -1.55, 1.15, 0, 95], ["goat-black", -0.75, -1.3, 0, -80], ["goat", 1.85, 0.42, 0, -8], ["hay-heap", -0.42, 1.1, 0, 0], ["hay-sheaves", -2.0, -1.15, 0, 70], ["goat-trough", 1.72, -0.5, 0, 4], ["goat-water", 0.35, -1.5, 0, 0]] }, { at: [-34.6, 30.4], yaw: 0.6, things: [["cow", 0, 0, 0, 0]], solid: [[0, 0.1, 0.4, 1.0]] },
     { at: [-25.8, 9.6], yaw: 1.1 + E, things: [["bicycle", 0, 0, 0, 0]], solid: [[0, 0, 0.32, 0.95]] }, { at: [33.2, -9.2], yaw: 1.5 + E, things: [["bicycle", 0, 0, 0, 0]], solid: [[0, 0, 0.32, 0.95]] }, { at: [23.8, -14.0], yaw: 0.4 + E, things: [["bicycle", 0, 0, 0, 0]], solid: [[0, 0, 0.32, 0.95]] },
@@ -170,7 +184,8 @@
     bits(-14.0, 11.2, 0.6, [["bin"]], [0, 0, 0.28, 0.34]), bits(16.9, -28.4, -0.6, [["bin"]], [0, 0, 0.28, 0.34]), bits(-6.9, -32.4, 0.4, [["bin"]], [0, 0, 0.28, 0.34]), bits(32.7, 31.2, -1, [["bin"]], [0, 0, 0.28, 0.34]),
     // green along the walls, a plant at the hotel's door, and a wheel for the wind by the borehole.
     bush(-43.8, 10.6, E, 1), bush(41.03, 43.0, -2.33, 1),
-    bits(33.1, -40.9, 0, [["potted-plant"]], [0, 0, 0.22, 0.22]), bits(40.6, -17.6, -0.8, [["wind-wheel"]], [0, 0, 0.6, 0.5])
+    bits(33.1, -40.9, 0, [["potted-plant"]], [0, 0, 0.22, 0.22]), bits(48.3, -65.2, -0.3, [["wind-wheel"]], [0, 0, 0.6, 0.5]),
+    INFO
   ];
 
   // Something in every opening between two buildings of the edge, so that nobody can walk out there. Place, turn, width, kind, height of the floor.
@@ -252,7 +267,7 @@
 
   // Where a place's own (x, y) lands in the market.
   const spot = p => { const [x, z] = p.at, c = Math.cos(p.yaw), e = Math.sin(p.yaw); return (a, b) => [x + a * c - b * e, z - a * e - b * c]; };
-  const outlines = PLACES.flatMap(p => { const to = spot(p); return (p.solid || []).map(([x, y, hw, hd]) => [...to(x, y), hw, hd, p.yaw]); });
+  const outlines = PLACES.flatMap(p => { const to = spot(p); return (p.solid || []).map(([x, y, hw, hd, turn = 0]) => [...to(x, y), hw, hd, p.yaw + turn]); });
 
   // One node's corners as the ink renderer wants them: place, facing, colour, glow, ink, sway, no picture.
   let busy = false;
@@ -343,7 +358,10 @@
     // Would a tree here, its crown so wide, stand in a block of flats?
     inFlats: (x, z, crown) => FLATS.some(p => { const [l, r, back, front] = REACH[p.things[0][0].slice(6)], dx = x - p.at[0], dz = z - p.at[1], c = Math.cos(p.yaw), e = Math.sin(p.yaw), a = dx * c - dz * e, b = dx * e + dz * c; return a > -l - crown && a < r + crown && b > -back - crown && b < front + crown; }),
     outside: { ...OUTSIDE, flat: FREE, road: ROAD, raised: { resolve: FREE.resolve, groundAt: () => SK.rail.FLOOR } },
-    gives: (x, z) => !busy && outlines.some(([a, b, hw, hd, yaw]) => { const dx = x - a, dz = z - b, c = Math.cos(yaw), e = Math.sin(yaw); return Math.abs(dx * c - dz * e) < hw + 0.35 && Math.abs(dx * e + dz * c) < hd + 0.35; }),
+    gives: (x, z) => !busy && (Math.hypot(x - INFO.at[0], z - INFO.at[1]) < 6.3 || outlines.some(([a, b, hw, hd, yaw]) => { const dx = x - a, dz = z - b, c = Math.cos(yaw), e = Math.sin(yaw); return Math.abs(dx * c - dz * e) < hw + 0.35 && Math.abs(dx * e + dz * c) < hd + 0.35; })),
+    // The information centre can be walked into: its floor is a step of 8 cm with a slope round it, and the camera stays on one side of its open brickwork.
+    floor: (x, z) => { const d = Math.hypot(x - INFO.at[0], z - INFO.at[1]); return d > 5.9 ? 0 : Math.min(0.08, (5.9 - d) * 0.16); },
+    screens: () => { const out = [], to = spot(INFO); for (let i = 0; i < 24; i++) { const a = -172.5 + 15 * i; if (Math.abs(Math.abs(a) - 90) < 10) continue; for (let s = -7.5; s < 7.5; s += 2.5) for (let y = 0.3; y < 2.9; y += 0.3) { const t = (a + s) * PI / 180, [x, z] = to(4.89 * Math.cos(t), 4.89 * Math.sin(t)); out.push([x, y, z]); } } return out; },
     sellers: PLACES.filter(p => p.seller).map(p => { const [x, y, wear] = p.seller, [a, b] = spot(p)(x, y); return { x: a, z: b, yaw: p.yaw, wear: wear || undefined, fem: wear !== "cap" }; }),
     small: { at: [-21.3, 43.5, PI + 1.0], beside: [-20.35, 42.9, PI + 0.25] }, // before the school: a woman with a baby on her back, and a toddler on the ground
     folk: PLACES.flatMap(p => (p.folk || []).map(([x, y, turn, act, kid]) => { const [a, b] = spot(p)(x, y); return { x: a, z: b, yaw: p.yaw + PI + turn, act, kid }; })),
@@ -356,13 +374,13 @@
           const dye = p.paint && p.paint[name], nth = seen[name] = (seen[name] ?? -1) + 1, swap = own || (Array.isArray(dye) ? dye[nth % dye.length] : dye) || undefined;
           const [wx, wz] = to(x, y), turn = p.yaw + deg * PI / 180;
           for (const s of shape(name, swap)) {
-            if (!s.name) { const { ink } = put(s.g, wx, h + up, wz, turn, 1, { glow: 0.2 }, p.edge ? `townOurs${Math.floor(wx / 24)}` : null); if (!deg) stood.push({ g: s.g, ink, px: x, py: y, ph: h }); continue; }
+            if (!s.name) { const { ink } = put(s.g, wx, h + up, wz, turn, 1, { glow: p.glow || 0.2 }, p.edge ? `townOurs${Math.floor(wx / 24)}` : null); if (!deg) stood.push({ g: s.g, ink, px: x, py: y, ph: h }); continue; }
             const hold = node({ position: vec(wx, h + up, wz), rotation: vec(0, turn, 0) }), joint = node({ matrix: s.home }), part = node({ geometry: s.g });
             add(joint, part); add(hold, joint); add(root, hold); moving.push({ part, kind: `${name}/${s.name}`, seed: moving.length * 2.4 });
           }
         }
         hang(p, stood, put); signs(p, stood, put);
-        if (p.lamp) { const [x, y, h, reach] = p.lamp, [a, b] = to(x, y); lamp(a, h, b, reach, 1.0, 0.64, 0.33); }
+        for (const [x, y, h, reach] of p.lamps || (p.lamp ? [p.lamp] : [])) { const [a, b] = to(x, y); lamp(a, h, b, reach, 1.0, 0.64, 0.33); }
         if (p.hot) { const [x, y, h, size] = p.hot, [a, b] = to(x, y), [fa, fb] = to(x, y - 0.4); smoke(a, up + h, b, size); lamp(fa, up + h, fb, 3, 1.0, 0.42, 0.14, true); }
       }
       tin(put);
