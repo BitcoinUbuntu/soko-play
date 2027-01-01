@@ -188,6 +188,15 @@
         talk = { who, node: null, from: { flags: new Set(flags), trust: { ...trust }, sats } };
         return enter(row.go);
       },
+      // The introduction told in one go, for whoever has played it before: everything Ziada gives and explains is there, as if it had
+      // been played with the first answer each time. An answer that somebody remembers later on is left out.
+      skipIntro() {
+        if (flags.has("story.awake") || !this.begin("ziada")) return;
+        for (let n = 0; talk && n < 200; n++) {
+          const node = files.ziada.nodes[talk.node], row = !node.go && !node.end && options().find(r => !r.locked && !node.ask[r.i].set);
+          if (row) this.choose(row.i); else enter(node.go || "end");
+        }
+      },
       options,
       // Takes option `i` of the current node.
       choose(i) {

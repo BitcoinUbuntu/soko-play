@@ -129,11 +129,12 @@
   // The song plays from the start; M, its button or Settings turn it off, and that is remembered. `song` marks the song a choice
   // was made about: the one before this was off for everybody, so "off" remembered from then says nothing about this one.
   const readPrefs = () => {
-    const p = { text: 1, calm: null, sound: .8, music: .4, song: 2, tips: [] };
+    const p = { text: 1, calm: null, sound: .8, music: .4, song: 2, tips: [], intro: false };
     try {
       const q = JSON.parse(localStorage.getItem(PREFS_KEY));
       if ([0, 1, 2].includes(q?.text)) p.text = q.text;
       if (typeof q?.calm === "boolean") p.calm = q.calm;
+      p.intro = q?.intro === true;
       if (Array.isArray(q?.tips)) p.tips = q.tips.filter(t => t === "tap" || t === "ask");
       for (const k of ["sound", ...(q?.song === 2 || q?.song === 1 && q.music > 0 ? ["music"] : [])]) if (q?.[k] >= 0 && q[k] <= 1) p[k] = q[k];
     } catch { /* A blocked or damaged store means the defaults. */ }
@@ -1048,16 +1049,19 @@
     const howTo = () => openModal("howto", "How to play", [h("header", null, h("h2", null, letters("How to play"))), h("div.sheet", null,
       h("p", null, "Crypto scammers got to this market before the Bitcoiners did, and one of them had your face. Everyone here remembers. You don’t."),
       h("p", null, "Walk around, talk to the traders, and find out what happened."), controls())]);
-    const title = ({ onStart, onContinue, hasSave }) => {
+    // Whoever has played the introduction to its end may skip it from then on.
+    const played = () => { if (!prefs.intro) { prefs.intro = true; savePrefs(); } };
+    const title = ({ onStart, onSkip, onContinue, hasSave }) => {
       setTimeout(mind.build, 600);
       const go = fn => { cover = null; coverBox.hidden = true; coverBox.replaceChildren(); guard(); for (const k of ["sound", "music"]) call("setVolume", k, prefs[k]); fn?.(); };
       const acts = h("nav.ways.acts", { "aria-label": "Menu" }), item = (label, fn) => h("button.option", { onclick: fn }, h("span", null, label)), start = (label, fn) => h("button.start", { onclick: fn }, h("span", null, label));
+      const skip = () => prefs.intro ? item("Skip the introduction", () => go(onSkip)) : "";
       const again = () => {
-        acts.replaceChildren(h("p.warn", null, "Starting again replaces your saved story."), start("Keep my story", main), item("Start again", () => go(onStart)));
+        acts.replaceChildren(h("p.warn", null, "Starting again replaces your saved story."), start("Keep my story", main), item("Start again", () => go(onStart)), skip());
         acts.querySelector("button").focus();
       };
       const main = () => {
-        acts.replaceChildren(...(hasSave ? [start("Continue the story", () => go(onContinue)), item("Start again", again)] : [start("Enter the market", () => go(onStart))]), item("How to play", howTo), item("Settings", settings), item("About", credits));
+        acts.replaceChildren(...(hasSave ? [start("Continue the story", () => go(onContinue)), item("Start again", again)] : [start("Enter the market", () => go(onStart)), skip()]), item("How to play", howTo), item("Settings", settings), item("About", credits));
         acts.querySelector("button").focus({ preventScroll: true });
       };
       cover = { go: () => acts.querySelector("button").click() };
@@ -1178,7 +1182,7 @@
     applyPrefs();
 
     return {
-      talk, notebook: which => modal?.kind === "notebook" && !which ? closeModal() : notebook(which), bag, videos, title, prompt, toast, stickers, place, settings, stick, press,
+      talk, notebook: which => modal?.kind === "notebook" && !which ? closeModal() : notebook(which), bag, videos, title, played, prompt, toast, stickers, place, settings, stick, press,
       close: closeModal,
       // A new game or a loaded one: the same page over another story state.
       setState(next) { if (T) finish(); state = next; listen(); },
