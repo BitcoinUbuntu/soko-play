@@ -944,6 +944,7 @@
     };
 
     // ---- What PoWBoT carries: kept apart from the notebook, because a pie does not go in a book ----
+    document.body.append(h("i.paper", { "aria-hidden": "true" })); // its paper, fetched with the game
     const bag = () => {
       if (cover) return;
       const rows = state.items();
