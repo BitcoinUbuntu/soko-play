@@ -65,7 +65,7 @@
   const create = saved => {
     const flags = new Set(saved?.flags), trust = { ...TRUST_START, ...saved?.trust };
     const listeners = new Set();
-    let sats = saved?.sats ?? SATS_START, bucks = saved?.bucks ?? 0, talk = null; const bets = {};
+    let sats = saved?.sats ?? SATS_START, bucks = saved?.bucks ?? 0, talk = null; const bets = {}, live = new Set(), gone = { ...saved?.gone }, strong = { ...saved?.strong };
 
     // A save from before a thing could be carried: whoever is past that moment has it.
     if (saved) for (const id in items) { const i = items[id]; if (!i.kept && flags.has(i.since) && !flags.has(i.until) && !flags.has("gave." + id)) flags.add("item." + id); }
@@ -181,7 +181,12 @@
       // A bet at a game table leaves his purse when the game starts. Whoever has less than the bet plays all the same: the host puts it in, and his own purse stays as it is.
       betOn: id => bets[id], // what he put in himself, or nothing at all while no game is on
       placeBet(id, n) { const own = bucks >= n ? n : 0; bets[id] = own; bucks -= own; emit("bucks", "", -own); },
-      endBet(id, won) { if (!(id in bets)) return; delete bets[id]; bucks += won; emit("bucks", "", won); },
+      // From the first move on the bet is really in the pot: whoever closes the page then has lost it, and the table says so when he is back.
+      playBet(id) { if (id in bets && !live.has(id)) { live.add(id); emit("bet", id); } },
+      goneBet(id) { const n = gone[id] || 0; if (n) { delete gone[id]; emit("bet", id); } return n; },
+      // How well whoever sits at a table plays by now. It is part of the story, so that it isn't easy again after the page was closed.
+      skillOf: id => strong[id], setSkill(id, v) { strong[id] = Math.round(v * 1000) / 1000; },
+      endBet(id, won) { if (!(id in bets)) return; delete bets[id]; live.delete(id); bucks += won; emit("bucks", "", won); },
       get count() { return onboarded(); },
       trust: id => trust[id] ?? 0,
       has: name => flags.has(name),
@@ -228,7 +233,8 @@
         if (back) emit("sats", "", back);
         enter("end");
       },
-      save: () => ({ version: SAVE_VERSION, flags: [...flags], trust: { ...trust }, sats, bucks: Object.values(bets).reduce((n, own) => n + own, bucks) }), // a game on a table isn't kept when the page closes, so its bet is saved as still his
+      save: () => ({ version: SAVE_VERSION, flags: [...flags], trust: { ...trust }, sats, bucks: Object.keys(bets).reduce((n, id) => live.has(id) ? n : n + bets[id], bucks), // a game isn't kept when the page closes: a bet on a board that nobody has touched is saved as still his, and any other as lost
+        gone: { ...gone, ...Object.fromEntries([...live].filter(id => bets[id]).map(id => [id, bets[id]])) }, strong: { ...strong } }),
       notes: () => Object.values(notes).filter(n => flags.has("knows." + n.id)),
       isNew: id => flags.has("new." + id),
       get newNotes() { let n = 0; for (const id in notes) if (flags.has("new." + id)) n++; return n; },
@@ -241,13 +247,15 @@
   };
 
   // A save is the visitor's own file: take only what has the right shape.
+  const few = (o, fits) => Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([k, v]) => /^[a-z]{1,20}$/.test(k) && typeof v === "number" && fits(v)).slice(0, 20));
   const readSave = text => {
     try {
       const s = JSON.parse(text);
       if (s?.version !== SAVE_VERSION || !Array.isArray(s.flags)) return null;
       const trust = {};
       for (const id of TRADERS) if (Number.isInteger(s.trust?.[id])) trust[id] = clampTrust(s.trust[id]);
-      return { flags: s.flags.filter(f => typeof f === "string").slice(0, 5000), trust, sats: Number.isInteger(s.sats) && s.sats >= 0 ? s.sats : SATS_START, bucks: Number.isSafeInteger(s.bucks) && s.bucks >= 0 ? s.bucks : 0 };
+      return { flags: s.flags.filter(f => typeof f === "string").slice(0, 5000), trust, sats: Number.isInteger(s.sats) && s.sats >= 0 ? s.sats : SATS_START, bucks: Number.isSafeInteger(s.bucks) && s.bucks >= 0 ? s.bucks : 0,
+        gone: few(s.gone, v => Number.isSafeInteger(v) && v > 0), strong: few(s.strong, v => v >= 0 && v <= 1) };
     } catch { return null; }
   };
 

@@ -57,7 +57,7 @@
     const { h } = SK.ui, [bet, seats] = SK.games.BETS[id], t = W.table, v = { bet, pot: bet * seats }, cell = name => h("span", null, name, " ", h("b")), cells = [t.bet, t.pot, t.have].map(cell), line = h("p.purse", null, cells);
     return { v, line, get on() { return story().betOn(id) !== undefined; }, get own() { return story().betOn(id) || 0; }, get short() { return story().bucks < bet; },
       show() { [bet, bet * seats, story().bucks].forEach((n, i) => { cells[i].lastChild.textContent = n.toLocaleString("en-US"); }); },
-      put() { story().placeBet(id, bet); }, win() { story().endBet(id, bet * seats); }, lose() { story().endBet(id, 0); }, back() { story().endBet(id, story().betOn(id) || 0); } };
+      put() { story().placeBet(id, bet); }, live() { story().playBet(id); }, gone: () => story().goneBet(id), win() { story().endBet(id, bet * seats); }, lose() { story().endBet(id, 0); }, back() { story().endBet(id, story().betOn(id) || 0); } };
   };
   const talk = { fill, tell, teach, turnOf, wager, goodbye: (ui, moment) => { const l = moment.say[0]; ui.toast("note", fill(W.table.bye, { who: W.people[l[0]].name }), l[1]); } };
 
@@ -93,7 +93,9 @@
     const set = p => { p.node.position.x = p.at[0]; p.node.position.y = p.at[1] + p.up; p.node.position.z = p.at[2]; };
     for (const p of pieces) { p.at = home(p); set(p); add(root, p.node); }
     const send = (p, to, wait = 0) => { p.from = [...p.at]; p.to = to; p.t = 0; p.wait = wait; p.slides = false; };
-    let on = false, game = null, picked = null, thinks = 0, brain = null, shot = null, took = false, marked = false, settled = "", skill = K.skill, glad = null, back = false, began = 1, line = null; // line: what whoever sits there has just said
+    let on = false, game = null, picked = null, thinks = 0, brain = null, shot = null, took = false, marked = false, settled = "", glad = null, back = false, began = 1, line = null; // line: what whoever sits there has just said
+
+    const skill = () => story().skillOf(id) ?? K.skill, learn = by => story().setSkill(id, Math.max(0.1, Math.min(0.85, skill() + by)));
 
     // Whoever sits behind the table says it too, with their face and hands; the words themselves are on the card.
     const voice = (lines, mood) => host?.voice(lines, mood);
@@ -144,11 +146,11 @@
     };
     const after = () => {
       picked = null; if (game.turn === 2 && !game.over) wonder();
-      if (game.over) { const w = game.over.who; tally.games++; tally.next = 3 - (w || began); tally.why = w ? "lost" : ""; const mine = pot.own; if (w === 1) pot.win(); else if (w) pot.lose(); else pot.back(); settled = w === 1 ? " " + fill(t0.won, pot.v) : w ? " " + fill(t0.lost, K) : mine ? " " + fill(t0.even, pot.v) : ""; if (w === 1) { tally.won++; skill = Math.min(0.85, skill + 0.12); } else if (w) { tally.lost++; skill = Math.max(0.1, skill - 0.1); } keep(); back = false; line = w === 1 ? turnOf(W[id].win, tally.won - 1) : w ? turnOf(W[id].lose, tally.lost - 1) : W[id].draw.say; voice(line, w ? "happy" : "neutral"); glad = { t: -HOP - 0.1, who: w, row: game.over.row || game.over.why === "few" && game.row || [], rang: false }; }
+      if (game.over) { const w = game.over.who; tally.games++; tally.next = 3 - (w || began); tally.why = w ? "lost" : ""; const mine = pot.own; if (w) learn(w === 1 ? 0.12 : -0.1); if (w === 1) pot.win(); else if (w) pot.lose(); else pot.back(); settled = w === 1 ? " " + fill(t0.won, pot.v) : w ? " " + fill(t0.lost, K) : mine ? " " + fill(t0.even, pot.v) : ""; if (w === 1) { tally.won++; } else if (w) tally.lost++; keep(); back = false; line = w === 1 ? turnOf(W[id].win, tally.won - 1) : w ? turnOf(W[id].lose, tally.lost - 1) : W[id].draw.say; voice(line, w ? "happy" : "neutral"); glad = { t: -HOP - 0.1, who: w, row: game.over.row || game.over.why === "few" && game.row || [], rang: false }; }
       else if (game.turn === 2) line = null; show(); if (game.over) again.focus({ preventScroll: true });
     };
     const make = m => {
-      const who = game.turn, next = R.play(game, m); if (!next) return;
+      const who = game.turn, next = R.play(game, m); if (!next) return; pot.live();
       const wait = pieces.filter(p => p.who === who && p.on === null && !p.gone), p = m[0] === null ? K.last ? wait.at(-1) : wait[0] : pieceOn(m[0]);
       const out = next.out !== null && next.out !== undefined ? pieceOn(next.out) : null, robbed = next.robbed && pieces.find(q => q.who !== who && q.on === null && !q.gone);
       p.on = m[1]; p.up = 0; send(p, at(...points[m[1]], -(K.sink || 0))); p.slides = m[0] !== null && !out; if (out) away(out, who, 0.2); if (robbed) away(robbed, who, 0.5); game = next; took = !!robbed && who === 2; after();
@@ -184,7 +186,7 @@
     // A game that is left stays on the table, and goes on from there.
     const open = () => {
       on = true; box.hidden = false; host?.sit(true); line = tally.told ? turnOf(w.again, tally.visits = (tally.visits ?? -1) + 1) : null;
-      if (!game || game.over || !pot.on) { settled = ""; begin(); } else { back = game.on.some(Boolean); picked = null; if (game.turn === 2) wonder(); show(); fresh(); card.focus({ preventScroll: true }); } voice(line || w.hello.say, "happy"); how.hello(); turnTo(meets());
+      if (!game || game.over || !pot.on) { settled = ""; if (pot.gone()) { settled = fill(t0.closed, K); tally.games++; tally.lost++; tally.next = 1; tally.why = "lost"; keep(); } begin(); } else { back = game.on.some(Boolean); picked = null; if (game.turn === 2) wonder(); show(); fresh(); card.focus({ preventScroll: true }); } voice(line || w.hello.say, "happy"); how.hello(); turnTo(meets());
     };
     const close = () => { if (on) { const m = game && !game.over && game.on.some(Boolean) ? w.away : w.bye; talk.goodbye(ui, m); voice(m.say, "happy"); host?.sit(false); } how.drop(); on = false; box.hidden = true; picked = null; thinks = 0; pieces.forEach(p => { p.up = 0; if (p.t >= 1) set(p); }); };
     const press = verb => {
@@ -211,7 +213,7 @@
       if (on && game && !game.over && pot.on && game.turn === 2 && rest && !how.on) {
         thinks -= dt;
         if (game.shoot) { if (thinks <= 0) { if (!marked) { marked = true; thinks = 1.5; hear("trustDown"); show(); } else take(shot); } }
-        else { brain ||= K.thinker(game, skill); if (typeof brain === "function") brain = brain(3) || brain; if (thinks <= 0 && typeof brain === "object") { const m = brain; shot = m.shot; marked = false; make(m.move); if (game.shoot) thinks = 0.9; } }
+        else { brain ||= K.thinker(game, skill()); if (typeof brain === "function") brain = brain(3) || brain; if (thinks <= 0 && typeof brain === "object") { const m = brain; shot = m.shot; marked = false; make(m.move); if (game.shoot) thinks = 0.9; } }
       }
       for (const p of pieces) {
         if (p.t < 1) {
@@ -234,7 +236,7 @@
       const [i, j] = K.near; project(...at(...points[i]), p0); project(...at(...points[j]), p1); const gap = Math.hypot(p1.x - p0.x, p1.y - p0.y), size = Math.max(Math.min(44, gap), gap * (id === "mora" ? 0.78 : 0.62));
       spots.forEach((n, i) => { project(...at(...points[i], 0.006), p0); n.style.transform = `translate(${p0.x.toFixed(1)}px, ${p0.y.toFixed(1)}px) translate(-50%, -50%)`; n.style.width = n.style.height = `${size.toFixed(0)}px`; });
     };
-    return { id, box, open, close, press, update, frame: sight, get shot() { return facing ? "host" : ""; }, label, tap, pieces, seat: at(0, -0.95), middle: place.at, get game() { return game; }, set game(g) { game = g; }, get skill() { return skill; } };
+    return { id, box, open, close, press, update, frame: sight, get shot() { return facing ? "host" : ""; }, label, tap, pieces, seat: at(0, -0.95), middle: place.at, get game() { return game; }, set game(g) { game = g; }, get skill() { return skill(); } };
   };
 
   const create = ({ root, ui, hear, still, story, bot }) => {
