@@ -30,7 +30,8 @@
       const D = SK.move.drift;
       if (b.does === "up") {
         const k = smooth(0.15, 1.0, b.t) * (1 - 0.72 * b.low), w = D(t * 1.1, 3) * 0.012, f = frame(mix([0.100, 1.130, 0.345], [0.370, 1.560, 0.275], k).map((v, i) => i === 1 ? v + w : v), mix([-0.10, 0.45, 1], [-0.22, 0.10, 1], k), [0.02, -1, mix([0.45], [0.10], k)[0]]);
-        put(shut.matrix, f); r.plant(1, [at(f, [0.012, -0.014, 0.150]), f.Z.map(v => -v), f.Y, "flat", 0.8]); return;
+        put(shut.matrix, f); const e = 1 - smooth(0.45, 0.95, k), up = f.Z.map(v => -v); // high up it leans on his palm; lower down it stands on it
+        r.plant(1, [at(f, mix([0.012, -0.014, 0.150], [0.085, -0.008, 0.138], e)), unit(mix(up, f.X.map((v, i) => -v + f.Y[i] * 0.25), e)), unit(mix(f.Y, up, e)), "flat", 0.8]); return;
       }
       const u = b.does === "notes" ? Math.min(b.t, 3) : b.t, k = smooth(4.7, 5.75, u), low = smooth(4.5, 5.65, u) * (1 - smooth(5.95, 6.9, u)), hold = { p: [0.085, 1.195 + D(t * 0.9, 2) * 0.006, 0.350], y: [-0.03, 0.80, -0.60], z: [0, -0.60, -0.80] }, to = near(prof.node, REST);
       r.bow = 0.98 * low; r.sink = 0.48 * low; leans(r, smooth(4.5, 5.5, u) * (1 - smooth(6.35, 7.2, u))); r.gaze(u < 4.4 ? Math.sin(u * 2.3) * 0.05 - 0.05 : 0.20 * low, u < 4.4 ? 0.56 : 0.45 * low);

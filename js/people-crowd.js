@@ -3,7 +3,7 @@
 // the animals, who were here first.
 (() => {
   "use strict";
-  const SK = window.SK, { node, add, hex, clamp, lerp, smooth, damp, turn, random } = SK.math, C = SK.clay, T = SK.tailor, F = SK.faces;
+  const SK = window.SK, { node, add, hex, clamp, lerp, smooth, damp, turn, random, span } = SK.math, C = SK.clay, T = SK.tailor, F = SK.faces;
   const { clay, curve, steps, loft, mix, shade, SKIN, HEADSKIN, HAIR, INK } = C, PI = Math.PI;
   // Metres from the eye: where the detail ends, where people do, their shadows, what they push and ride, and the animals.
   // Only a phone saves work here: on a computer nobody and nothing changes or vanishes for being far away.
@@ -221,12 +221,12 @@
     };
 
     // ---- Where they go ----
-    const track = pts => { const n = pts.length, at = new Float32Array(n + 1); for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; at[i + 1] = at[i] + Math.hypot(b[0] - a[0], b[1] - a[1]); } return { pts, at, len: at[n], n, share: at[n] }; }, walks = (world.walkways || []).map(track).filter(w => w.len > 4);
+    const track = pts => { const n = pts.length, at = new Float32Array(n + 1); for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; at[i + 1] = at[i] + span(b[0] - a[0], b[1] - a[1]); } return { pts, at, len: at[n], n, share: at[n] }; }, walks = (world.walkways || []).map(track).filter(w => w.len > 4);
     // The avenue and the plaza (the first four loops) are the busy ones.
     walks.forEach((w, i) => { w.share = w.len * (i < 4 ? 1.9 : 0.7); });
     const total = walks.reduce((a, w) => a + w.share, 0);
     const where = { x: 0, z: 0, dx: 0, dz: 1 };
-    const along = (w, s, out) => { s = ((s % w.len) + w.len) % w.len; let i = 0; while (i < w.n - 1 && w.at[i + 1] < s) i++; const a = w.pts[i], b = w.pts[(i + 1) % w.n], k = (s - w.at[i]) / (w.at[i + 1] - w.at[i] || 1); out.x = lerp(a[0], b[0], k); out.z = lerp(a[1], b[1], k); const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; out.dx = (b[0] - a[0]) / l; out.dz = (b[1] - a[1]) / l; return out; };
+    const along = (w, s, out) => { s = ((s % w.len) + w.len) % w.len; let i = 0; while (i < w.n - 1 && w.at[i + 1] < s) i++; const a = w.pts[i], b = w.pts[(i + 1) % w.n], k = (s - w.at[i]) / (w.at[i + 1] - w.at[i] || 1); out.x = lerp(a[0], b[0], k); out.z = lerp(a[1], b[1], k); const l = span(b[0] - a[0], b[1] - a[1]) || 1; out.dx = (b[0] - a[0]) / l; out.dz = (b[1] - a[1]) / l; return out; };
     const place = (p, x, z, yaw, keep) => { if (!keep && p.land.resolve) { p.land.resolve(x, z, 0.32, spot); x = spot.x; z = spot.z; } p.x = p.px = x; p.z = p.pz = z; p.yaw = yaw; p.node.position.x = x; p.node.position.z = z; p.node.position.y = p.land.groundAt(x, z); p.node.rotation.y = yaw; };
     const walkers = [], grip = (p, kind, i) => { for (const j of i === undefined ? [0, 1] : [i]) p.arm[j].fore.geometry = G.fore[kind][j]; };
     const basket = (p, i, colour) => { grip(p, "fist", i); add(p.arm[i].fore, p.basket = mk(G.basket, { castShadow: false, ink: p.ink, tint: tint(colour), position: { x: i ? 0.022 : -0.022, y: -0.328, z: 0 } })); p.bag = i; };
@@ -239,8 +239,8 @@
     const onWalk = (p, i, m) => { if (!walks.length) return; let s = (i + 0.35 * rand()) / m * total, w = walks[0]; for (w of walks) { if (s < w.share) break; s -= w.share; } setOff(p, w, s / w.share * w.len, 0.35, 0.55); };
     const setOff = (p, w, s, side, more) => { p.walk = w; p.s = s; p.dir = rand() < 0.5 ? 1 : -1; p.lane = side + rand() * more; p.act = "walk"; p.veer = 0; p.go = p.pace = p.kid ? 1.0 + rand() * 0.35 : (p.skirt ? 0.80 : 0.95) + rand() * (p.skirt ? 0.25 : 0.40); along(w, p.s, where); place(p, where.x + where.dz * p.lane * p.dir, where.z - where.dx * p.lane * p.dir, Math.atan2(where.dx * p.dir, where.dz * p.dir)); walkers.push(p); };
     let left = count;
-    const elder = world.stalls?.kito, seats = (world.seats || []).filter(s => !elder || Math.hypot(s.x - elder.x, s.z - elder.z) > 1.9).slice(0, Math.round(9 * Math.min(1, crowd / 80))); // nobody sits in front of Mzee Kito
-    seats.forEach((s, i) => { const p = person({ fem: i % 2 === 0, sit: true }); p.act = "sit"; p.home = s; left--; place(p, s.x, s.z, s.yaw || 0, true); p.node.position.y = world.groundAt(s.x, s.z); p.seat = s.h ?? 0.45; if (i % 3 === 1) grip(p, "phone", 1), add(p.arm[1].fore, mk(G.phone, { castShadow: false })), p.reads = true; const a = s.yaw || 0, tx = s.x + Math.sin(a) * 0.65, tz = s.z + Math.cos(a) * 0.65; world.resolve(tx, tz, 0.05, spot); p.table = Math.hypot(spot.x - tx, spot.z - tz) > 0.01; });
+    const elder = world.stalls?.kito, seats = (world.seats || []).filter(s => !elder || span(s.x - elder.x, s.z - elder.z) > 1.9).slice(0, Math.round(9 * Math.min(1, crowd / 80))); // nobody sits in front of Mzee Kito
+    seats.forEach((s, i) => { const p = person({ fem: i % 2 === 0, sit: true }); p.act = "sit"; p.home = s; left--; place(p, s.x, s.z, s.yaw || 0, true); p.node.position.y = world.groundAt(s.x, s.z); p.seat = s.h ?? 0.45; if (i % 3 === 1) grip(p, "phone", 1), add(p.arm[1].fore, mk(G.phone, { castShadow: false })), p.reads = true; const a = s.yaw || 0, tx = s.x + Math.sin(a) * 0.65, tz = s.z + Math.cos(a) * 0.65; world.resolve(tx, tz, 0.05, spot); p.table = span(spot.x - tx, spot.z - tz) > 0.01; });
     const nWalk = Math.round(36 * crowd / 100);
     for (let i = 0; i < nWalk; i++) {
       const load = i % 5 === 1 ? "basin" : i % 5 === 3 ? "crate" : null, p = person({ fem: load === "basin" || i % 2 === 0, kid: !load && i % 7 === 2, wear: load === "basin" ? "scarf" : undefined });
@@ -302,12 +302,12 @@
       const { own, trunk, moves } = little(p.ink + 77, "#e8432e");
       add(root, own); own.position.x = tx; own.position.z = tz; own.position.y = world.groundAt(tx, tz); own.rotation.y = tyaw; rand = kept;
       return (t, eye) => {
-        own.visible = p.node.visible && p.body.visible && Math.hypot(p.x - tx, p.z - tz) < 2.5; own.fade = smooth(0.5, 1.4, Math.hypot(eye.x - tx, eye.y - 0.4, eye.z - tz)); // never there alone if (!own.visible) return;
+        own.visible = p.node.visible && p.body.visible && span(p.x - tx, p.z - tz) < 2.5; own.fade = smooth(0.5, 1.4, span(eye.x - tx, eye.y - 0.4, eye.z - tz)); // never there alone if (!own.visible) return;
         moves(t);
       };
     })();
     // Two who stand face to face have something to say to each other.
-    { const all = people.filter(p => p.act === "stand" && !p.sells), faces = (p, q) => Math.abs(turn(Math.atan2(q.x - p.x, q.z - p.z) - p.yaw)) < 0.7; for (const p of all) for (const q of all) if (p !== q && !p.other && !q.other && Math.hypot(p.x - q.x, p.z - q.z) < 1.6 && faces(p, q) && faces(q, p)) { p.act = q.act = "chat"; p.other = q; q.other = p; p.turnOf = 0; q.turnOf = 1; } }
+    { const all = people.filter(p => p.act === "stand" && !p.sells), faces = (p, q) => Math.abs(turn(Math.atan2(q.x - p.x, q.z - p.z) - p.yaw)) < 0.7; for (const p of all) for (const q of all) if (p !== q && !p.other && !q.other && span(p.x - q.x, p.z - q.z) < 1.6 && faces(p, q) && faces(q, p)) { p.act = q.act = "chat"; p.other = q; q.other = p; p.turnOf = 0; q.turnOf = 1; } }
     // Pairs with something to say to each other.
     for (let i = 0; left > 1 && walks.length; i++) {
       const w = walks[i % walks.length]; along(w, w.len * (0.17 + i * 0.29), where); const side = i & 1 ? 1 : -1, cx = where.x + where.dz * side * 2.1, cz = where.z - where.dx * side * 2.1, a = rand() * PI, d = 0.46;
@@ -349,23 +349,23 @@
     const setEvening = on => { stands = on; for (const p of evening) p.node.visible = (on && (!p.late || !!joined) || !!p.always) && !p.out; setBusy(busy); };
     const hide = (p, out) => { p.out = out; p.node.visible = !out && (stands && (!p.late || !!joined) || !!p.always); }; // `always`: also when it is no longer that evening
     // The longest queue has taken up everybody who was walking about, and nobody else stands where it goes.
-    const setLong = places => { joined = places && new Set(ranked.filter(p => !p.trip && p.land === world && (p.walk || places.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 1)))); if (stands) setEvening(true); };
+    const setLong = places => { joined = places && new Set(ranked.filter(p => !p.trip && p.land === world && (p.walk || places.some(([x, z]) => span(x - p.x, z - p.z) < 1)))); if (stands) setEvening(true); };
 
     // ---- One person's frame ----
     const mind = { moved: 0, turned: 0, look: 0, nod: 0, talk: 0, hears: 0, reach: 0, lift: 0, high: 0, stoop: 0, raise: 0, sells: false };
     // From one place to another and no further: into the queue, and back.
     const trek = (p, dt) => {
       const k = p.trek; if ((k.wait -= dt) > 0) return;
-      while (k.by.length && Math.hypot(k.by[0][0] - p.x, k.by[0][1] - p.z) < 0.4) k.by.shift();
+      while (k.by.length && span(k.by[0][0] - p.x, k.by[0][1] - p.z) < 0.4) k.by.shift();
       const [x, z, yaw = 0] = k.by[0] || k.to;
-      const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), off = turn((d > 0.2 ? Math.atan2(dx, dz) : yaw) - p.yaw), on = k.by.length > 0, want = d > 0.03 ? Math.min(1.05, on ? 9 : 0.12 + d * 1.6) * clamp(Math.cos(off), on ? 0.3 : 0) * (k.room ?? 1) : 0;
+      const dx = x - p.x, dz = z - p.z, d = span(dx, dz), off = turn((d > 0.2 ? Math.atan2(dx, dz) : yaw) - p.yaw), on = k.by.length > 0, want = d > 0.03 ? Math.min(1.05, on ? 9 : 0.12 + d * 1.6) * clamp(Math.cos(off), on ? 0.3 : 0) * (k.room ?? 1) : 0;
       p.speed += ((d > 0.2 ? want : Math.min(want, 0.3)) - p.speed) * damp(5, dt); p.yaw = turn(p.yaw + clamp(off * 4, -2.4, 2.4) * dt);
       if (d > 1e-3) {
         const go = Math.min(d, p.speed * dt); k.room = 1; let ax = dx / d, az = dz / d, aside = 0;
         // Round whoever stands in the way, on the side that is nearer, and round the stalls.
         if (d > 0.9 || on) for (const q of evening) { if (q === p || !q.node.visible) continue; const u = q.x - p.x, v = q.z - p.z, f = u * ax + v * az, l = u * az - v * ax; if (q.trek && q.trek.wait <= 0 && q.trek.turn < k.turn && f > 0 && f < 1.1 && Math.abs(l) < 0.6) k.room = Math.min(k.room, clamp((f - 0.5) / 0.6, 0.1)); // whoever set off later stays off the other's heels
           else if (f > -0.2 && f < 1.3 && Math.abs(l) < 0.75) aside += (l > 0 ? -1 : 1) * (0.75 - Math.abs(l)) * 2.2; }
-        aside = clamp(aside, -1.4, 1.4); const bx = ax + az * aside, bz = az - ax * aside, m = Math.hypot(bx, bz); p.x += bx / m * go; p.z += bz / m * go;
+        aside = clamp(aside, -1.4, 1.4); const bx = ax + az * aside, bz = az - ax * aside, m = span(bx, bz); p.x += bx / m * go; p.z += bz / m * go;
         if (d > 0.9) { world.resolve(p.x, p.z, 0.3, spot); const e = damp(8, dt); p.x += (spot.x - p.x) * e; p.z += (spot.z - p.z) * e; }
       }
       p.node.position.x = p.x; p.node.position.z = p.z; p.node.rotation.y = p.yaw;
@@ -377,7 +377,7 @@
         // Slow for whoever is in the way; stop now and then to look at something.
         let want = p.go;
         if (p.act === "walk") { p.wait -= dt; if (p.wait < -14 - p.order * 26) { p.wait = 2 + p.order * 4; } if (p.wait > 0) want = 0; }
-        const dx = px - p.x, dz = pz - p.z, d = Math.hypot(dx, dz), ahead = (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)), reach = p.act === "push" ? 3.4 : p.act === "ride" ? 3.6 : 1.9;
+        const dx = px - p.x, dz = pz - p.z, d = span(dx, dz), ahead = (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)), reach = p.act === "push" ? 3.4 : p.act === "ride" ? 3.6 : 1.9;
         let ax = 0, az = 0;
         if (d < reach && ahead > -0.4) { const side = dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw) > 0 ? -1 : 1, push = (1 - d / reach) * 1.5; ax += Math.cos(p.yaw) * side * push; az -= Math.sin(p.yaw) * side * push; if (d < reach * 0.55 && Math.abs(dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw)) < 0.7) want *= p.act === "walk" ? 0.35 : 0; }
         if (p.block) { ax += p.bx; az += p.bz; want *= p.block; }
@@ -389,15 +389,15 @@
         along(p.walk, p.s + p.dir * ahead2, where);
         let x = where.x + where.dz * p.lane * p.dir + p.ox, z = where.z - where.dx * p.lane * p.dir + p.oz;
         if (Math.abs(p.ox) + Math.abs(p.oz) > 0.15) { p.land.resolve(x, z, 0.30, spot); x = spot.x; z = spot.z; }
-        const mx = x - p.x, mz = z - p.z, l = Math.hypot(mx, mz) || 1e-3, off = turn(Math.atan2(mx, mz) - p.yaw), go = p.speed * lerp(1, 0.4, smooth(0.35, 1.5, Math.abs(off))) * dt;
+        const mx = x - p.x, mz = z - p.z, l = span(mx, mz) || 1e-3, off = turn(Math.atan2(mx, mz) - p.yaw), go = p.speed * lerp(1, 0.4, smooth(0.35, 1.5, Math.abs(off))) * dt;
         p.veer += (clamp(off * 3.4, -quick, quick) * clamp(p.speed * 2.5) - p.veer) * damp(9, dt); p.yaw = turn(p.yaw + p.veer * dt);
-        const hx = Math.sin(p.yaw) + mx / l * 0.6, hz = Math.cos(p.yaw) + mz / l * 0.6, hl = Math.hypot(hx, hz) || 1; p.x += hx / hl * go; p.z += hz / hl * go;
+        const hx = Math.sin(p.yaw) + mx / l * 0.6, hz = Math.cos(p.yaw) + mz / l * 0.6, hl = span(hx, hz) || 1; p.x += hx / hl * go; p.z += hz / hl * go;
         p.s += go * p.dir * clamp(1 + (ahead2 - l) * 1.6, 0.35, 2);
         p.land.resolve(p.x, p.z, 0.28, spot); p.x += (spot.x - p.x) * damp(8, dt); p.z += (spot.z - p.z) * damp(8, dt);
         pos.x = p.x; pos.z = p.z; pos.y += (p.land.groundAt(p.x, p.z) - pos.y) * damp(10, dt); p.node.rotation.y = p.yaw;
       }
       // Where they look: a glance, a while, another glance; at a friend, at the goods, at a robot rolling by.
-      const E = p.eye, M = mind, q = p.style.r, go = Math.hypot(p.x - wx, p.z - wz), stops = p.speed < 0.3; E.t -= dt;
+      const E = p.eye, M = mind, q = p.style.r, go = span(p.x - wx, p.z - wz), stops = p.speed < 0.3; E.t -= dt;
       if (E.t <= 0) {
         const far = q(), side = q() < 0.5 ? -1 : 1; E.t = 1.1 + q() * (stops ? 3.6 : 2.6);
         if (p.act === "browse") { E.x = (q() - 0.5) * 0.8; E.y = 0.22 + q() * 0.20; if (far > 0.8) { E.x = side * 0.7; E.y = 0.02; } }
@@ -414,7 +414,7 @@
         // Picks something up, looks it over, puts it back; not every time.
         const every = 9 + p.seed % 4, c = t + p.seed * 3, n = Math.floor(c / every), u = c - n * every; if (Math.sin(n * 12.9 + p.seed) > -0.35) { M.reach = smooth(1.0, 1.9, u) * (1 - smooth(2.3, 3.1, u)) + smooth(5.6, 6.3, u) * (1 - smooth(6.6, 7.4, u)); M.lift = smooth(2.2, 2.9, u) * (1 - smooth(6.5, 7.2, u)); }
       }
-      const dx = px - p.x, dz = pz - p.z, d = Math.hypot(dx, dz);
+      const dx = px - p.x, dz = pz - p.z, d = span(dx, dz);
       if (d < 4.2 && d > 0.3 && p.act !== "browse") { const off = turn(Math.atan2(dx, dz) - p.node.rotation.y); if (Math.abs(off) < 1.35) { M.look = clamp(off, -0.95, 0.95); M.nod = p.kid ? 0 : 0.08; } }
       if (p.peels && !p.eyes && M.nod !== 0.08) { const up = smooth(0.35, 0.6, SK.move.drift(t * 0.3, p.seed)) * (p.peeling); M.look *= up; M.nod = lerp(0.50, 0, up); } // his eyes are on the knife, and up from it now and then
       if (p.touches) { M.reach = M.high = 1; M.look = -0.25; M.nod = 0.12; } // her own name, on the blackboard
@@ -443,11 +443,11 @@
 
     const animals = (dt, t, px, pz, eye) => {
       for (const b of beasts) {
-        b.node.visible = Math.hypot(b.x - eye.x, b.z - eye.z) < BEASTS;
-        const dx = b.x - px, dz = b.z - pz, d = Math.hypot(dx, dz); b.t -= dt;
+        b.node.visible = span(b.x - eye.x, b.z - eye.z) < BEASTS;
+        const dx = b.x - px, dz = b.z - pz, d = span(dx, dz); b.t -= dt;
         const scare = d < (b.kind === "hen" ? 1.7 : 1.2);
         if (scare) { b.go = b.run * (b.kind === "hen" ? 2.4 : 1.6); b.yaw = turn(b.yaw + turn(Math.atan2(dx, dz) - b.yaw) * damp(9, dt)); b.t = 0.7; }
-        else if (b.t <= 0) { const q = random(Math.floor(t * 60) + Math.floor(b.seed * 1000))(); if (q < 0.42) { b.go = b.run * 0.5; b.t = 0.6 + q * 3; b.want = Math.hypot(b.x - b.hx, b.z - b.hz) > b.r ? Math.atan2(b.hx - b.x, b.hz - b.z) : b.yaw + (q - 0.21) * 7; } else { b.go = 0; b.t = 1 + q * 2.4; b.want = b.yaw; } }
+        else if (b.t <= 0) { const q = random(Math.floor(t * 60) + Math.floor(b.seed * 1000))(); if (q < 0.42) { b.go = b.run * 0.5; b.t = 0.6 + q * 3; b.want = span(b.x - b.hx, b.z - b.hz) > b.r ? Math.atan2(b.hx - b.x, b.hz - b.z) : b.yaw + (q - 0.21) * 7; } else { b.go = 0; b.t = 1 + q * 2.4; b.want = b.yaw; } }
         if (b.go > 0) { if (!scare && b.want !== undefined) b.yaw = turn(b.yaw + turn(b.want - b.yaw) * damp(4, dt)); world.resolve(b.x + Math.sin(b.yaw) * b.go * dt, b.z + Math.cos(b.yaw) * b.go * dt, b.kind === "hen" ? 0.12 : 0.35, spot); b.x = spot.x; b.z = spot.z; }
         const N = b.node; N.position.x = b.x; N.position.z = b.z; N.rotation.y = b.yaw;
         const y = world.groundAt(b.x, b.z);
@@ -455,9 +455,9 @@
         else { b.ph += b.go * dt * 7; for (let i = 0; i < 4; i++) b.legs[i].rotation.x = Math.sin(b.ph + (i === 0 || i === 3 ? 0 : PI)) * 0.42 * clamp(b.go * 2); const graze = b.go < 0.01 && Math.sin(t * 0.35 + b.seed) > -0.1 ? 1 : 0; b.peck += (graze - b.peck) * damp(3, dt); b.head.rotation.x = b.peck * 1.65 + Math.sin(t * 6) * 0.03 * b.peck; b.head.rotation.y = (1 - b.peck) * Math.sin(t * 0.5 + b.seed) * 0.5; N.position.y = y; }
       }
       dog.scale.y = 1 + Math.sin(t * 1.9) * 0.035;
-      for (let f = 0; f < 2; f++) { let near = false; for (const b of birds) if (b.flock === f && b.fly <= 0 && Math.hypot(b.x - px, b.z - pz) < 2.6) near = true; if (near) { let best = at[f], far = -1; for (let i = 0; i < roost.length; i++) { const d = Math.hypot(roost[i].x - px, roost[i].z - pz); if (i !== at[1 - f] && d > far && d < 34) { far = d; best = i; } } at[f] = best; for (const b of birds) if (b.flock === f && b.fly <= 0) { b.fly = 1; b.wait = (b.seed % 1) * 0.35; b.fx = b.x; b.fz = b.z; const a = b.seed * 5; b.tx = roost[best].x + Math.cos(a) * 1.4; b.tz = roost[best].z + Math.sin(a) * 1.4; b.dur = 2.2 + Math.hypot(b.tx - b.x, b.tz - b.z) * 0.10 + (b.seed % 0.7); } } }
+      for (let f = 0; f < 2; f++) { let near = false; for (const b of birds) if (b.flock === f && b.fly <= 0 && span(b.x - px, b.z - pz) < 2.6) near = true; if (near) { let best = at[f], far = -1; for (let i = 0; i < roost.length; i++) { const d = span(roost[i].x - px, roost[i].z - pz); if (i !== at[1 - f] && d > far && d < 34) { far = d; best = i; } } at[f] = best; for (const b of birds) if (b.flock === f && b.fly <= 0) { b.fly = 1; b.wait = (b.seed % 1) * 0.35; b.fx = b.x; b.fz = b.z; const a = b.seed * 5; b.tx = roost[best].x + Math.cos(a) * 1.4; b.tz = roost[best].z + Math.sin(a) * 1.4; b.dur = 2.2 + span(b.tx - b.x, b.tz - b.z) * 0.10 + (b.seed % 0.7); } } }
       for (const b of birds) {
-        const N = b.node; N.visible = Math.hypot(N.position.x - eye.x, N.position.z - eye.z) < BEASTS;
+        const N = b.node; N.visible = span(N.position.x - eye.x, N.position.z - eye.z) < BEASTS;
         if (b.fly > 0) {
           if (b.wait > 0) { b.wait -= dt; continue; }
           b.fly -= dt / b.dur; const k = 1 - Math.max(0, b.fly), e = k * k * (3 - 2 * k), up = Math.sin(Math.min(1, k * 1.02) * PI), s = Math.sin(k * PI * 2 + b.seed) * 1.6 * up;
@@ -472,9 +472,9 @@
     let frame = 0; const last = { x: 1e9, z: 1e9 };
     const update = (dt, t, eye) => {
       frame++;
-      const px = bot.node.position.x, pz = bot.node.position.z, own = Math.hypot(eye.x - px, eye.z - pz) < 0.6;
+      const px = bot.node.position.x, pz = bot.node.position.z, own = span(eye.x - px, eye.z - pz) < 0.6;
       // The picture jumped to somewhere else: nobody is halfway there.
-      const cut = Math.hypot(eye.x - last.x, eye.z - last.z) > 1.5; last.x = eye.x; last.z = eye.z;
+      const cut = span(eye.x - last.x, eye.z - last.z) > 1.5; last.x = eye.x; last.z = eye.z;
       // Walkers give way to each other: a few pairs are looked at each frame.
       for (let i = frame % 4; i < walkers.length; i += 4) {
         const p = walkers[i]; p.block = 0; p.bx = p.bz = 0; const sx = Math.sin(p.yaw), sz = Math.cos(p.yaw);
@@ -483,8 +483,8 @@
       for (const p of people) {
         if (!p.node.visible) continue;
         // Nobody walks between the camera and two people talking.
-        if (lane.on && !p.peels && !p.touches && !p.leaves && !p.shown) { const vx = eye.x - lane.x, vz = eye.z - lane.z, k = ((p.x - lane.x) * vx + (p.z - lane.z) * vz) / (vx * vx + vz * vz || 1); p.aside = k > -0.1 && k < 1.5 && Math.hypot(p.x - lane.x - vx * k, p.z - lane.z - vz * k) < lane.wide; } else p.aside = false;
-        const d = Math.hypot(p.x - eye.x, p.z - eye.z), every = !SK.math.PHONE ? 1 : d > 60 ? 6 : d > 34 ? 3 : 1, rest = p.node.away ? 4 : every; // nobody sees them: every fourth picture is enough
+        if (lane.on && !p.peels && !p.touches && !p.leaves && !p.shown) { const vx = eye.x - lane.x, vz = eye.z - lane.z, k = ((p.x - lane.x) * vx + (p.z - lane.z) * vz) / (vx * vx + vz * vz || 1); p.aside = k > -0.1 && k < 1.5 && span(p.x - lane.x - vx * k, p.z - lane.z - vz * k) < lane.wide; } else p.aside = false;
+        const d = span(p.x - eye.x, p.z - eye.z), every = !SK.math.PHONE ? 1 : d > 60 ? 6 : d > 34 ? 3 : 1, rest = p.node.away ? 4 : every; // nobody sees them: every fourth picture is enough
         p.slow += dt;
         // Near: every part, and a plain figure for the shadow. Further off: the plain figure alone. Past that, nobody.
         const near = d < (p.near ? NEAR + 0.8 : NEAR - 0.8); p.near = near;
@@ -499,7 +499,7 @@
         if (d > GONE && !p.walk && !p.trip) { p.slow = 0; continue; }
         step(p, Math.min(p.slow, 0.12), t, px, pz); stand(p); p.slow = 0;
       }
-      for (const { thing, owner } of things) { const d = Math.hypot(owner.x - eye.x, owner.z - eye.z); thing.fade = owner.seen; thing.visible = owner.node.visible && d < THINGS && owner.seen > 0; }
+      for (const { thing, owner } of things) { const d = span(owner.x - eye.x, owner.z - eye.z); thing.fade = owner.seen; thing.visible = owner.node.visible && d < THINGS && owner.seen > 0; }
       for (const { p, baby, side, n } of babies) if (p.body.visible) { baby.rotation.y = side * (1.15 + SK.move.drift(t * 0.22, 5 + n) * 0.35); baby.rotation.x = 0.10 + SK.move.drift(t * 0.31, 9 + n) * 0.10; }
       toddler?.(t, eye);
       animals(dt, t, px, pz, eye);

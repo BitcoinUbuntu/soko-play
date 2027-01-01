@@ -35,6 +35,7 @@
     ziada: {
       onGround: { down: 0.365, knees: 1, feet: [[0.135, 0.400], [0.145, 0.365]], hands: [[[0.150, 0.640, 0.300], [-0.15, -0.30, 0.94], [-0.10, -0.94, -0.30], "lap", 1.3], [[-0.150, 0.645, 0.290], [0.15, -0.30, 0.94], [0.10, -0.94, -0.30], "lap", 1.3]] }, // on her chair
       tall: 1.66, stall: "ziada", face: { skin: "#7a4a30" }, body: { ch: 0.98 },
+      wrists: { driver: 0.64, radio: 0.52 }, palms: { radio: 0.42 }, // her work was chosen as it is: how much further (radians) than wrists really go, by the shape of that hand (js/joints.js)
       borrowed: { size: 1 },
       stops: [[1.9, 0.9], [0.2, 2.4]],
       holds: { R: "driver", L: "radio" }, tools: { R: "driver", L: "radio" },
@@ -67,13 +68,14 @@
     // to do: the left one holds the strap, for the bag hangs where that arm would.
     chiso: {
       tall: 1.465, face: { skin: "#8a5534" }, body: { ch: 0.86 },
+      wrists: { strap: 0.64 }, // chosen as it is, like Ziada's work
       borrowed: { size: 1 },
       low: { L: [0.158, -0.248, 0.177, -0.583, 0.714, 0.251, 0.137, -0.498, -1.288, "strap", 0.853] }, // fitted with tools/poses/snug.js
       poses: {
         hang(r) { r.idle(1); r.idle(-1); }, hips(r) { r.idle(1); r.idle(-1); }, hip(r) { r.idle(1); r.idle(-1); }
       },
       // On the last evening: how far the hips come down, where the feet stand, and a hand on each knee.
-      onGround: { down: 0.68, knees: 2.5, feet: [[0.13, 0.42], [0.15, 0.36]], hands: [[[0.150, 0.360, 0.230], [-0.15, -0.35, 0.92], [-0.10, -0.92, -0.35], "lap", 1.4], [[-0.150, 0.370, 0.200], [0.15, -0.35, 0.92], [0.10, -0.92, -0.35], "lap", 1.4]] },
+      onGround: { down: 0.68, knees: 2.5, feet: [[0.13, 0.42], [0.15, 0.36]], hands: [[[0.172, 0.410, 0.235], [-0.15, -0.35, 0.92], [-0.10, -0.92, -0.35], "lap", 1.4], [[-0.155, 0.385, 0.200], [0.15, -0.35, 0.92], [0.10, -0.92, -0.35], "lap", 1.4]] },
       trot: { speed: 1.42, long: 0.25, rate: 9.4 }, // quick light steps: metres a second, half a stride, and how fast the legs go round
       work(r) { r.pose("hang"); }
     },
@@ -81,6 +83,7 @@
     // (js/people-bao.js), turned to the board on his right; for PoWBoT he turns round on his stool, hands on his knees.
     kito: {
       tall: 1.70, seated: 0.45, stall: "kito", face: { skin: "#5a3724" }, body: { ch: 0.95 }, lean: 0.17,
+      wrists: { seed: 0.22, reach: 0.22 }, // chosen as it is, like Ziada's work
       borrowed: { size: 1 },
       sit: { down: 0.335, feet: [[0.150, 0.385], [0.158, 0.350]] },
       place: [0, 0, -Math.PI / 2], near: 4.6, slow: 1.9,
@@ -129,6 +132,7 @@
     // Made whole in Blender (js/figure-vusi.js): head, clothes, tongs and all. Here only where his hands go.
     vusi: {
       tall: 1.80, stall: "vusi", face: { skin: "#6b412a" }, body: { ch: 1.10 },
+      wrists: { tongs: 0.34 }, // chosen as it is, like Ziada's work
       borrowed: { size: 1 },
       holds: { R: "tongs" }, tools: { R: "tongs" },
       place: [2.860, -1.552, -0.45], via: [[1.25, -1.35], [1.9, -1.85]], rests: { R: [-0.44, 0.939, 0.52, 0, -0.29, 0] },
@@ -296,7 +300,8 @@
       rest: "cane", keep: true, hat: { x: 0.40, z: 0.16, yaw: -0.25 }, // where the bag stands, from where he does
       poses: {
         hang(r) { r.idle(1); r.idle(-1); },
-        cane(r) { const Z = [-0.143, -1, -0.104]; r.wield(-1, [-0.146, 0.857, 0.236], Z, turned(Z, 0.617), "cane", 0.646); r.idle(1); }, // its foot stays on the ground
+        cane(r) { // its foot stays on the ground; bent down (`leans`) he leans on it further out, where his wrist can follow
+          const k = r.leans || 0, d = unit3([0.143, 1, 0.104].map((v, i) => lerp(v, [-0.197, 1, 0.526][i], k))), Z = d.map(v => -v); r.wield(-1, [-0.2686 + d[0] * 0.870, d[1] * 0.870, 0.1469 + d[2] * 0.870], Z, turned(Z, 0.617), "cane", 0.646); r.idle(1); },
         // The right hand never leaves the cane, so these are for the left one.
         crossed(r, t) { r.pose("hips", t); },
         heart(r) { r.set(1, 0.030, -0.160, 0.240, -0.92, 0.36, 0.02, -0.02, 0, -1, "flat", 1.8); r.idle(-1); },
@@ -460,7 +465,7 @@
       const g = flesh.model.pieces.hat.geometry, worn = node({ geometry: g, bones: flesh.bones, visible: false }), loose = node({ geometry: { ...g, skin: null }, matrix: mat4.create(), visible: false }), at = [-9, 0, 0];
       for (let v = 0; v < g.data.length; v += SK.kit.FLOATS) if (g.data[v] > at[0]) for (let i = 0; i < 3; i++) at[i] = g.data[v + i]; // the brim's left edge: that is where he takes it
       add(body, add(node(), worn, loose)); const sack = node({ geometry: bagShape(), position: { x: s.hat.x, y: 0, z: s.hat.z }, rotation: { x: 0, y: s.hat.yaw, z: 0 } }); add(root, sack);
-      return { sack, worn, loose, at, on: false, t: -1, bag: mat4.create(), head: mat4.create() };
+      return { sack, worn, loose, at, brim: [s.hat.x, 0.5, s.hat.z], on: false, t: -1, bag: mat4.create(), head: mat4.create() };
     })() : null;
     let legs = null;
     if (g.thigh) {
@@ -502,10 +507,10 @@
       pinch: m => flesh?.own ? flesh.pinch(m > 0 ? 0 : 1) : null,
       // The left hand goes down into the bag, comes up with the hat by its brim, and sets it on the head.
       putOn(t) {
-        const down = smooth(0, 0.5, t) * (1 - smooth(1.4, 2.2, t)), u = smooth(1.65, 2.75, t), M = don.loose.matrix, a = don.at;
+        const down = smooth(0, 0.5, t) * (1 - smooth(1.4, 2.2, t)), u = smooth(1.65, 2.75, t), P = don.brim;
         r.at = "hat"; r.bow = 1.22 * down; r.sink = 0.055 * down; r.gaze(0.75 * down, 0.5 * down - 0.10 * u);
-        const P = i => M[i] * a[0] + M[4 + i] * a[1] + M[8 + i] * a[2] + M[12 + i], k = 1 - u;
-        r.touch(1, [P(0), P(1), P(2)], unit3([-0.62 * u, -1 * k + 0.72 * u, 0.12 * k + 0.12 * u]), unit3([-0.9 * k - 0.62 * u, -0.6 * u, -0.25 * k - 0.45 * u]), "pinch", 0.75);
+        const k = 1 - u;
+        r.touch(1, [...P], unit3([-0.62 * u, -1 * k + 0.72 * u, 0.12 * k + 0.12 * u]), unit3([-0.9 * k - 0.62 * u, -0.6 * u, -0.25 * k - 0.45 * u]), "pinch", 0.75);
       },
       pose(name, t) { r.at = name; const own = s.seated && !r.sits ? null : s.poses; (own?.[name] || own?.[SAME[name]] || (flesh ? BORROWED : POSES)[name])(r, t); }
     };
@@ -549,8 +554,10 @@
       // Up beside the head first, then over it and down, so it never goes through his face.
       const bulge = Math.sin(PI * side), over = 0.17 * u * (1 - smooth(2.45, 2.78, don.t)), from = [s.hat.x - q0 * 0.055, 0.535 + 0.36 * out, s.hat.z - c * 0.055];
       for (let q = 0; q < 3; q++) M[12 + q] = lerp(from[q], H[q] * a[0] + H[4 + q] * a[1] + H[8 + q] * a[2] + H[12 + q], q === 1 ? u : side) + [0.05, 0, 0.06][q] * bulge + (q === 1 ? over : 0) - (M[q] * a[0] + M[4 + q] * a[1] + M[8 + q] * a[2]);
+      // `brim` is where his hand goes. From the moment he has it, the hat hangs from his fingers, and not beside them.
+      { const p = flesh.pinch(0), g = smooth(1.25, 1.5, don.t) * (1 - smooth(2.62, 2.8, don.t)), to = don.brim; for (let q = 0; q < 3; q++) { to[q] = M[q] * a[0] + M[4 + q] * a[1] + M[8 + q] * a[2] + M[12 + q]; M[12 + q] += (p[q] - to[q]) * g; } }
       don.loose.visible = don.t > 1.1 && don.t < 2.8; if (don.t >= 2.8) { don.on = true; don.worn.visible = true; }
-      if (don.t > HAT) don.t = -1;
+      if (don.t > HAT) { don.t = -1; don.calm = 0.6; }
     };
     const now = { smile: 0, talk: 0, blink: 0, worry_brow: 0, worry_mouth: 0, brows_up: 0 }, all = {}; // a Blender face as it is now
     // A borrowed body's own bookkeeping: how it stands, and hands easing from pose to pose, round whatever is in the way.
@@ -560,9 +567,9 @@
     const glide = (a, i, dt) => {
       a.firm = a.sure ? Math.min(1, a.firm + dt / 0.8) : 0; if (own) flesh.arms[a.m > 0 ? 0 : 1].close = a.close = a.snug ? Math.min(1, a.close + dt / 0.5) : Math.max(0, a.close - dt / 0.35);
       const n = a.now, w = a.want, k = damp(8.5 + 90 * a.firm * a.firm * a.firm, dt);
-      if (a.key !== a.was) { a.from = route(a.was)?.[i]; a.was = a.key; a.last.set(a.goal); a.since = 0; } a.goal.set(w); a.since += dt;
+      if (a.key !== a.was) { a.from = route(a.was)?.[i]; a.was = a.key; a.last.set(a.goal); a.since = 0; } a.goal.set(w); a.since += dt; if (!i && don?.calm > 0) don.calm -= dt;
       const away = a.from && a.since < 0.22, v = away ? a.from : route(a.key)?.[i], to = away ? a.last : w, d = Math.hypot(n[0] - w[0], n[1] - w[1], n[2] - w[2]), q = !v ? 0 : away ? 1 : smooth(0.05, 0.20, d) * (1 - smooth(0.40, 0.75, a.since));
-      const cap = s.slow ? Math.min(1, 1.5 * dt / Math.max(1e-6, k * Math.hypot(to[0] - n[0], to[1] - n[1], to[2] - n[2]))) : 1; // an old man's hands don't dart
+      const calm = s.slow ? 1.5 : don?.t >= 2.8 || don?.t >= 0 && don.t < 0.6 || don?.calm > 0 ? 2.4 : 0, cap = calm ? Math.min(1, calm * dt / Math.max(1e-6, k * Math.hypot(to[0] - n[0], to[1] - n[1], to[2] - n[2]))) : 1; // an old man's hands don't dart, nor does a hand that has just let go of a hat
       for (let j = 0; j < 10; j++) n[j] += (to[j] + (j < 3 && v ? v[j] * q * (j ? 1 : a.m) : 0) - n[j]) * k * cap;
     };
     const lips = s.lips || MOUTH_FOR, face = (n, set, k) => { const v = set[k] || set[first0(set)]; n.uvShift[0] = v[0]; n.uvShift[1] = v[1]; };
@@ -698,7 +705,7 @@
         // Called away from the stall, nobody stirs a pot that is not there.
         const at = s.seated && !sits || Math.abs(me.x - place.x) + Math.abs(me.z - place.z) < 6;
         const busy = kit ? !kit.down && !kit.going : at && !engaged && !look && !talking && mood === "neutral", stance = busy ? null : gesture || said;
-        if (don?.t >= 0) { r.pose(s.rest, t); r.lock = true; if (don.t < 2.8) r.putOn(don.t); r.lock = false; }
+        if (don?.t >= 0) { r.leans = 0.45 * smooth(0.15, 0.9, don.t) * (1 - smooth(1.4, 2.2, don.t)); r.pose(s.rest, t); r.leans = 0; r.lock = true; if (don.t < 2.8) r.putOn(don.t); r.lock = false; }
         else if (kit?.going) { r.pose("hang", t); r.at = "put"; if (s.put) s.put(r, t); else r.setDown(); }
         else if (busy && walk < 0.05) { r.at = "work"; s.work(r, t + place.x + 60); /* everybody at their own point in the work, and never before its beginning */ }
         else { r.pose(s.keep ? s.rest : STAND[mood] || s.rest || "hang", t); r.lock = !!s.keep; if (stance || s.keep && STAND[mood]) r.pose(stance || STAND[mood], t); r.lock = false; }
@@ -747,7 +754,7 @@
             stand.turn += turned; stand.look -= turned * 0.8; stand.lean += (L.thrust * 0.75 + D(t * 0.4, own + 11) * 0.018) * words; stand.nod += L.thrust * 0.9 * words + heard - side * 0.01; stand.tilt += (D(t * 0.5, own + 5) * 0.045 - side * 0.02) * on; stand.rise += D(t * 0.27, own + 13) * 0.05 * words;
           }
           for (let i = 0; i < 2; i++) {
-            const a = arm[i], n = shown[i]; glide(a, i, dt); n.set(a.now); shapes[i] = a.shape;
+            const a = arm[i], n = shown[i], J = flesh.arms[i].joints; glide(a, i, dt); { const w = s.wrists?.[a.shape] || 0; J.looseRoll = s.palms?.[a.shape] || 0; J.loose = w > (J.loose || 0) ? w : (J.loose || 0) + (w - (J.loose || 0)) * damp(6, dt); } n.set(a.now); shapes[i] = a.shape;
             if (still2 > 0.02 && a.key === "hang" && !a.snug) { const sw = Math.sin(pace - 0.30 + (i ? 0 : PI)), late = Math.sin(pace - 0.95 + (i ? 0 : PI)); n[2] += (sw * 0.17 - 0.02) * still2; n[1] += (Math.max(0, late) * 0.055 + Math.max(0, -sw) * 0.018) * still2; n[0] += a.m * (0.03 - Math.max(0, late) * 0.035) * still2; n[5] += late * 0.25 * still2; }
           }
           if (r.low2) stand.sit = r.low2; else if (!sits) stand.sit = null;

@@ -7,6 +7,8 @@
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
   // Frame-rate independent approach: the share of the way to go this frame.
   const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
+  // How long x, y, z is. Math.hypot says the same and takes many times as long.
+  const span = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);
   const turn = a => { a = (a + Math.PI) % (Math.PI * 2); return (a < 0 ? a + Math.PI * 2 : a) - Math.PI; };
   const random = seed => () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -98,5 +100,5 @@
   };
   // A phone or a tablet: fewer people in the market, and plainer ones far off.
   const PHONE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
-  SK.math = { PHONE, clamp, lerp, smooth, damp, turn, random, hex, mat4, vec, node, add, updateWorld, TAU: Math.PI * 2 };
+  SK.math = { PHONE, clamp, lerp, smooth, damp, span, turn, random, hex, mat4, vec, node, add, updateWorld, TAU: Math.PI * 2 };
 })();

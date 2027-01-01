@@ -46,7 +46,7 @@
       ],
       sunday: [
         [/^Sunday turns round at last/, () => { const c = C.sunday; moves(c, c.home.x, c.home.z, (c.home.yaw || 0) + PI * 0.9); k.turn = [c, (c.home.yaw || 0) + PI * 0.9, c.home.yaw || 0]; is("round"); return null; }],
-        [/^Next door, a phone makes a sound/, () => { const c = C.sunday, p = calls("first", c, 2.45, 0.35, -0.9, 0.9); p.hands = null; const s = p.size; p.hands = [[0.13 / s, 1.12 / s, 0.34 / s, 0.2, 0.6, -0.7], null]; hang(p, 0, "phoneYellow", 0, -0.335, 0.035, -1.2, 0, 0); is("laughs"); k.who = p;
+        [/^Next door, a phone makes a sound/, () => { const c = C.sunday, p = calls("first", c, 2.45, 0.35, -0.9, 0.9); p.hands = null; const s = p.size; p.hands = [[0.13 / s, 1.12 / s, 0.34 / s, 0.6, -0.8, -0.35], null]; hang(p, 0, "phoneYellow", 0, -0.335, 0.035, -1.2, 0, 0); is("laughs"); k.who = p;
           return { eye: sees(c, 1.05, 1.55, 2.45), look: sees(c, 2.15, 1.20, 0.35), tall: { eye: sees(c, 1.6, 1.65, 3.5), look: sees(c, 2.40, 1.0, 0.35) }, at: spot(c, 2.4, 0.4), key: sees(c, 2.0, 2.3, 1.9) }; }]
       ],
       graca: [[/^Graça shuts the drawer/, () => { const c = C.graca; fresh("drawerLetters"); k.slide = put(c, "drawerLetters", 0.262, 0.455, { y: TOP - 0.135, turn: PI / 2 }); k.from = [k.slide.position.x, k.slide.position.z]; is("shuts"); const o = reach(c, 0.54, 0.40, -0.05), i = reach(c, 0.36, 0.40, -0.05), T = toTable(c, 0.40, 0.44); acts.play(c, { looks: true, keys: [[0, { R: o, gaze: T, bow: 0.16 }], [0.5, { R: o, gaze: T, bow: 0.16 }], [1.3, { R: i, gaze: T, bow: 0.16 }], [1.7, { R: reach(c, 0.42, 0.30, 0.12), gaze: T, bow: 0.10 }], [2.4, { R: null, gaze: G, bow: 0 }]] }); return close(c, at(c, 0.46, TOP - 0.05, 0.455), 0.80, 0.05, 0.62); }]],
