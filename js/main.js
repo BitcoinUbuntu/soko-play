@@ -165,7 +165,7 @@
   const dream = query.get("dream") === "film" ? null : SK.dream.create({ root, env, world, people, hear: (water, ride) => audio.dreamt(water, ride) });
   if (dream) ui.mind.stage = dream;
   // The games at the tables (js/games-table.js).
-  const games = SK.gameTable.create({ root, ui, hear: name => audio.cue(name), still: p => people.holdStill(p, 0.9), story: () => state });
+  const games = SK.gameTable.create({ root, ui, bot: people.bot, hear: name => audio.cue(name), still: p => people.holdStill(p, 0.9), story: () => state });
   ui0.append(games.box);
   const listen = () => state.on(onStory);
   listen();

@@ -71,8 +71,9 @@
     // The eye over the board: as near as the whole of it fits in the room the card leaves.
     let room = null, lens = FOV;
     const aim = () => { if (!room || room.w !== innerWidth || room.h !== innerHeight) { const r = card().getBoundingClientRect(), W = innerWidth, H = innerHeight, tall = ui.shape === "tall"; room = { w: W, h: H, x0: tall ? 0 : r.right, x1: W, y0: tall ? 8 : 0, y1: tall ? r.top : H }; } return room; };
-    // view: what to look at, if it isn't the board: { half: [x, y], mid: [x, y, up], pitch, far }. far: no farther off than this, under a roof; then the lens gets wider.
+    // view: what to look at, if it isn't the board: { half: [x, y], mid: [x, y, up], pitch, far, tall: the same for an upright phone }. far: no farther off than this, under a roof; then the lens gets wider.
     const frame = (eye, look, view = K) => {
+      if (view.tall && ui.shape === "tall") view = view.tall;
       const half = view.half, [mx, my, mz] = view.mid || [0, 0, 0], pitch = view.pitch ?? PITCH;
       const r = aim(), H = r.h, T0 = Math.tan(FOV / 2), aw = (r.x1 - r.x0) / 2, ah = (r.y1 - r.y0) / 2, q = Math.max(half[0] * H / (2 * aw), half[1] * H / (2 * ah)) * 1.02, d = Math.min(q / T0, view.far || 99), T = q / d, px = H / (2 * T * d);
       const right = ((r.x0 + r.x1) / 2 - r.w / 2) / px, up = (H / 2 - (r.y0 + r.y1) / 2) / px, c = Math.cos(pitch), s = Math.sin(pitch);
@@ -84,7 +85,7 @@
   };
 
   // One table with its board, its pieces and the game on it.
-  const table = (id, { root, ui, hear, done, story }) => {
+  const table = (id, { root, ui, hear, done, story, host }) => {
     const K = GAMES[id], R = SK[id], w = W[id], t0 = W.table, { h } = SK.ui, { place, at, frame, fresh } = bench(id, K, ui, () => card);
     const points = SK.games.points[id], tally = tallies[id] = { won: 0, lost: 0, games: 0, ...tallies[id] };
     const pieces = [1, 2].flatMap(who => Array.from({ length: R.EACH }, (_, k) => ({ who, k, on: null, gone: false, node: node({ geometry: SK.ours.shape(K.shape(who, k))[0].g, glow: 0.2, rotation: vec(0, K.spin ? K.spin(who, k) : K.turn && K.shape(who, k) === "cow-carved" ? K.turn : k * 1.9 + who, 0) }), slot: -1, at: [0, 0, 0], from: null, to: null, t: 1, wait: 0, up: 0 })));
@@ -93,6 +94,9 @@
     for (const p of pieces) { p.at = home(p); set(p); add(root, p.node); }
     const send = (p, to, wait = 0) => { p.from = [...p.at]; p.to = to; p.t = 0; p.wait = wait; p.slides = false; };
     let on = false, game = null, picked = null, thinks = 0, brain = null, shot = null, took = false, marked = false, settled = "", skill = K.skill, glad = null, back = false, began = 1, line = null; // line: what whoever sits there has just said
+
+    // Whoever sits behind the table says it too, with their face and hands; the words themselves are on the card.
+    const voice = (lines, mood) => host?.voice(lines, mood);
 
     // ---- The card beside the board, and a button on every point ----
     const status = h("p.status", { role: "status" }), again = h("button.btn.wide", { onclick: () => next(), hidden: true }, t0.again), leaveB = h("button.btn", { onclick: () => done() }, t0.leave);
@@ -140,7 +144,7 @@
     };
     const after = () => {
       picked = null; if (game.turn === 2 && !game.over) wonder();
-      if (game.over) { const w = game.over.who; tally.games++; tally.next = 3 - (w || began); tally.why = w ? "lost" : ""; const mine = pot.own; if (w === 1) pot.win(); else if (w) pot.lose(); else pot.back(); settled = w === 1 ? " " + fill(t0.won, pot.v) : w ? " " + fill(t0.lost, K) : mine ? " " + fill(t0.even, pot.v) : ""; if (w === 1) { tally.won++; skill = Math.min(0.85, skill + 0.12); } else if (w) { tally.lost++; skill = Math.max(0.1, skill - 0.1); } keep(); back = false; line = w === 1 ? turnOf(W[id].win, tally.won - 1) : w ? turnOf(W[id].lose, tally.lost - 1) : W[id].draw.say; glad = { t: -HOP - 0.1, who: w, row: game.over.row || game.over.why === "few" && game.row || [], rang: false }; }
+      if (game.over) { const w = game.over.who; tally.games++; tally.next = 3 - (w || began); tally.why = w ? "lost" : ""; const mine = pot.own; if (w === 1) pot.win(); else if (w) pot.lose(); else pot.back(); settled = w === 1 ? " " + fill(t0.won, pot.v) : w ? " " + fill(t0.lost, K) : mine ? " " + fill(t0.even, pot.v) : ""; if (w === 1) { tally.won++; skill = Math.min(0.85, skill + 0.12); } else if (w) { tally.lost++; skill = Math.max(0.1, skill - 0.1); } keep(); back = false; line = w === 1 ? turnOf(W[id].win, tally.won - 1) : w ? turnOf(W[id].lose, tally.lost - 1) : W[id].draw.say; voice(line, w ? "happy" : "neutral"); glad = { t: -HOP - 0.1, who: w, row: game.over.row || game.over.why === "few" && game.row || [], rang: false }; }
       else if (game.turn === 2) line = null; show(); if (game.over) again.focus({ preventScroll: true });
     };
     const make = m => {
@@ -179,10 +183,10 @@
 
     // A game that is left stays on the table, and goes on from there.
     const open = () => {
-      on = true; box.hidden = false; line = tally.told ? turnOf(w.again, tally.visits = (tally.visits ?? -1) + 1) : null;
-      if (!game || game.over || !pot.on) { settled = ""; begin(); } else { back = game.on.some(Boolean); picked = null; if (game.turn === 2) wonder(); show(); fresh(); card.focus({ preventScroll: true }); } how.hello();
+      on = true; box.hidden = false; host?.sit(true); line = tally.told ? turnOf(w.again, tally.visits = (tally.visits ?? -1) + 1) : null;
+      if (!game || game.over || !pot.on) { settled = ""; begin(); } else { back = game.on.some(Boolean); picked = null; if (game.turn === 2) wonder(); show(); fresh(); card.focus({ preventScroll: true }); } voice(line || w.hello.say, "happy"); how.hello(); turnTo(meets());
     };
-    const close = () => { if (on) talk.goodbye(ui, game && !game.over && game.on.some(Boolean) ? w.away : w.bye); how.drop(); on = false; box.hidden = true; picked = null; thinks = 0; pieces.forEach(p => { p.up = 0; if (p.t >= 1) set(p); }); };
+    const close = () => { if (on) { const m = game && !game.over && game.on.some(Boolean) ? w.away : w.bye; talk.goodbye(ui, m); voice(m.say, "happy"); host?.sit(false); } how.drop(); on = false; box.hidden = true; picked = null; thinks = 0; pieces.forEach(p => { p.up = 0; if (p.t >= 1) set(p); }); };
     const press = verb => {
       if (how.on) return how.press(verb, done);
       if (verb === "back") return done();
@@ -195,8 +199,13 @@
       if (best !== null) spots[best].focus(); else if (verb === "down" || verb === "left") button.focus();
     };
 
+    // Before a bet and after a game the camera looks up at whoever sits there; for the game it goes down to the board.
+    let facing = false; const meets = () => !!host && !(game && !game.over && pot.on) && !(how.on && game?.on.some(Boolean) && !game.over) && !(glad && glad.t < (glad.who ? 1.9 : 1.2));
+    const sight = (eye, look) => frame(eye, look, facing ? SK.gamePeople.VIEWS[id] : undefined), turnTo = v => { facing = v; if (host) host.facing = v; box.dataset.view = v ? "host" : ""; };
+
     // ---- Once a frame ----
     const update = (dt, eye) => {
+      if (on && facing !== meets()) turnTo(!facing);
       const seen = on || Math.hypot(place.at[0] - eye.x, place.at[1] - eye.z) < SEEN; if (pieces[0].node.visible !== seen) pieces.forEach(p => { p.node.visible = seen; }); // farther off they are smaller than a dot
       const rest = pieces.every(p => p.t >= 1); if (!on && rest) return;
       if (on && game && !game.over && pot.on && game.turn === 2 && rest && !how.on) {
@@ -225,21 +234,23 @@
       const [i, j] = K.near; project(...at(...points[i]), p0); project(...at(...points[j]), p1); const gap = Math.hypot(p1.x - p0.x, p1.y - p0.y), size = Math.max(Math.min(44, gap), gap * (id === "mora" ? 0.78 : 0.62));
       spots.forEach((n, i) => { project(...at(...points[i], 0.006), p0); n.style.transform = `translate(${p0.x.toFixed(1)}px, ${p0.y.toFixed(1)}px) translate(-50%, -50%)`; n.style.width = n.style.height = `${size.toFixed(0)}px`; });
     };
-    return { id, box, open, close, press, update, frame, label, tap, pieces, seat: at(0, -0.95), middle: place.at, get game() { return game; }, set game(g) { game = g; }, get skill() { return skill; } };
+    return { id, box, open, close, press, update, frame: sight, get shot() { return facing ? "host" : ""; }, label, tap, pieces, seat: at(0, -0.95), middle: place.at, get game() { return game; }, set game(g) { game = g; }, get skill() { return skill; } };
   };
 
-  const create = ({ root, ui, hear, still, story }) => {
+  const create = ({ root, ui, hear, still, story, bot }) => {
+    const hosts = SK.gamePeople.create({ root, bot });
     let at = null, last = null, since = 9;
     const leave = () => { if (!at) return; at.close(); at = null; since = 0; still(null); ui.atTable(null); };
-    const tables = {}; for (const id in GAMES) if (SK.games.places.some(p => p.game === id)) /* not every game stands in the market yet */ tables[id] = table(id, { root, ui, hear, done: leave, story });
-    tables.shark = SK.sharkTable({ root, ui, hear, done: leave, bench, talk, story, tally: tallies.shark ||= {}, keep });
-    tables.spar = SK.sparTable({ root, ui, hear, done: leave, bench, talk, story, tally: tallies.spar ||= {}, keep });
+    const tables = {}; for (const id in GAMES) if (SK.games.places.some(p => p.game === id)) /* not every game stands in the market yet */ tables[id] = table(id, { root, ui, hear, done: leave, story, host: hosts.at[id] });
+    tables.shark = SK.sharkTable({ root, ui, hear, done: leave, bench, talk, story, tally: tallies.shark ||= {}, keep, host: hosts.at.shark });
+    tables.spar = SK.sparTable({ root, ui, hear, done: leave, bench, talk, story, tally: tallies.spar ||= {}, keep, host: hosts.at.spar });
     const list = Object.keys(tables);
     const box = SK.ui.h("div.tables", null, list.map(id => tables[id].box));
     return {
       box, list, tables, leave, get fov() { return at?.fov || FOV; }, names: Object.fromEntries(list.map(id => [id, GAMES[id]?.name || tables[id].name])), seat: (id = "achi") => tables[id].seat, middle: id => tables[id].middle,
       open(id = "achi") { at = last = tables[id]; since = 0; ui.atTable({ press: at.press }); at.open(); },
-      update(dt, eye) { since += dt; if (at) still({ x: at.middle[0], z: at.middle[1] }); for (const id of list) tables[id].update(dt, eye); },
+      hosts,
+      update(dt, eye) { since += dt; hosts.update(dt, eye, at); if (at) still({ x: at.middle[0], z: at.middle[1] }); for (const id of list) tables[id].update(dt, eye); },
       frame(eye, look) { at.frame(eye, look); }, label(project) { at?.label(project); },
       forget() { try { localStorage.removeItem(KEY); } catch { /* Nothing was kept. */ } },
       get on() { return !!at; }, get shot() { return at?.shot || ""; }, // a new shot is one short move of the camera
