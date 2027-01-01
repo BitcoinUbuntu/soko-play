@@ -21,7 +21,7 @@
     // Somebody's hand, in their own frame, at a place in the market.
     const to = (c, p) => { const y = c.home.yaw || 0, dx = p[0] - c.home.x, dz = p[2] - c.home.z; return [dx * Math.cos(y) - dz * Math.sin(y), p[1] - (c.home.y || 0), dx * Math.sin(y) + dz * Math.cos(y)]; };
     const BENCH = [1.36, -0.22], bench = (x = BENCH[0], z = BENCH[1]) => { const c = C.adjoa, q = near(c, x, 0, z, -0.42); acts.lay("benchLow", [q[0], world.groundAt(q[0], q[2]), q[2], 0, q[4], 0]); };
-    const sits = (n, c, x, z, tx, tz) => { const p = calls(n, c, x, z, tx, tz); p.act = "sit"; p.seat = 0.45; p.step = 0; p.does = { t: 1e9, way: "legs" }; return p; };
+    const sits = (n, c, x, z, tx, tz) => { const p = calls(n, c, x, z, tx, tz); p.act = "sit"; p.seat = 0.45; p.step = 0; p.onto = true; p.does = { t: 1e9, way: "legs" }; return p; };
     const tongs = (c, keys, far = 1.75) => { acts.play(c, { stays: true, looks: true, keys, things: [{ of: "tongs", keys: [[0, "L"]] }] }); return { ...close(c, near(c, 0.10, 1.16, 0.22), far, 0.30, 0.16), key: KEY(c) }; };
     // Their tips ahead of the hand; turned over, the palm comes up.
     const held = (p, n, to) => SK.acts.brings(cast.vusi, { of: "tongs" }, [0, 0, -0.02], p, [-0.20, -0.25, 0.95], n, [0, 0, 1], to), T1 = held([0.190, 1.170, 0.420], [-0.95, 0.15, -0.20], [-0.30, 0.15, 0.94]), T2 = held([0.190, 1.170, 0.420], [-0.50, 0.80, 0.10], [-0.30, 0.15, 0.94]), T0 = held([0.270, 0.760, 0.170], [-0.98, 0.05, -0.05], [-0.10, -0.75, 0.65]);

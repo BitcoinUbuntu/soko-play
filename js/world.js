@@ -106,9 +106,9 @@
       const b = kit.mesh(); b.box({ size: [1.25, 0.08, 0.5], at: [0, 0.44, 0], color: C.wood }); for (const x of [-0.5, 0.5]) b.box({ size: [0.1, 0.42, 0.4], at: [x, 0.21, 0], color: C.bark }); b.box({ size: [0.98, 0.09, 0.42], at: [0, 0.52, 0], color: "#8a4b2a" }).picture({ patch: P.bao, size: [0.96, 0.41], at: [0, 0.568, 0], rot: [-PI / 2, 0, 0] });
       const f = 0.54, X = (lx, lz) => 3 + lx * Math.cos(f) + lz * Math.sin(f), Z = (lx, lz) => 5 - lx * Math.sin(f) + lz * Math.cos(f);
       put(b.done(), X(-0.74, 0), 0, Z(-0.74, 0), f + PI / 2); solid(X(-0.74, 0), Z(-0.74, 0), 0.62, 0.28, f + PI / 2);
-      put(G.stool(C.wood, C.red), X(-1.52, 0), 0, Z(-1.52, 0)); solid(X(0.2, -0.75), Z(0.2, -0.75), 0.95, 0.18, f);
+      put(G.stool(C.wood, C.red), X(-1.40, 0.66), 0, Z(-1.40, 0.66)); /* beside PoWBoT's place across the board */ solid(X(0.2, -0.75), Z(0.2, -0.75), 0.95, 0.18, f);
       put(G.radio(C.red, 0.4, 0.26, 0), X(0.85, -0.75), 0.46, Z(0.85, -0.75), f); put(G.jar(0.2, 0.46, C.clay, C.cream), X(1.55, -0.9), 0, Z(1.55, -0.9));
-      seats.push({ x: X(-1.52, 0), z: Z(-1.52, 0), yaw: f + PI / 2, h: 0.45 });
+      seats.push({ x: X(-1.40, 0.66), z: Z(-1.40, 0.66), yaw: f + PI / 2, h: 0.45 });
     }
     for (const d of [66, 158, 246, 340]) { const a = d * PI / 180, x = Math.cos(a) * 6.9, z = Math.sin(a) * 6.9, y = PI / 2 - a; solid(x, z, 1.1, 0.2, y); for (const k of [-0.6, 0.55]) seats.push({ x: x + Math.cos(y) * k, z: z - Math.sin(y) * k, yaw: y, h: 0.46 }); }
 

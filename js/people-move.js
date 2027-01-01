@@ -149,16 +149,18 @@
       // Every so often they settle differently: upright with the hands on their legs, hands together, or elbows on the knees.
       const D = p.does; D.t -= dt; if (D.t <= 0) { D.t = 7 + k.r() * 12; D.way = p.skirt ? (k.r() < 0.55 ? "lap" : "legs") : k.r() < 0.4 ? "knees" : k.r() < 0.5 ? "lap" : "legs"; }
       const s = drift(t * 0.31, seed), bow = D.way === "knees" && !p.reads ? 1 : 0; p.bow = (p.bow || 0) + (bow - (p.bow || 0)) * damp(2.4, dt);
-      b.position.x = s * 0.014; b.position.y = p.seat / size + 0.10; b.position.z = 0; b.rotation.y = s * 0.04; b.rotation.z = s * 0.03; put(B, 0, b.rotation.y, b.rotation.z);
+      b.position.x = s * 0.014; const fore = !p.onto ? 0 : p.skirt ? 0.075 : clamp((p.seat / size - 0.46) * 3, 0, 0.10); // short legs on a high seat, and a skirt: nearer the edge
+      b.position.y = p.seat / size + 0.10 + (p.onto ? p.skirt ? 0.030 : 0.060 : 0); /* `onto`: the legs lie on the seat, which is that much below the hip; the others were placed by eye */ if (p.skirt) p.skirt.position.y = p.onto ? 0.035 : 0; b.position.z = fore; b.rotation.y = s * 0.04; b.rotation.z = s * 0.03; put(B, 0, b.rotation.y, b.rotation.z);
       tr.x = 0.03 + p.bow * 0.42 + breath * 0.014 + (p.reads ? 0.10 : drift(t * 0.27, seed + 2) * 0.05); tr.y = look * 0.22 * (1 - p.bow * 0.5); tr.z = -s * 0.055; put(Tt, tr.x, tr.y, tr.z);
       const tap = Math.max(0, Math.sin(t * 6.1)) * 0.20 * smooth(0.25, 0.6, drift(t * 0.19, seed + 6));
-      for (let i = 0; i < 2; i++) { const m = i ? -1 : 1, near = k.odd > 0 === !i; foot(p, i, m * (p.skirt ? 0.075 : 0.10 + k.out * 0.25), 0, (p.skirt ? 0.42 : p.step || 0.385) + (near ? 0.045 : -0.035) * (p.skirt ? 0.4 : 1), k.out, i ? -tap : 0); }
+      for (let i = 0; i < 2; i++) { const m = i ? -1 : 1, near = k.odd > 0 === !i; foot(p, i, m * (p.skirt ? 0.075 : 0.10 + k.out * 0.25), 0, fore + (p.skirt ? 0.42 : p.step || 0.385) + (near ? 0.045 : -0.035) * (p.skirt ? 0.4 : 1), k.out, i ? -tap : 0); }
       // An onion in the left hand and a knife in the right one: slowly along it, quickly back, and the onion turns a little each time.
       let cut = 0, back = 0; if (p.peels) { p.peeling += (p.peels - p.peeling) * damp(3, dt); p.does.way = "lap"; const u = (t * 0.62 + seed) % 1; cut = smooth(0, 0.68, u); back = smooth(0.70, 0.96, u); p.onion.rotation.y = (Math.floor(t * 0.62 + seed) + back) * 0.55; p.peel.rotation.y = -p.onion.rotation.y; p.peel.rotation.x = drift(t * 1.6, seed) * 0.16; }
       for (let i = 0; i < 2; i++) {
         if (p.peels) { const q = p.peeling, s = (cut - back) * q, g = p.hand[i], w = i ? [lerp(0.095, 0.052, q), lerp(0.045, 0.175, q) - s * 0.050, lerp(0.285, 0.330, q) - s * 0.055, 0.85, -0.55, -0.35, lerp(1.2, 0.55, q) + s * 0.25] : [lerp(0.085, 0.040, q), lerp(0.050, 0.120, q), lerp(0.275, 0.285, q), 0.85, -0.6, -0.35, 0.9], e = damp(14, dt); for (let j = 0; j < 7; j++) g[j] += (w[j] - g[j]) * e; const m = i ? -1 : 1, a = shoulder(p, i); H[0] = m * g[0]; H[1] = g[1]; H[2] = g[2]; P[0] = m * g[3]; P[1] = g[4]; P[2] = g[5]; arm(p, a, H, HAND, P, -m * g[6]); continue; }
         const g = p.hand[i], w = p.reads ? (i ? p.table ? [0.045, 0.045, 0.255, 0.55, -1, -0.5, 0] : [0.030, 0.275 + drift(t * 0.5, seed) * 0.012, 0.315, 0.55, -1, -0.5, 0] : [0.105, 0.005, 0.285, 0.6, -0.4, -0.8, 1.45]) : D.way === "knees" ? [0.030, 0.010 + i * 0.022, 0.395, 1, -0.6, -0.1, 0.9] : D.way === "lap" ? [0.022, 0.022 + i * 0.018, 0.205, 0.9, -0.5, -0.5, 1.2] : p.rests || [0.105, 0.018, 0.275, 0.6, -0.4, -0.8, 1.45], e = damp(3.2, dt);
-        for (let j = 0; j < 7; j++) g[j] += (w[j] - g[j]) * e; const m = i ? -1 : 1;
+        const low = !p.onto || p.reads && i ? 0 : p.skirt ? 0.030 : w[2] * -0.165; // the legs slope down to the knees, and the hands go with them
+        for (let j = 0; j < 7; j++) g[j] += (w[j] + (j === 1 ? low : 0) - g[j]) * e; const m = i ? -1 : 1;
         // Those lie on the legs, so they are places from the hips, not from the chest.
         if (p.reads && i) { carry(p, i, g, 0); palm(p.arm[i], m, by(V, Tt, 0, 0.56, 0.12)); } else { const a = shoulder(p, i); H[0] = m * g[0]; H[1] = g[1]; H[2] = g[2]; P[0] = m * g[3]; P[1] = g[4]; P[2] = g[5]; arm(p, a, H, HAND, P, -m * g[6]); }
       }

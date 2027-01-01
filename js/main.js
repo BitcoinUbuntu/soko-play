@@ -355,7 +355,7 @@
   const OWN = {
     // A parasol on the coffee terrace hangs in front of a camera further back than this.
     speciose: { tall: { most: 3.5 } },
-    kito: { wide: { d: 2.0, yaw: 0.55, px: 0.55, bot: [-0.85, 0.2], turn: -0.7 }, tall: { d: 3.0, yaw: 0.55, px: 0.72, py: 0.31, up: 0.22, bot: [-0.66, 0.1], turn: -1.2 }, side: { d: 2.1, yaw: 0.55, px: 0.40, bot: [-0.9, 0.1], turn: -0.7 } },
+    kito: { wide: { d: 2.0, yaw: 0.72, px: 0.55, bot: [-1.44, -0.34], turn: -0.55, pay: [-1.44, -0.34, -1.2] }, tall: { d: 3.0, yaw: 0.80, px: 0.74, py: 0.31, up: 0.22, bot: [-1.50, -0.30], turn: -0.9, pay: [-1.50, -0.30, -1.4] }, side: { d: 2.1, yaw: 0.72, px: 0.40, bot: [-1.44, -0.34], turn: -0.55, pay: [-1.44, -0.34, -1.2] } }, // across the board from him, like whoever plays
     adjoa: { wide: { up: 0.21 } }
   };
   const recipes = new Map();

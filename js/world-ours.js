@@ -89,7 +89,7 @@
     shop("salon", 14.4, 28.1, -2.128, 4.7, 0.9, 2.32, { folk: [[0.5, -1.9, 0.4, "browse"]], things: [["stool-red", -1.6, -0.75, 0, 0]] }),
     shop("duka", 11.9, 32.1, -2.128, 3.95, 0.8, 2.08, { folk: [[-0.4, -1.6, 0, "browse"], [0.5, -1.9, 0.3, "stand", true]], things: [["coolbox", 1.35, -0.75, 0.1, 0]] }),
     shop("chemist", -16.95, 23.5, 2.128, 5.04, 1.2, 2.54, { folk: [[1.2, -2.0, 0.3, "browse"]] }),
-    shop("kiosk", -11.6, 12.8, 2.4, 2.2, 0.6, 1.53, { folk: [[0.2, -1.5, 0, "browse"]] }), shop("bakery", 11.8, 12.2, -2.4, 1.9, 0.5, 0.86, { folk: [[0.2, -1.5, 0, "browse"]] }),
+    shop("kiosk", -11.6, 12.8, 2.4, 2.2, 0.6, 1.53, { folk: [[0.2, -1.5, 0, "browse"]] }), shop("bakery", 8.5, 14.0, 2.45, 1.9, 0.5, 0.86, { folk: [[0.2, -1.5, 0, "browse"]] }),
     shop("moneybooth", 13.6, 39.8, PI, 2.4, 0.5, 1.6, { folk: [[0, -1.5, 0, "browse"], [0.9, -2.0, 0.2, "stand"]] }),
 
     // The south side of town, either side of the gate.
