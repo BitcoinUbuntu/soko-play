@@ -5,7 +5,7 @@
   "use strict";
   const SK = window.SK;
   const { clamp, lerp, damp, smooth, turn, vec, node, add } = SK.math;
-  const SAVE_KEY = "soko.save.1", HOME = "https://oogabooga.land/";
+  const SAVE_KEY = "soko.save.1";
   const TOP = 5.4, RUN = 2.1, GATHER = 9.5, HALT = 11, REACH = 3.0, FOV = 0.82, EYE_LOW = 0.35;
   // Where the sun stands with 0 to 7 stalls taking bitcoin.
   const DAYS = [0.03, 0.16, 0.30, 0.46, 0.62, 0.76, 0.88, 1], HOURS = ["first light", "early morning", "mid-morning", "midday", "afternoon", "late afternoon", "sunset", "night"];
@@ -205,12 +205,10 @@
   actions.push({ kind: "video", id: "all", text: "Watch the night cinema" });
   if (world.stalls.ziada?.screen) actions.push({ kind: "video", id: "latest", text: "Watch the latest from every country" });
   for (const id of games.list) actions.push({ kind: "game", id, text: "Play " + games.names[id] });
-  actions.push({ kind: "gate", id: "gate", text: "Leave for Ooga Booga Land" });
   const act = a => {
     if (a.kind === "talk") talk(a.id);
     else if (a.kind === "game") { me.yaw = Math.atan2(games.middle(a.id)[0] - me.x, games.middle(a.id)[1] - me.z); me.speed = way.x = way.v = 0; held.clear(); near = null; games.open(a.id); }
     else if (a.kind === "video") { audio.cue("page"); ui.videos(a.id === "latest" ? "all" : a.id); }
-    else { write(); const link = document.createElement("a"); link.href = HOME; link.click(); }
   };
   // Whoever has just been spoken to is not offered again until PoWBoT has moved off a little.
   const said = { id: null, x: 0, z: 0 };
@@ -223,7 +221,7 @@
       if (a.kind === "talk") {
         if (a.id === "professor" && !cast.professor.node.visible) { x = 0; z = -31; a.text = "Look at the poster"; }
         else { const f = frontOf(a.id), p = placeOf(a.id); a.text = "Talk to " + NAMES[a.id]; x = f ? f.x : p.x; z = f ? f.z : p.z; r = f ? 2.4 : 2.6; }
-      } else if (a.kind === "gate") { x = 0; z = 43; r = 1.9; }
+      }
       else if (a.kind === "game") { const s = games.seat(a.id); x = s[0]; z = s[2]; r = 1.5; }
       else if (a.id === "all") { x = 12; z = -32; r = 3.4; bias = 0.5; }
       else {
