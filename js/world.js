@@ -82,20 +82,8 @@
         lake(1.30, 0.0150, "#b9774a", 6, 0.03 * r, 0.02 * r); lake(1.14, 0.0165, "#97593a", 6, 0.02 * r); lake(1, 0.0180, "#5fabbd", 7); lake(0.70, 0.0195, "#86c9d3", 7, -0.10 * r, -0.07 * r * s);
         streak(-0.18 * r, -0.16 * r * s, 0.36 * r, 0.055 * r, 0.0210, "#d3f0ee"); streak(0.10 * r, 0.10 * r * s, 0.24 * r, 0.038 * r, 0.0210, "#d3f0ee"); streak(-0.30 * r, 0.30 * r * s, 0.12 * r, 0.026 * r, 0.0210, "#b7e2e4"); }
 
-      // The plaza floor: broken tile laid in rings round the baobab, one ring for every year the market argued about it.
-      const ring = (r0, r1, n, y, ca, cb, kind, i0, cx = 0, cz = 0) => {
-        const a = hex(ca), b = hex(cb), off = p => [p[0] + cx, p[1] + cz], base = G.circle(r1, 48).map(off), hole = G.circle(Math.max(0.01, r0), 48).map(off);
-        for (let i = 0; i < 48; i++) { const j = (i + 1) % 48; const q = [[hole[i][0], hole[i][1]], [base[i][0], base[i][1]], [base[j][0], base[j][1]], [hole[j][0], hole[j][1]]]; ground.flat(q, y, a, i0); }
-        const at = (r, t) => [cx + Math.cos(t) * r, cz + Math.sin(t) * r], m = (r0 + r1) / 2, e = (r1 - r0) * 0.12;
-        for (let i = 0; i < n; i++) { const t = TAU * i / n, w = TAU / n;
-          if (kind === "tooth") ground.flat([at(r0 + e, t), at(r1 - e, t + w / 2), at(r0 + e, t + w)], y + 0.003, b, i0 + 1);
-          else if (kind === "gem") ground.flat([at(r0 + e, t + w / 2), at(m, t + w * 0.95), at(r1 - e, t + w / 2), at(m, t + w * 0.05)], y + 0.003, b, i0 + 1);
-          else if (kind === "check") { if (i % 2) ground.flat([at(r0, t), at(r1, t), at(r1, t + w), at(r0, t + w)], y + 0.003, b, i0 + 1); }
-          else { const [x, z] = at(m, t); ground.flat(G.circle((r1 - r0) * 0.30, 9).map(p => [p[0] + x, p[1] + z]), y + 0.003, b, i0 + 1); } }
-      };
-      ring(2.2, 4.0, 22, 0.022, "#d8432e", "#ffc233", "tooth", 20); ring(4.0, 4.45, 56, 0.022, "#fff1d6", "#2b1a33", "check", 24); ring(4.45, 6.1, 24, 0.022, "#17918a", "#ffe08a", "gem", 28); ring(6.1, 6.5, 40, 0.022, "#fff1d6", "#e8432e", "dot", 32); ring(6.5, 7.9, 30, 0.022, "#4a2a78", "#ff8a3d", "tooth", 36); ring(7.9, 8.4, 64, 0.022, "#ffc233", "#2b1a33", "check", 40);
-      // And a smaller one to be welcomed on.
-      ring(0, 0.9, 1, 0.022, "#ffc233", "#ffc233", "check", 50, 0, 39.6); ring(0.9, 1.9, 12, 0.022, "#d8432e", "#fff1d6", "tooth", 54, 0, 39.6); ring(1.9, 2.5, 20, 0.022, "#17918a", "#ffe08a", "gem", 58, 0, 39.6); ring(2.5, 2.8, 32, 0.022, "#fff1d6", "#2b1a33", "check", 62, 0, 39.6);
+      // Two floors of broken tile (world-floors.js): the plaza round the baobab, and a welcome at the gate, read on the first picture of the game.
+      G.floor(SK.floors.plaza, ground, 0, 0.022, 0, 20); G.floor(SK.floors.welcome, ground, 0, 0.022, 39.6, 54);
     }
     add(root, node({ geometry: ground.done(), fixed: true, castShadow: false }));
 
@@ -224,7 +212,7 @@
       put(G.near.soda(C.red), 7.6, 0, -30, 0.3, 1, null, key); put(G.drum(C.sky), 17.2, 0, -35.2, 0, 1, null, key); round(17.2, -35.2, 0.35);
     }
 
-    // ---- the gate, the portal, the notice board ----------------------------------------------------------------------
+    // ---- the gate and the portal ------------------------------------------------------------------------------
     const portal = [];
     {
       const k = kit.mesh(), key = "gate", z = 44;
@@ -253,9 +241,6 @@
       add(root, node({ geometry: face, position: vec(0, 2.6, z), fixed: true, castShadow: false }));
       for (const [g, dz, rate] of [[spiral(0.25, 2.3, 5, 2.6, 0.30, "#17a69b", 60), 0.05, 0.35], [spiral(0.15, 2.0, 4, 3.4, 0.22, "#ff5d8f", 80), 0.08, 0.62], [spiral(0.1, 1.5, 3, 4.2, 0.2, "#ffd35c", 90), 0.11, 1.0], [spiral(0.05, 0.8, 3, 3.6, 0.3, "#fff6e0", 100), 0.14, 1.7]]) for (const s of [-1, 1]) { const n = node({ geometry: g, position: vec(0, 2.6, z + s * dz), castShadow: false }); portal.push({ n, rate }); add(root, n); }
       lamp(0, 2.6, z - 1.6, 7, 0.35, 0.85, 0.85);
-      // Notice board, facing people as they come in.
-      const b = kit.mesh(); b.box({ size: [3.5, 1.98, 0.1], at: [0, 1.75, 0], color: C.brick }).picture({ patch: P.notices, w: 3.36, at: [0, 1.75, 0.056] }); for (const x of [-1.5, 1.5]) b.box({ size: [0.14, 3.1, 0.14], at: [x, 1.55, -0.1], color: C.bark }); b.box({ size: [4.1, 0.1, 0.6], at: [0, 3.02, 0.28], rot: [0.35, 0, 0], color: C.teal }).box({ size: [4.1, 0.1, 0.6], at: [0, 3.02, -0.26], rot: [-0.35, 0, 0], color: C.deep });
-      b.box({ size: [3.5, 1.98, 0.02], at: [0, 1.75, -0.06], color: C.plank }).picture({ patch: P.poster1, w: 1.0, at: [-0.9, 1.75, -0.08], rot: [0, PI, 0.05] }).picture({ patch: P.poster2, w: 1.0, at: [0.3, 1.72, -0.08], rot: [0, PI, -0.06] }).picture({ patch: P.poster3, w: 1.0, at: [1.05, 1.78, -0.075], rot: [0, PI, 0.08] }); put(b.done(), 6.6, 0, 37.2, -0.45, 1, { glow: 0.2 }); solid(6.6, 37.2, 1.8, 0.2, -0.45); put(G.near.can(C.pink, C.leaf, 0, 9), 8.4, 0, 38.2); put(G.stool(), 4.9, 0, 36.2); lamp(6, 2.9, 38.4, 4.5, 1, 0.7, 0.4);
     }
 
     // The stalls, shops and carts are ours: world-ours.js.
@@ -324,7 +309,8 @@
     add(root, bulbs);
     const wire = (a, b, sag, r = 0.016, c = C.ink) => { const n = 10; put(kit.mesh().tube({ path: Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return [lerp(a[0], b[0], u), lerp(a[1], b[1], u) - 4 * sag * u * (1 - u), lerp(a[2], b[2], u)]; }), r, sides: 3, color: c }).done(), 0, 0, 0, 0, 1, null, `wire${Math.floor((a[0] + b[0] + 100) / 70)}${Math.floor((a[2] + b[2] + 100) / 70)}`); };
     const string = (a, b, sag = 0.9) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(4, Math.round(l / 1.15)), s = { on: 0, set: false, list: [], x: (a[0] + b[0]) / 2, z: (a[2] + b[2]) / 2, group: node({ fixed: true }) }; strings.push(s); add(bulbs, s.group); wire(a, b, sag); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, nd = node({ geometry: bulbShape, position: vec(lerp(a[0], b[0], u), lerp(a[1], b[1], u) - 4 * sag * u * (1 - u), lerp(a[2], b[2], u)), scale: vec(0.8, 0.8, 0.8), tint: BULB[(i + strings.length) % 6], fixed: true, castShadow: false }); s.list.push(nd); add(s.group, nd); } if (l > 5) lamp((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag - 0.4, (a[2] + b[2]) / 2, 7.5, 0.95, 0.60, 0.30, false, s); };
-    const pole = (x, z, h = 5) => { put(G.pole(h, "#17807a"), x, 0, z); round(x, z, 0.24); return [x, h - 0.05, z]; };
+    // A pole stays where a stall of ours stands round it: the lights hang from it.
+    const pole = (x, z, h = 5) => { put(G.pole(h, "#17807a"), x, 0, z, 0, 1, null, `${Math.floor((x + 48) / 19)},${Math.floor((z + 48) / 19)}`); solids.push({ x, z, hw: 0, hd: 0, c: 1, s: 0, r: 0.24 }); return [x, h - 0.05, z]; };
     {
       const plaza = [24, 63, 117, 160, 197, 247, 293, 338].map(d => { const a = d * PI / 180; return pole(Math.cos(a) * 13.2, Math.sin(a) * 13.2, 5.4); });
       plaza.forEach((p, i) => { const a = Math.atan2(p[2], p[0]); string([Math.cos(a) * 2.0, 7.1, Math.sin(a) * 2.0], p, 1.0); const q = plaza[(i + 1) % 8]; string(p, q, 1.0); });
@@ -336,7 +322,7 @@
       for (const [i, y] of [[1, 4.9], [3, 4.9]]) put(G.flagLine(8.2, 0.5, [C.yellow, C.red, C.teal, C.cream, C.pink, C.cobalt], 0.42), L[i][0], y, L[i][2], 0, 1, null, "wire");
       // Over the lane at the station, from the shops' backs to posts by the line.
       const S = [-24, -15.2, -6.4].map(x => pole(x, -57.5, 5.2)), B = [[-19.8, 4.3, -46.75], [-11.2, 4.3, -47.3]]; string(S[0], B[0], 0.7); string(B[0], S[1], 0.7); string(S[1], B[1], 0.7); string(B[1], S[2], 0.7);
-      const far = [pole(26, 26, 5.4), pole(36.4, 34.0, 5.4), pole(16.6, 39.6, 5.4), pole(-29, 30, 5), pole(-20, 37.4, 5), pole(33.8, 12.6, 5.2), pole(35.4, -3.4, 5.2), pole(31.4, -15.9, 5.2)]; string(far[0], far[1], 1); string(far[1], far[2], 1); string(far[2], far[0], 1); string(far[3], far[4], 1); string(far[3], [-35.6, 4.6, 26.6], 0.4); string(far[5], far[6], 1.2); string(far[6], far[7], 1.4);
+      const far = [pole(26, 26, 5.4), pole(36.4, 34.0, 5.4), pole(19.5, 39.7, 5.4), pole(-29, 30, 5), pole(-20, 37.4, 5), pole(33.8, 12.6, 5.2), pole(35.4, -3.4, 5.2), pole(31.4, -15.9, 5.2)]; string(far[0], far[1], 1); string(far[1], far[2], 1); string(far[2], far[0], 1); string(far[3], far[4], 1); string(far[3], [-35.6, 4.6, 26.6], 0.4); string(far[5], far[6], 1.2); string(far[6], far[7], 1.4);
       // The grid, such as it is.
       const U = [[-42.6, 37.55], [-42.8, 12], [-42.6, -6.1], [-21.35, -41.6], [21.9, -41.3], [43, -32.55], [43, -8.9], [42.8, 23.95], [44.1, 43.0], [14.75, 44.4], [-16.25, 44.4]].map(([x, z], i) => { put(G.utility(8.4), x, 0, z, i > 2 && i < 5 || i > 8 ? E : 0); round(x, z, 0.25); return [x, 8.1, z]; });
       for (let i = 0; i < U.length; i++) { if (i === 9) continue; const a = U[i], b = U[(i + 1) % U.length]; wire(a, b, 1.1, 0.02); wire([a[0], a[1] - 0.65, a[2]], [b[0], b[1] - 0.65, b[2]], 1.4, 0.02); }

@@ -52,14 +52,25 @@
     return { head: h("div.gt-head", null, h("h2", null, SK.ui.letters(title)), button), button, open, close, hello() { if (!tally.told) open(true); }, drop() { if (!panel) return; panel.remove(); panel = null; card().classList.remove("telling"); },
       get on() { return !!panel; }, press(verb, done) { if (verb === "back" && first) return done(); if (verb === "back" || verb === "act") close(); } };
   };
+  // What you have, in the corner at the top right of every game, whatever the card beside the board says: Ooga bucks, and with `sats` bitcoin too.
+  // It gives a start whenever it changes, up when you win and down when you pay.
+  const holding = (story, sats) => {
+    const { h } = SK.ui, t = W.table, rows = [["bucks", t.bucks], ...(sats ? [["sats", t.sats]] : [])].map(([key, name]) => ({ key, name, b: h("b"), n: null }));
+    const node = h("div.have", { role: "group" }, rows.map((r, i) => h("p", null, i ? SK.ui.icon("coin") : h("img", { src: "art/bag/ooga-bucks.webp", alt: "" }), r.b, h("span", null, r.name))));
+    return { node, show() {
+      for (const r of rows) { const n = story()[r.key]; if (n === r.n) continue; if (r.n !== null) { const p = r.b.parentNode; p.className = ""; void p.offsetWidth; p.className = n > r.n ? "up" : "down"; } r.n = n; r.b.textContent = n.toLocaleString("en-US"); }
+      node.setAttribute("aria-label", `${t.have}: ${rows.map(r => `${r.b.textContent} ${r.name}`).join(", ")}`);
+    } };
+  };
   // The bet on a game: everybody puts in the same, and the winner takes the pot. How much: BETS in js/games-world.js. The purse is the story's.
   const wager = (id, story) => {
-    const { h } = SK.ui, [bet, seats] = SK.games.BETS[id], t = W.table, v = { bet, pot: bet * seats }, cell = name => h("span", null, name, " ", h("b")), cells = [t.bet, t.pot, t.have].map(cell), line = h("p.purse", null, cells);
-    return { v, line, get on() { return story().betOn(id) !== undefined; }, get own() { return story().betOn(id) || 0; }, get short() { return story().bucks < bet; },
-      show() { [bet, bet * seats, story().bucks].forEach((n, i) => { cells[i].lastChild.textContent = n.toLocaleString("en-US"); }); },
-      put() { story().placeBet(id, bet); }, live() { story().playBet(id); }, gone: () => story().goneBet(id), win() { story().endBet(id, bet * seats); }, lose() { story().endBet(id, 0); }, back() { story().endBet(id, story().betOn(id) || 0); } };
+    const { h } = SK.ui, [bet, seats] = SK.games.BETS[id], t = W.table, v = { bet, pot: bet * seats }, cell = name => h("span", null, name, " ", h("b")), cells = [t.bet, t.pot].map(cell), line = h("p.purse", null, cells), have = holding(story);
+    return { v, line, have: have.node, get on() { return story().betOn(id) !== undefined; }, get own() { return story().betOn(id) || 0; }, get short() { return story().bucks < bet; }, // then there is no game: only Lucky, with the three cards, gives anything away
+      get broke() { return [...W[id].short.say, ...(story().has("game.shark.gift") ? [] : [["*", t.first]])]; },
+      show() { [bet, bet * seats].forEach((n, i) => { cells[i].lastChild.textContent = n.toLocaleString("en-US"); }); have.show(); },
+      put: () => story().placeBet(id, bet), live() { story().playBet(id); }, gone: () => story().goneBet(id), win() { story().endBet(id, bet * seats); }, lose() { story().endBet(id, 0); }, back() { story().endBet(id, story().betOn(id) || 0); } };
   };
-  const talk = { fill, tell, teach, turnOf, wager, goodbye: (ui, moment) => { const l = moment.say[0]; ui.toast("note", fill(W.table.bye, { who: W.people[l[0]].name }), l[1]); } };
+  const talk = { fill, tell, teach, turnOf, wager, holding, goodbye: (ui, moment) => { const l = moment.say[0]; ui.toast("note", fill(W.table.bye, { who: W.people[l[0]].name }), l[1]); } };
 
   let tallies = {}; try { tallies = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch { /* Nothing was kept. */ }
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(tallies)); } catch { /* For this visit only. */ } };
@@ -70,7 +81,7 @@
     const at = (x, y, up = 0) => [place.at[0] + x * cos - y * sin, top + up, place.at[1] - x * sin - y * cos];
     // The eye over the board: as near as the whole of it fits in the room the card leaves.
     let room = null, lens = FOV;
-    const aim = () => { if (!room || room.w !== innerWidth || room.h !== innerHeight) { const r = card().getBoundingClientRect(), W = innerWidth, H = innerHeight, tall = ui.shape === "tall"; room = { w: W, h: H, x0: tall ? 0 : r.right, x1: W, y0: tall ? 8 : 0, y1: tall ? r.top : H }; } return room; };
+    const aim = () => { if (!room || room.w !== innerWidth || room.h !== innerHeight) { const r = card().getBoundingClientRect(), W = innerWidth, H = innerHeight, tall = ui.shape === "tall", top = tall && card().parentNode?.querySelector(".have")?.getBoundingClientRect().bottom || 0; room = { w: W, h: H, x0: tall ? 0 : r.right, x1: W, y0: tall ? top + 8 : 0, y1: tall ? r.top : H }; } return room; };
     // view: what to look at, if it isn't the board: { half: [x, y], mid: [x, y, up], pitch, far, tall: the same for an upright phone }. far: no farther off than this, under a roof; then the lens gets wider.
     const frame = (eye, look, view = K) => {
       if (view.tall && ui.shape === "tall") view = view.tall;
@@ -101,13 +112,13 @@
     const voice = (lines, mood) => host?.voice(lines, mood);
 
     // ---- The card beside the board, and a button on every point ----
-    const status = h("p.status", { role: "status" }), again = h("button.btn.wide", { onclick: () => next(), hidden: true }, t0.again), leaveB = h("button.btn", { onclick: () => done() }, t0.leave);
+    const status = h("p.status", { role: "status" }), again = h("button.btn.wide", { onclick: () => next(), hidden: true }), leaveB = h("button.btn", { onclick: () => done() }, t0.leave);
     const side = (who, name) => h("div.side", { "data-who": who }, h("i", { "aria-hidden": "true" }), h("b", null, name), h("span", null, "0"));
-    const pot = wager(id, story), rest0 = () => pot.on ? card : again;
+    const pot = wager(id, story), rest0 = () => pot.on || again.hidden ? card : again;
     const how = teach({ id, card: () => card, title: K.name, tally, keep, fresh, v: pot.v, back: () => rest0().focus({ preventScroll: true }) }), mine = side(1, t0.you), theirs = side(2, K.foe);
     const card = h("section.table-card", { "aria-label": K.name, tabindex: "-1" }, how.head, h("p.rule", null, K.rule), h("div.sides", null, mine, theirs), pot.line, status, h("div.ends", null, again, leaveB));
     const spots = points.map((_, i) => h("button.spot", { "data-i": i }));
-    const box = h("div.table", { hidden: true, "data-game": id }, h("div.spots", { role: "group", "aria-label": t0.board }, spots), card);
+    const box = h("div.table", { hidden: true, "data-game": id }, h("div.spots", { role: "group", "aria-label": t0.board }, spots), card, pot.have);
     const pieceOn = i => pieces.find(p => p.on === i), mayGo = from => R.moves(game).filter(m => m[0] === from).map(m => m[1]);
     const yours = () => on && game && !game.over && pot.on && game.turn === 1, moving = () => yours() && !game.shoot && (K.both || !R.placing(game));
     const show = () => {
@@ -123,12 +134,12 @@
       const e = o && K.ends[o.why], first = id !== "mora" && !game.on.some(Boolean), few = K.soon && game.quiet >= R.QUIET ? " " + fill(K.soon, { n: Math.ceil((R.QUIET * 2 - game.quiet) / 2) }) : "";
       const text = o ? (Array.isArray(e) ? e[(o.who || 3) - 1] : e) + settled : wait ? (settled ? settled + " " : "") + fill(t0.offer, pot.v) : game.turn === 2 ? game.shoot ? marked ? K.picks : K.takes : (game.robbed ? K.robbed + " " : "") + fill(first && tally.why ? t0.foeFirst : t0.thinks, K)
         : game.shoot ? K.take : (took ? K.took + " " : first && tally.why ? t0.youFirst + " " : "") + (picked !== null ? t0.where : put ? K.left(game) === 1 ? K.put1 : K.put : K.fly && R.flying(game) ? K.fly : K.pick) + few;
-      const broke = (o || wait) && pot.short && w.short.say; // the host puts it in for him
+      const broke = (o || wait) && pot.short && pot.broke;
       tell(status, o ? [["*", text], ...(broke || line || [])] : [...(!broke && line || []), ["*", text], ...(broke || [])], pot.v); pot.show();
       card.dataset.end = o ? o.who === 1 ? "won" : o.who ? "lost" : "even" : "";
       mine.classList.toggle("turn", !o && !wait && game.turn === 1); theirs.classList.toggle("turn", !o && !wait && game.turn === 2);
-      mine.lastChild.textContent = tally.won; theirs.lastChild.textContent = tally.lost; again.hidden = !o && !wait && !back; again.classList.toggle("wide", !!(o || wait)); // giving up isn't the button to go for
-      again.textContent = fill(o ? pot.short ? t0.again : t0.againFor : wait ? pot.short ? t0.play : t0.put : pot.own ? t0.giveUp : t0.giveUpFree, pot.v);
+      mine.lastChild.textContent = tally.won; theirs.lastChild.textContent = tally.lost; again.hidden = o || wait ? pot.short : !back; again.classList.toggle("wide", !!(o || wait)); // giving up isn't the button to go for
+      again.textContent = fill(o ? t0.againFor : wait ? t0.put : t0.giveUp, pot.v);
     };
 
     // ---- A game ----
@@ -140,14 +151,14 @@
     };
     // Puts in the bet and plays. In the middle of a game it is giving up: the pot goes to the other side, and the board is cleared for the next bet.
     const next = () => {
-      line = null; const quits = pot.on && !game.over; settled = "";
+      const quits = pot.on && !game.over; if (!quits && pot.short) return; line = null; settled = "";
       if (quits) { pot.lose(); tally.games++; tally.lost++; tally.next = 1; tally.why = "lost"; keep(); settled = fill(t0.gaveUp, K); hear("trustDown"); } else { pot.put(); hear("tap"); }
       begin();
     };
     const after = () => {
       picked = null; if (game.turn === 2 && !game.over) wonder();
       if (game.over) { const w = game.over.who; tally.games++; tally.next = 3 - (w || began); tally.why = w ? "lost" : ""; const mine = pot.own; if (w) learn(w === 1 ? 0.12 : -0.1); if (w === 1) pot.win(); else if (w) pot.lose(); else pot.back(); settled = w === 1 ? " " + fill(t0.won, pot.v) : w ? " " + fill(t0.lost, K) : mine ? " " + fill(t0.even, pot.v) : ""; if (w === 1) { tally.won++; } else if (w) tally.lost++; keep(); back = false; line = w === 1 ? turnOf(W[id].win, tally.won - 1) : w ? turnOf(W[id].lose, tally.lost - 1) : W[id].draw.say; voice(line, w ? "happy" : "neutral"); glad = { t: -HOP - 0.1, who: w, row: game.over.row || game.over.why === "few" && game.row || [], rang: false }; }
-      else if (game.turn === 2) line = null; show(); if (game.over) again.focus({ preventScroll: true });
+      else if (game.turn === 2) line = null; show(); if (game.over) rest0().focus({ preventScroll: true });
     };
     const make = m => {
       const who = game.turn, next = R.play(game, m); if (!next) return; pot.live();
@@ -193,7 +204,7 @@
       if (how.on) return how.press(verb, done);
       if (verb === "back") return done();
       const a = document.activeElement, i = spots.indexOf(a), way = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] }[verb], button = again.hidden ? leaveB : again;
-      if (verb === "act") { if (a && a !== card && box.contains(a)) a.click(); else (pot.on ? spots[K.begin] : again).focus(); return; }
+      if (verb === "act") { if (a && a !== card && box.contains(a)) a.click(); else (pot.on ? spots[K.begin] : button).focus(); return; }
       if (!way) return;
       if (i < 0) { if (a === how.button) return (way[1] < 0 ? button : spots[K.begin]).focus(); if (verb === "up" && (a === leaveB || a === again)) return how.button.focus(); if (a !== card && card.contains(a) && !again.hidden && !(way[0] > 0)) return (a === again ? leaveB : again).focus(); return spots[K.begin].focus(); }
       // The nearest point that way; straight on counts for more than aside.

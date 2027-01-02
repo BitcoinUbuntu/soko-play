@@ -138,6 +138,23 @@ a { color: var(--ink); font-weight: 700; text-decoration-thickness: 2px; text-un
 .table-card .status { min-height: 2.85em; font-weight: 800; font-size: 1.1rem; line-height: 1.3; }
 .table-card .purse { display: flex; justify-content: space-between; gap: 4px 10px; padding: .3em .6em; border: 2px dashed var(--ink); border-radius: 3px 8px 4px 6px; font-weight: 700; font-size: .95rem; white-space: nowrap; }
 .table-card .purse b { font-weight: 900; }
+/* What you have to play with: in the corner of the screen at every game */
+.have { position: absolute; top: calc(var(--t) + 14px); right: calc(var(--r) + 20px); display: grid; gap: 4px; padding: 8px 16px 8px 12px; border: var(--line) solid var(--ink); border-radius: 4px 12px 5px 10px; background: var(--paper); box-shadow: 5px 5px 0 var(--ink); }
+.have p { display: grid; grid-template-columns: 72px auto 1fr; align-items: center; gap: .5em; margin: 0; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.have img { width: 72px; height: auto; }
+.have .icon { width: 30px; height: 30px; justify-self: center; fill: var(--gold); stroke: var(--ink); stroke-width: 1.6; }
+.have b { min-width: 1.6em; font-size: 2rem; font-weight: 900; text-align: right; font-variant-numeric: tabular-nums; }
+.have .up b { color: #0b6b66; animation: have-up .7s cubic-bezier(.2, 1.5, .5, 1); }
+.have .down b { animation: have-down .5s ease-out; }
+@keyframes have-up { 30% { scale: 1.45; } }
+@keyframes have-down { 25% { scale: .8; translate: 0 5px; color: var(--red); } }
+[data-shape="tall"] .have, .have:has(p + p) { gap: 0; }
+[data-shape="tall"] .have { top: calc(var(--t) + 8px); right: calc(var(--r) + 12px); padding: 4px 12px 4px 8px; }
+[data-shape="tall"] .have p { grid-template-columns: 40px auto 1fr; }
+[data-shape="tall"] .have img { width: 40px; }
+[data-shape="tall"] .have b { font-size: 1.3rem; }
+[data-shape="tall"] .have .icon { width: 22px; height: 22px; }
+@media (max-height: 520px) { .have { top: calc(var(--t) + 6px); right: calc(var(--r) + 10px); padding: 3px 10px 3px 7px; } .have p { grid-template-columns: 34px auto 1fr; font-size: .85rem; } .have img { width: 34px; } .have b { font-size: 1.15rem; } .have .icon { width: 20px; height: 20px; } }
 @media (max-height: 800px) { [data-game="spar"] .table-card:has(li .ok) .rule { display: none; } } /* the envelope's slip needs the room */
 @media (max-height: 520px) { .table-card .purse { padding: .15em .5em; font-size: .88rem; } [data-game="spar"] .table-card .rule, [data-game="spar"] .table-card.gt-over .sides { display: none; } }
 .table-card[data-end="won"] .status { color: #0b6b66; }

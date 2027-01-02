@@ -312,6 +312,12 @@
     for (const [c, n] of M.colours) { const col = hex(c); for (let i = 0; i < n; i += 3) { const a = [0, 1, 2].map(() => g.v(at[v++] * k - wide / 2, at[v++] * k, 0, 0, 0, 1, col, look)); g.tri(...a); } }
     return g.done();
   };
+  // A floor of broken tile (world-floors.js), its middle at x, z: the cement at height y, the tiles a hair above it. Packed like a wall painting, its far side away from +z.
+  const floor = (F, g, x, y, z, ink) => {
+    const bytes = Uint8Array.from(atob(F.data), c => c.charCodeAt(0)), at = new Uint16Array(bytes.buffer), k = F.size / F.dots, h = F.size / 2; let v = 0;
+    for (const [c, n] of F.colours) { const col = hex(c); for (let i = 0; i < n; i += 3) { const up = v / 2 < F.base ? y : y + 0.003, a = [0, 1, 2].map(() => g.v(x + at[v++] * k - h, up, z + h - at[v++] * k, 0, 1, 0, col, ink)); g.tri(...a); } }
+    return g;
+  };
   const pump = once(function pump() { const k = M().cyl({ r: 1.5, h: 0.18, at: [0, 0.09, 0], sides: 18, color: "#c9b79c" }).cyl({ r: 0.12, h: 1.2, at: [0, 0.7, 0], sides: 9, color: C.cobalt }).box({ size: [0.3, 0.42, 0.24], at: [0, 1.42, 0], color: C.cobalt }).tube({ path: [[0, 1.5, 0], [-0.6, 1.66, 0], [-1.3, 1.25, 0]], r: 0.04, sides: 6, color: C.steel }).tube({ path: [[0.1, 1.05, 0], [0.45, 1.05, 0], [0.5, 0.88, 0]], r: 0.05, sides: 6, color: C.cobalt }).cyl({ r: 1.52, h: 0.05, at: [0, 0.16, 0], sides: 18, open: true, color: C.teal }); k.add(jerry(), { at: [0.52, 0.18, 0], scale: 1.05 }); return k.done(); });
   const barberPole = once(function barberPole(h = 2.6) { const k = M().cyl({ r: 0.2, h: 0.14, at: [0, 0.07, 0], sides: 10, color: C.ink }).cyl({ r: 0.05, h: h - 0.9, at: [0, (h - 0.9) / 2, 0], sides: 6, color: C.steel }), n = 9, cols = [C.red, C.cream, C.cobalt, C.cream]; for (let s = 0; s < 4; s++) k.add(sheet({ nu: 1, nv: 14, both: false, flip: true, ink: s + 1, color: cols[s], f: (u, v) => { const a = (s + u) / 4 * TAU + v * 7; return [Math.cos(a) * 0.15, h - 1 + v * 0.9, Math.sin(a) * 0.15]; } })); k.cyl({ r: 0.19, h: 0.1, at: [0, h - 1.02, 0], sides: 10, color: C.yellow }).cyl({ r: 0.19, h: 0.1, at: [0, h - 0.08, 0], sides: 10, color: C.yellow }).ball({ r: 0.14, at: [0, h + 0.08, 0], sides: 9, rings: 5, color: "#fff0b8", glow: 2 }); return k.done(); });
   const stringOfClothes = once(function stringOfClothes(len, seed = 1) {
@@ -427,6 +433,6 @@
   SK.marketProps = {
     C, raw, sheet, merge, place, circle, bounds, bit, GOODS, wheel, frond,
     iron, awning, drape, flagLine, umbrella, crate, soda, sack, lying, heap, basin, cone, bucket, stackBuckets, jerry, drum, tyre, stackTyres, pot, jar, basket, stool, chair, bench, table, radio, bolt, folded, broom, can,
-    painting, speaker, dish, solar, tank, lantern, bicycle, handcart, clump, acacia, mango, palm, banana, tuft, rock, pole, utility, kiosk, barrow, pump, barberPole, stringOfClothes, stand, mat, house, baobab
+    painting, floor, speaker, dish, solar, tank, lantern, bicycle, handcart, clump, acacia, mango, palm, banana, tuft, rock, pole, utility, kiosk, barrow, pump, barberPole, stringOfClothes, stand, mat, house, baobab
   };
 })();

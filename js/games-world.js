@@ -16,13 +16,13 @@
   const ring = (x, z, r) => [x, z, r, r];
 
   const places = [
-    // Under the baobab, on two sides of it: the player's seat looks at the tree. The painted ground there is 2.5 cm up, and a mat lies on it.
-    { at: [-5.22, -1.50], yaw: -1.85, game: "achi", lift: 0.038, things: [["game-mat", 0, 0, -0.012, 0], ["achi-table", 0, 0, 0, 0], ...seats([["stool-plank", 0, 0.62, 4], ["stool-round", 180, 0.72, 0]])],
+    // Under the baobab, on two sides of it: the player's seat looks at the tree. The tiled floor there is 2.5 cm up.
+    { at: [-5.22, -1.50], yaw: -1.85, game: "achi", lift: 0.025, things: [["achi-table", 0, 0, 0, 0], ...seats([["stool-plank", 0, 0.62, 4], ["stool-round", 180, 0.72, 0]])],
       solid: [ring(0, 0, 0.26), [0, -0.62, 0.20, 0.13], ring(0, 0.70, 0.34)], hosts: [[0, 0.78, "teacher", "achi"]] },
-    { at: [2.86, -4.58], yaw: 2.583, game: "mora", lift: 0.038, things: [["game-mat", 0, 0, -0.012, 0], ["morabaraba-table", 0, 0, 0, 0], ...seats([["stool-round", 0, 0.66, 0], ["stool-plank-big", 180, 0.80, -5]])],
+    { at: [2.86, -4.58], yaw: 2.583, game: "mora", lift: 0.025, things: [["morabaraba-table", 0, 0, 0, 0], ...seats([["stool-round", 0, 0.66, 0], ["stool-plank-big", 180, 0.80, -5]])],
       solid: [[0, 0, 0.30, 0.36], ring(0, -0.66, 0.16), ring(0, 0.80, 0.34)], hosts: [[0, 0.88, "farmer", "mora"]] },
     // The near side of the tree: whoever comes up the avenue sees this one first.
-    { at: [-2.2, 5.2], yaw: -0.40, game: "yote", lift: 0.038, things: [["game-mat", 0, 0, -0.012, 0], ["yote-table", 0, 0, 0, 0], ...seats([["stool-plank", 0, 0.68, -4], ["stool-round", 180, 0.90, 0]])],
+    { at: [-2.2, 5.2], yaw: -0.40, game: "yote", lift: 0.025, things: [["yote-table", 0, 0, 0, 0], ...seats([["stool-plank", 0, 0.68, -4], ["stool-round", 180, 0.90, 0]])],
       solid: [[0, 0, 0.35, 0.38], [0, -0.68, 0.20, 0.13], ring(0, 0.82, 0.34)], hosts: [[0, 0.90, "awa", "yote"]] },
     // hosts: who is at the table (js/games-people.js), where, whose lines they say (js/games-words.js), and how far they are turned from looking at its middle.
     // The quiet corner: the honest table in the open...

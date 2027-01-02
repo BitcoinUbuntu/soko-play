@@ -37,7 +37,7 @@
   const INFO = (() => {
     const on = (deg, r, hw, hd) => { const a = deg * PI / 180; return [r * Math.cos(a), r * Math.sin(a), hw, hd, a + PI / 2]; }, each = (r, hw, hd, ...at) => at.map(a => on(a, r, hw, hd));
     return {
-      at: [34, -23.6], yaw: -1.0, glow: 0.36, things: [["infocentre", 0, 0, 0, 0]], seller: [2.45, 3.35, "wrap"], folk: [[-3.55, 1.0, 1.35, "browse"], [-2.5, -2.4, 0.9, "browse"]],
+      at: [34, -23.6], yaw: -1.0, glow: 0.36, tiles: "africa", things: [["infocentre", 0, 0, 0, 0]], seller: [2.45, 3.35, "wrap"], folk: [[-3.55, 1.0, 1.35, "browse"], [-2.5, -2.4, 0.9, "browse"]],
       lamps: [[0, 0, 2.8, 5.5], [-2.75, -1.75, 2.5, 4], [2.75, -1.75, 2.5, 4], [-2.75, 1.75, 2.5, 4], [2.75, 1.75, 2.5, 4]],
       solid: [
         ...Array.from({ length: 24 }, (_, i) => -172.5 + 15 * i).filter(a => Math.abs(Math.abs(a) - 90) > 10).map(a => on(a, 4.89, 0.65, 0.13)),
@@ -177,6 +177,10 @@
     { at: [9.0, 34.6], yaw: 0, things: [["hen", 0, 0, 0, 30], ["hen", 0.75, -0.45, 0, -70], ["chick", 0.25, -0.35, 0, 10], ["chick", 0.02, -0.48, 0, 80], ["chick", 0.42, -0.72, 0, -40]] },
     { at: [18.6, 21.9], yaw: 0.6, things: [["goat", 0, 0, 0, 0], ["goat-black", 0.95, 0.75, 0, -100]], solid: [[0, 0, 0.2, 0.45], [0.95, 0.75, 0.45, 0.2]] },
 
+    // The signpost by the gate, and on it the notice about the goat. It stands where whoever arrives sees it, and the last evening writes on that notice
+    // (`found` in evening.js). The same notice hangs on four light poles: on the way in, before the stage, on the way to Adjoa and at the taxis.
+    bits(2.3, 35.3, -0.2, [["signpost-market"]], [0, 0, 0.35, 0.35]),
+    ...[[-5.99, 11.76, 0.35], [5.16, -12.15, -0.25], [-12.4, 4.51, E - 0.3], [26, 26, -2.5]].map(([x, z, yaw], i) => bits(x, z, yaw, [["goat-notice", 0, 0, [1.16, 1.22, 1.12, 1.2][i]]])),
     // Loose things. Tyres and barrels by the rank and the workshops:
     bits(36.8, 30.5, -E, [["tyre-stack", -0.55, 0.2], ["tyre-pile", 0.3, 0.25, 0, 40], ["car-wheel", 0.95, 0.1, 0, 20]], [0.1, 0.2, 1.1, 0.45]), bits(25.4, 41, PI, [["tyre-pile"], ["car-wheel", 0.75, 0.1, 0, -15]], [0.3, 0, 0.75, 0.4]), bits(-34.6, -4.2, 1.2, [["tyre-pile"]], [0, 0, 0.36, 0.36]),
     bits(-11.6, 28.0, 0.5, [["oil-drum", -0.35, 0], ["oil-drum", 0.3, 0.12, 0, 70]], [0, 0, 0.65, 0.35]), bits(15.9, 33.4, 0, [["oil-drum"]], [0, 0, 0.27, 0.27]), bits(35.6, -5.4, 0.7, [["oil-drum"]], [0, 0, 0.27, 0.27]), bits(40.5, 1.9, -E, [["oil-drum", -0.35, 0, 0, 30], ["oil-drum", 0.3, 0.1]], [0, 0, 0.65, 0.35]),
@@ -441,6 +445,7 @@
             add(joint, part); add(hold, joint); add(root, hold); hold.moves = name === "semaphore"; moving.push({ part, kind: `${name}/${s.name}`, seed: moving.length * 2.4 });
           }
         }
+        if (p.tiles) put(G.floor(SK.floors[p.tiles], G.raw(), 0, 0.084, 0, 61).done(), p.at[0], up, p.at[1], p.yaw, 1, { glow: p.glow || 0.2 }); // broken tile let into its floor
         hang(p, stood, put); signs(p, stood, put);
         for (const [x, y, h, reach] of p.lamps || (p.lamp ? [p.lamp] : [])) { const [a, b] = to(x, y); lamp(a, h, b, reach, 1.0, 0.64, 0.33); }
         if (p.hot) { const [x, y, h, size] = p.hot, [a, b] = to(x, y), [fa, fb] = to(x, y - 0.4); smoke(a, up + h, b, size); lamp(fa, up + h, fb, 3, 1.0, 0.42, 0.14, true); }

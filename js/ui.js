@@ -1244,5 +1244,5 @@
     };
   };
 
-  SK.ui = { create, letters, h };
+  SK.ui = { create, letters, h, icon };
 })();
