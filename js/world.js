@@ -98,11 +98,11 @@
     for (let i = 0; i < 60; i++) { const a = TAU * i / 60; if (LANES.some(l => apart(l, a) < 0.19)) continue; put(G.near.kerb(i % 2 ? "#f0a24a" : "#fff6e6", i % 7), Math.cos(a) * (8.75 + (i % 3) * 0.015), 0, Math.sin(a) * 8.75, -a + PI / 2 + ((i * 7) % 5 - 2) * 0.012); }
 
     // ---- the baobab and Mzee Kito's corner ---------------------------------------------------------------------------
-    const tree = G.baobab();
+    const tree = G.near.baobab();
     add(root, node({ geometry: tree.wood, fixed: true }), node({ geometry: tree.leaf, fixed: true }));
     round(0, 0, 3.0);
     for (const [x, y, z] of [[2.2, 4.4, 1.6], [-2.3, 4.5, 1.2]]) put(G.lantern(2), x, y + 0.6, z);
-    for (const [x, y, z, reach, g, b] of [[0.6, 3.6, 4.6, 9, 0.62, 0.3], [-4.6, 3.4, 0.6, 8, 0.56, 0.3], [4.2, 3.4, -2.6, 8, 0.52, 0.42], [-1.2, 3.4, -4.6, 8, 0.56, 0.34], [3.4, 6.4, 3.6, 8.5, 0.66, 0.34], [-3.8, 6.4, 2.6, 8.5, 0.6, 0.4]]) lamp(x, y, z, reach, 1.1, g, b).bias = 24;
+    for (const [x, y, z, reach, g, b] of [[0.6, 3.6, 4.6, 9, 0.80, 0.46], [-4.6, 3.4, 0.6, 8, 0.76, 0.46], [4.2, 3.4, -2.6, 8, 0.74, 0.54], [-1.2, 3.4, -4.6, 8, 0.76, 0.48], [3.4, 6.4, 3.6, 8.5, 0.84, 0.50], [-3.8, 6.4, 2.6, 8.5, 0.80, 0.54]]) lamp(x, y, z, reach, 1.1, g, b).bias = 24;
     { // The bao board lives on its own bench, close by his right side: he turns to it on his stool. Its seeds are real (js/people-bao.js). A stool waits across from him.
       const b = kit.mesh(); b.box({ size: [1.25, 0.08, 0.5], at: [0, 0.44, 0], color: C.wood }); for (const x of [-0.5, 0.5]) b.box({ size: [0.1, 0.42, 0.4], at: [x, 0.21, 0], color: C.bark }); b.box({ size: [0.98, 0.09, 0.42], at: [0, 0.52, 0], color: "#8a4b2a" }).picture({ patch: P.bao, size: [0.96, 0.41], at: [0, 0.568, 0], rot: [-PI / 2, 0, 0] });
       const f = 0.54, X = (lx, lz) => 3 + lx * Math.cos(f) + lz * Math.sin(f), Z = (lx, lz) => 5 - lx * Math.sin(f) + lz * Math.cos(f);
@@ -318,7 +318,7 @@
     const pole = (x, z, h = 5) => { put(G.pole(h, "#17807a"), x, 0, z, 0, 1, null, `${Math.floor((x + 48) / 19)},${Math.floor((z + 48) / 19)}`); solids.push({ x, z, hw: 0, hd: 0, c: 1, s: 0, r: 0.24 }); return [x, h - 0.05, z]; };
     {
       const plaza = [24, 63, 117, 160, 197, 247, 293, 338].map(d => { const a = d * PI / 180; return pole(Math.cos(a) * 13.2, Math.sin(a) * 13.2, 5.4); });
-      plaza.forEach((p, i) => { const a = Math.atan2(p[2], p[0]); string([Math.cos(a) * 2.0, 7.1, Math.sin(a) * 2.0], p, 1.0); const q = plaza[(i + 1) % 8]; string(p, q, 1.0); });
+      plaza.forEach((p, i) => { const a = Math.atan2(p[2], p[0]); string(tree.hooks[i], p, 1.0); const q = plaza[(i + 1) % 8]; string(p, q, 1.0); });
       const L = [38.5, 32, 25.4, 18].map(z => pole(-4.1, z, 5.2)), R = [38.5, 32, 25.4, 18].map(z => pole(4.1, z, 5.2));
       string([-3.2, 6.6, 43.6], L[0], 0.5); string([3.2, 6.6, 43.6], R[0], 0.5); for (let i = 0; i < 4; i++) { string(L[i], R[i], 0.65); if (i < 3) string(L[i], R[i + 1], 0.9); } string(L[3], plaza[2], 0.6); string(R[3], plaza[1], 0.6);
       const by = (id, x, y, z) => { const q = SPOTS[id], c = Math.cos(q.yaw), e = Math.sin(q.yaw); return [q.x + x * c + z * e, y, q.z - x * e + z * c]; };

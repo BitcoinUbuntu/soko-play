@@ -48,6 +48,51 @@
     return k.done();
   });
 
+  // The great baobab in the middle of the market. Its wood is one skin from root to limb, made in the studio (js/baobab-model.js); twigs, leaves, fruit,
+  // flowers and the cloth are drawn here. Of all baobabs only Africa's hangs its fruit on long stalks: big velvet eggs, green when young and tan when
+  // ripe, one to a stalk, with the dried flower's cap on top; the flowers hang too, white, with a ball of threads.
+  const baobab = () => {
+    const B = SK.baobabModel, wood = M(), leaf = M(), rnd = random(41), bytes = (t, T) => { const b = atob(t), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return new T(a.buffer); };
+    const P = bytes(B.pos, Int16Array), N = bytes(B.nor, Int8Array), T = bytes(B.tri, Uint16Array), I = bytes(B.ink, Uint8Array), TONE = ["#9c897c", "#ab998a", "#7b675d", "#33262b"].map(hex), g = raw(), made = new Map();
+    for (let i = 0; i < B.f; i++) g.tri(...[0, 1, 2].map(j => { const v = T[i * 3 + j], key = v * 256 + I[i]; if (!made.has(key)) { const tone = I[i] >> 4; made.set(key, g.v(P[v * 3] / 2000, P[v * 3 + 1] / 2000, P[v * 3 + 2] / 2000, N[v * 3] / 127, N[v * 3 + 1] / 127, N[v * 3 + 2] / 127, TONE[tone], [1, 1, 30, 31][tone])); } return made.get(key); }));
+    wood.add(g.done());
+    for (const [pts, r, k] of B.twigs) wood.tube({ path: r.map((_, i) => pts.slice(i * 3, i * 3 + 3)), r, sides: 6, color: "#9c897c" });
+    // Wrinkles lie across the way each limb grows, as on an elephant; two iron pegs hold the lanterns.
+    const w = raw(), FOLD = ["#75615a", "#bcab9a"].map(hex); B.wrinkles.forEach(([pale, n, p], i) => { let a, b; for (let j = 0; j < 9; j++) { const q = j * 6, c = w.v(p[q], p[q + 1], p[q + 2], ...n, FOLD[pale], 1), d = w.v(p[q + 3], p[q + 4], p[q + 5], ...n, FOLD[pale], 1); if (j) { const o = (j - 1) * 6, X = [p[q] - p[o], p[q + 1] - p[o + 1], p[q + 2] - p[o + 2]], Y = [p[o + 3] - p[o], p[o + 4] - p[o + 1], p[o + 5] - p[o + 2]], out = (X[1] * Y[2] - X[2] * Y[1]) * n[0] + (X[2] * Y[0] - X[0] * Y[2]) * n[1] + (X[0] * Y[1] - X[1] * Y[0]) * n[2]; if (Math.abs(out) > 1e-9 || j > 1) out > 0 ? w.quad(a, c, d, b) : w.quad(a, b, d, c); } a = c; b = d; } });
+    wood.add(w.done()); for (const [x, y, z, X, Y, Z] of B.pegs) wood.tube({ path: [[x, y, z], [lerp(x, X, 0.9), y + 0.02, lerp(z, Z, 0.9)], [X, Y - 0.01, Z], [X, Y - 0.14, Z]], r: [0.022, 0.020, 0.018, 0.012], sides: 5, color: "#3b2a33" });
+    // The cloth is tied tight: from fold to fold it goes straight across, so it takes the widest of what lies near.
+    const H = B.hull, m = H.r[0].length, girth = (u, y) => { let j = 0; while (j < H.y.length - 2 && y > H.y[j + 1]) j++; const t = clamp((y - H.y[j]) / (H.y[j + 1] - H.y[j])), at = a => lerp(H.r[j][(a % m + m) % m], H.r[j + 1][(a % m + m) % m], t), x = u * m; let best = 0; for (let d = -4; d <= 4; d++) { const a = Math.round(x) + d, w = (a - x) / m * TAU; best = Math.max(best, at(a) * Math.cos(w) + 0.0); } return best; };
+    const soft = (u, y) => { let q = 0; for (let d = -2; d <= 2; d++) q += girth(u + d / 60, y); return q / 5; }, paint = SK.marketPaint();
+    const band = (name, y0, y1, n, ink) => sheet({ nu: n * 4, nv: 2, both: false, flip: true, patch: paint[name], tile: [n, 1], ink, f: (u, v) => { const y = lerp(y0, y1, v), a = u * TAU, r = Math.max(soft(u, y), soft(u, y + 0.1)) + 0.07; return [Math.cos(a) * r, y + Math.sin(a * 3) * 0.05, Math.sin(a) * r]; } });
+    wood.add(band("suns", 2.15, 3.25, 15, 40)).add(band("chevron", 3.25, 3.75, 24, 41)).add(band("lattice", 1.75, 2.15, 30, 42));
+
+    // Leaves: a soft body of them at the end of every twig, and hands of five on and round it.
+    const heads = [], bare = []; for (const [x, y, z, dx, dy, dz] of B.tips) { const at = [x + dx * 0.35, y + 0.22 + dy * 0.2, z + dz * 0.35]; if (heads.every(q => Math.hypot(q[0] - at[0], q[1] - at[1], q[2] - at[2]) > 0.95)) heads.push([...at, 0.98 + rnd() * 0.34, x, y, z]); else bare.push([x + dx * 0.04, y + dy * 0.04, z + dz * 0.04, Math.atan2(dz, dx)]); }
+    const top = Math.max(...heads.map(q => q[1])), low = Math.min(...heads.map(q => q[1])), GREEN = ["#4f9a45", "#5da447", "#73b04a"], hands = raw();
+    const hand = (x, y, z, a, e, l, col, ink) => { // five leaflets from one point, hanging a little
+      for (let j = 0; j < 5; j++) { const b = a + (j - 2) * 0.66, L = l * (1 - Math.abs(j - 2) * 0.10), ce = Math.cos(e), dx = Math.cos(b) * ce, dz = Math.sin(b) * ce, dy = Math.sin(e) * (1 - Math.abs(j - 2) * 0.35), w = L * 0.21, sx = -Math.sin(b) * w, sz = Math.cos(b) * w, mid = [x + dx * L * 0.58, y + dy * L * 0.58, z + dz * L * 0.58], tip = [x + dx * L, y + dy * L - L * 0.22, z + dz * L];
+        for (const s of [1, -1]) { const c = s > 0 ? col : col.map(q => q * 0.72), v = (p, k) => hands.v(p[0], p[1], p[2], dx * 0.35, 0.9 * s, dz * 0.35, c, ink, 0.20 * k), q = [v([x, y, z], 0.9), v([mid[0] - sx, mid[1], mid[2] - sz], 1), v(tip, 1), v([mid[0] + sx, mid[1], mid[2] + sz], 1)]; s > 0 ? hands.quad(q[0], q[3], q[2], q[1]) : hands.quad(...q); } } };
+    heads.forEach(([x, y, z, s], i) => {
+      const up = (y - low) / (top - low), c = up > 0.62 && i % 2 ? "#86ba4c" : GREEN[i % 3]; leaf.add(G.clump(1, 0.60, c, "#2c6340", 1 + i % 7, 10), { at: [x, y, z], rot: [0, i * 1.7, 0], scale: s });
+      for (let j = 0; j < 14; j++) { const a = j * 2.4 + i, e = -0.95 + 1.9 * ((j * 5 + i) % 14) / 13, R = s * 1.02; hand(x + Math.cos(a) * Math.cos(e) * R, y + Math.sin(e) * R * 0.62, z + Math.sin(a) * Math.cos(e) * R, a, 0.25 + e * 0.5, 0.44 + rnd() * 0.14, shade(e > 0.35 ? "#9ccb5a" : e < -0.25 ? "#3a7a45" : c, 0.96 + rnd() * 0.16), 50 + (i * 14 + j) % 150); }
+    });
+    // A twig whose end has no body of leaves to itself carries a tuft.
+    bare.forEach(([x, y, z, a], i) => { for (let j = 0; j < 6; j++) hand(x, y, z, a + j * 1.05, 0.15 + (j % 3) * 0.35, 0.50 + rnd() * 0.12, shade(GREEN[(i + j) % 3], 1 + rnd() * 0.12), 50 + (i * 6 + j + 7) % 150); });
+    leaf.add(hands.done());
+    heads.forEach(([x, y, z, s, tx, ty, tz], i) => {
+      const a = i * 2.4, X = tx + Math.cos(a) * 0.30, Z = tz + Math.sin(a) * 0.30, drop = s * 0.60 + 0.25 + rnd() * 0.55, Y = ty - drop, tie = (r, col) => leaf.tube({ path: [[tx, ty, tz], [X, ty - 0.10, Z], [X, Y + 0.02, Z]], r: [r, r, r * 1.25], sides: 4, color: col, sway: 0.08 });
+      if (i % 5 < 2) { // fruit
+        const ripe = i % 3, q = 0.88 + rnd() * 0.3, col = ["#a8955a", "#8d9a50", "#b39c68"][ripe]; tie(0.016, "#6d6a3e");
+        leaf.lathe({ points: [[0, -0.43], [0.035, -0.42], [0.085, -0.35], [0.118, -0.24], [0.120, -0.15], [0.085, -0.05], [0.040, -0.01], [0, 0]].map(([r, h]) => [r * q, h * q]), at: [X, Y, Z], rot: [0.06 * Math.sin(i), 0, 0.08 * Math.cos(i)], sides: 10, color: col, sway: 0.08 });
+        leaf.lathe({ points: [[0.075, -0.045], [0.060, 0.0], [0.022, 0.035], [0, 0.04]].map(([r, h]) => [r * q, h * q]), at: [X, Y, Z], sides: 6, color: "#5c4a35", sway: 0.08 });
+      } else if (i % 5 === 3) { // a flower, its petals turned back
+        tie(0.011, "#7f9a4c"); const f = raw(), white = hex("#fff8e8"); for (let j = 0; j < 5; j++) { const b = TAU * j / 5 + i, c = Math.cos(b), q = Math.sin(b), sx = -q * 0.095, sz = c * 0.095, pts = [[X, Y, Z], [X + c * 0.14 - sx, Y - 0.08, Z + q * 0.14 - sz], [X + c * 0.25, Y - 0.02, Z + q * 0.25], [X + c * 0.14 + sx, Y - 0.08, Z + q * 0.14 + sz]]; for (const s of [1, -1]) { const v = pts.map(p => f.v(p[0], p[1], p[2], c * 0.3, -0.9 * s, q * 0.3, s > 0 ? white : white.map(t => t * 0.9), 210 + j, 0.08)); s > 0 ? f.quad(...v) : f.quad(v[0], v[3], v[2], v[1]); } }
+        leaf.add(f.done()).ball({ r: 0.062, at: [X, Y - 0.15, Z], sides: 7, rings: 5, color: "#f1dba0", sway: 0.08 }).tube({ path: [[X, Y, Z], [X, Y - 0.11, Z]], r: 0.016, sides: 4, color: "#fff1cf", sway: 0.08 }).ball({ r: 0.040, squash: 0.8, at: [X, Y + 0.01, Z], sides: 6, rings: 4, color: "#8aa552", sway: 0.08 });
+      }
+    });
+    return { wood: wood.done(), leaf: leaf.done(), hooks: B.hooks };
+  };
+
   const mango = once((h = 7, c = "#3f9148", under = "#23603f", fruit = null, seed = 1, lime = false) => {
     const k = M(), rnd = random(seed * 3 + 1), fork = h * 0.36, at = v => [0.10 * Math.sin(v * 2.4), fork * v, 0.06 * Math.sin(v * 3)], f = trunk({ at, r: v => h * lerp(0.050, 0.038, v), toes: 5, spread: 0.85, turn: seed });
     // Trunks in towns are limewashed to the height of an arm; rain and goats have been at the foot of it.
@@ -160,5 +205,5 @@
   // Anything from our own models, all its parts as one: for what stands loose about the place. `swap` gives other colours for some of its own.
   const ours = once((name) => G.merge(SK.ours.shape(name).map(p => G.place(p.g, 0, 0, 0))));
 
-  G.near = { mango, banana, palm, acacia, can, buckets, grass, kerb, soda, ours };
+  G.near = { baobab, mango, banana, palm, acacia, can, buckets, grass, kerb, soda, ours };
 })();
