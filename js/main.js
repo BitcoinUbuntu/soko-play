@@ -171,6 +171,7 @@
     onVideo: on => { video = on; audio.setVolume("music", on ? 0 : ui.prefs.music); },
     setVolume: (kind, v) => audio.setVolume(kind, v),
     onReset() { playing = false; if (!LOOK) games.forget(); /* or it is written once more as the page goes */ if (!LOOK) try { localStorage.removeItem(SAVE_KEY); } catch { /* Nothing was kept. */ } location.reload(); },
+    onMenu() { if (talkTo) state.walkOff(); write(); playing = false; query.delete("look"); if (LOOK) location.search = query; else location.reload(); }, // as if he had closed the page and come back
     onMotion: calm => { env.wind = calm ? 0.25 : 1; }
   };
   let shot = "close", sayTill = 0;

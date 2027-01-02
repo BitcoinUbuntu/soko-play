@@ -187,6 +187,7 @@
       placeBet(id, n) { if (bucks < n) return false; bets[id] = n; bucks -= n; emit("bucks", "", -n); return true; },
       // From the first move on the bet is really in the pot: whoever closes the page then has lost it, and the table says so when he is back.
       playBet(id) { if (id in bets && !live.has(id)) { live.add(id); emit("bet", id); } },
+      get atStake() { return [...live].reduce((n, id) => n + (bets[id] || 0), 0); }, // on boards somebody has played on
       goneBet(id) { const n = gone[id] || 0; if (n) { delete gone[id]; emit("bet", id); } return n; },
       // How well whoever sits at a table plays by now. It is part of the story, so that it isn't easy again after the page was closed.
       skillOf: id => strong[id], setSkill(id, v) { strong[id] = Math.round(v * 1000) / 1000; },
