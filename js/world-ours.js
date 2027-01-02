@@ -131,14 +131,14 @@
     shop("silversmith", 47.0, -49.9, -E, 6.6, 1.82, 4.6, { edge: true, folk: [[1.0, -2.6, 0.2, "browse"]] }), shop("drummaker", -41.13, 44.44, 2.6093, 7.4, 1.48, 4.5, { edge: true, folk: [[-0.9, -2.5, 0.3, "browse", true], [1.6, -2.3, -0.2, "stand"]] }),
 
     // Cashews behind the night cinema, toys on the corner where the road leaves for the town, with plates and pots across from them; perfume across the third cut corner; the post office and the blankets stand up on the coffee terrace, behind the
-    // co-operative; the sign painter has his back to its bare wall, with the water kiosk beside him. Newspapers are sold where the minibuses wait.
+    // co-operative; the sign painter has his back to its bare wall, with the water kiosk beside him. Newspapers are sold at the information centre, against its bare brick: by the minibuses they hid the carpenter's and the electrics shop.
     shop("cashewshop", 8.77, -43.4, 0, 7.52, 1.92, 4.5, { edge: true, folk: [[-1.9, -2.5, 0.2, "browse"]] }), shop("toyshop", 36.4, -43.0, 0, 7.66, 1.94, 4.39, { edge: true, folk: [[-0.6, -2.7, 0.1, "browse", true], [0.6, -2.8, -0.3, "stand", true]] }),
     shop("perfumery", 43.86, -41.8, -0.677, 7.52, 1.25, 3.89, { edge: true, folk: [[-1.2, -2.1, 0.2, "browse"]] }),
     { ...shop("postoffice", -46.8, -24.57, E, 7.8, 1.36, 4.69, { edge: true }), lift: 2.4 }, { ...shop("blanketshop", -46.8, -16.88, E, 7.38, 1.73, 4.6, { edge: true }), lift: 2.4 },
     stall("kitchen", 40.9, -36.3, -0.75, [0.2, 0.78, "scarf"], [0, 0.05, 1.8, 0.9], [2.3, -0.1, 0.55, 0.4]),
     shop("signpainter", -37.2, -32.65, PI, 6.62, 1.76, 4.08, { folk: [[1.4, -2.6, 0.2, "browse"], [-0.6, -2.9, 0.5, "stand", true]] }),
     shop("waterkiosk", -44.1, -31.3, E, 2.82, 1.07, 2.25, { folk: [[-0.5, -1.7, 0.1, "browse"], [0.6, -1.9, -0.2, "stand", true]] }),
-    shop("newsstand", 41.4, 31.6, -1.75, 3.33, 1.0, 1.81, { folk: [[0.2, -1.7, 0, "browse"]] }),
+    shop("newsstand", 38.7, -16.1, 0.56, 3.33, 1.0, 1.81, { folk: [[0.2, -1.7, 0, "browse"]] }),
 
     // West of the plaza, two rings of four stalls with their backs together, and sellers on the ground beside them.
     { ...stall("suya", -17.2, 7.7, 1.0, [-1.4, 0.62, "cap"], [-1.0, -0.1, 0.78, 0.36], [0.95, 0.3, 0.98, 0.66]), hot: [-0.55, -0.1, 1.05, 0.38] }, stall("hats", -19.4, 3.8, 2.9, [-0.3, 0.74, "cap"], [0, 0.05, 1.45, 0.9], [-1.95, 0, 0.34, 0.98], [1.9, -0.05, 0.2, 0.48]),

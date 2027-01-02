@@ -89,13 +89,13 @@
   const create = ({ root }) => {
     const K = SK.kit, all = node(), rows = { leaders: [], places: [], since: "" }; add(root, all); let ready = false;
     const patch = K.paint(W, H, () => {}), part = (x, y, w, h) => ({ u0: patch.u0 + (patch.u1 - patch.u0) * x / W, u1: patch.u0 + (patch.u1 - patch.u0) * (x + w) / W, v0: patch.v0 + (patch.v1 - patch.v0) * y / H, v1: patch.v0 + (patch.v1 - patch.v0) * (y + h) / H, aspect: w / h });
-    // The leaderboard: a bent plank before the three boards that were there, the painting on it in narrow strips, and a post at either end.
+    // The leaderboard: a bent plank before the three boards that were there, the painting on it in narrow strips, and a post at either end, outside the painting and hardly in front of it, or it hides the table's edge (Glenn).
     const b = K.mesh(), step = (TO - FROM) / BENT, strip = 2 * OUT * Math.tan(rad(Math.abs(step)) / 2), high = rad(Math.abs(TO - FROM)) * OUT * BOARD[1] / BOARD[0];
     for (let i = 0; i < BENT; i++) {
       const a = FROM + (i + 0.5) * step, rot = [0, facing(a), 0], [x, z] = at(a, 0, OUT - WALL), [bx, bz] = at(a, 0, OUT + 0.045 - WALL);
       b.box({ size: [strip + 0.006, 1.78, 0.06], at: [bx, UP, bz], rot, color: "#a5683f", ink: false }).picture({ patch: part(BOARD[2] + BOARD[0] * i / BENT, BOARD[3], BOARD[0] / BENT, BOARD[1]), size: [strip + 0.001, high], at: [x, UP, z], rot, ink: false });
     }
-    for (const a of [FROM - 0.28, TO + 0.28]) { const [x, z] = at(a, 0, OUT + 0.03 - WALL); b.box({ size: [0.07, 1.84, 0.11], at: [x, UP, z], rot: [0, facing(a), 0], color: "#8a5533" }); }
+    for (const a of [FROM + 0.48, TO - 0.48]) { const [x, z] = at(a, 0, OUT + 0.043 - WALL); b.box({ size: [0.07, 1.84, 0.1], at: [x, UP, z], rot: [0, facing(a), 0], color: "#8a5533" }); }
     const k = K.mesh(), [px, pz] = at(PLACES, 0, 0); for (const [w, h, u, v, x, up, wide] of SHEETS) k.picture({ patch: part(u, v, w, h), w: wide, at: [x, up, 0.128], ink: false });
     const look = { glow: 0.36, castShadow: false, fixed: true }, board = node({ geometry: b.done(), ...look }), places = node({ geometry: k.done(), position: vec(px, 0, pz), rotation: vec(0, facing(PLACES), 0), visible: false, ...look }); add(all, board, places);
     const paint = () => { if (!ready) return; patch.repaint(c => {
