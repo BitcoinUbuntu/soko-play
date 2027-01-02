@@ -61,7 +61,7 @@
     const sealed = open => { shut.visible = !open; torn.visible = slip.visible = open; };
 
     // ---- Time: a row of short moves. They stand still while nobody is at the table, and go on when he is back. ----
-    let on = false, moves = [], g = null, score = [0, 0, 0, 0], running = false, over = true, offers = false, picking = null, shot = "", mark = null, note = null, led = null, line = null; // line: what whoever sits there has just said; led: the suit that counts in this round
+    let on = false, moves = [], g = null, score = [0, 0, 0, 0], running = false, over = true, offers = false, picking = null, shot = "", mark = null, note = null, led = null, line = null, paid = false; // paid: for a wager, settled after every hand; then `score` is what each has won or lost at it; line: what whoever sits there has just said; led: the suit that counts in this round
     const move = (time, fn) => new Promise(ok => moves.push({ t: 0, time: ui.calm ? Math.min(time, 0.12) : time, fn, ok })), wait = time => new Promise(ok => moves.push({ t: 0, time, fn() {}, ok }));
     const go = (c, [x, y, up = 0], { turn = c.turn, a = c.a, time = 0.32, hop = 0.03 } = {}) => { const f = [c.x, c.y, c.up, c.turn, c.a]; while (turn - f[3] > PI) turn -= PI * 2; while (f[3] - turn > PI) turn += PI * 2; return move(time, t => { const k = smooth(0, 1, t); c.x = lerp(f[0], x, k); c.y = lerp(f[1], y, k); c.up = lerp(f[2], up, k) + Math.sin(t * PI) * hop; c.turn = lerp(f[3], turn, k); c.a = lerp(f[4], a, k); }); };
     const hand = seat => cards.filter(c => c.where === "hand" && c.seat === seat).sort((a, b) => a.card - b.card), jog = () => (Math.random() - 0.5) * 0.12;
@@ -76,7 +76,7 @@
     const spots = Array.from({ length: 5 }, (_, i) => h("button.spot.slip", { onclick: () => { how.close(); picking?.(i); } })), ring = h("div.spot.slip.won", { hidden: true, "aria-hidden": "true" }), dims = [0, 1, 2].map(() => h("div.spot.slip.dim", { hidden: true, "aria-hidden": "true" }));
     const box = h("div.table", { hidden: true, "data-game": "spar" }, h("div.spots", { role: "group", "aria-label": N.hand }, spots, dims, ring), card, pot.have);
     let said = []; // as it stands on the card now, without the greeting of whoever comes back: that is said once
-    const say = (text, mood = "") => { if (typeof text !== "string" && text !== said[0]) host?.voice(text, mood === "lost" ? "neutral" : "happy"); said = [text, mood]; tell(status, typeof text === "string" ? [["*", text]] : text, pot.v); pot.show(); card.dataset.end = mood; card.classList.toggle("gt-over", over && !offers); rows.forEach((r, i) => { r.lastChild.textContent = score[i]; r.classList.toggle("turn", !offers && !!g && !g.over && g.turn === i); }); };
+    const say = (text, mood = "") => { if (typeof text !== "string" && text !== said[0]) host?.voice(text, mood === "lost" ? "neutral" : "happy"); said = [text, mood]; tell(status, typeof text === "string" ? [["*", text]] : text, pot.v); pot.show(); card.dataset.end = mood; card.classList.toggle("gt-over", over && !offers); rows.forEach((r, i) => { r.lastChild.textContent = paid && score[i] ? (score[i] > 0 ? "+" : "−") + Math.abs(score[i]) : score[i]; r.classList.toggle("turn", !offers && !!g && !g.over && g.turn === i); }); };
     const leaveB = () => h("button.btn", { onclick: () => done() }, WORDS.table.leave);
     const ask = list => new Promise(ok => { asked = 0; ends.replaceChildren(...list.map(([text, kind, value]) => h("button.btn" + kind, { onclick: () => { asked = null; if (value !== "leave") ends.replaceChildren(leaveB()); ok(value); } }, text)), leaveB()); ends.firstChild.focus({ preventScroll: true }); fresh(); });
     const nameOf = c => fill(N.card, { rank: N.ranks[S.rank(c)], suit: SUIT[S.suit(c)] }), shown = c => h("span" + (S.suit(c) === 1 || S.suit(c) === 2 ? ".r" : ""), null, RANKS[S.rank(c)] + SIGNS[S.suit(c)]);
@@ -109,12 +109,13 @@
           mark = null; const out = cards.filter(q => q.where === "out"); hear("page"); await Promise.all(out.map((q, k) => { q.where = "heap"; return go(q, [HEAP[0] + jog() * 0.1, HEAP[1] + jog() * 0.1, ((r - 1) * 4 + k) * 0.0033], { turn: jog() * 2, time: 0.3 }); }));
         }
       }
-      const { who, points } = g.over; score[who] += points; const last = nameOf(g.over.card), v = { who: NAMES[who], card: last, best: N.best[alone() ? 1 : 0], suit: SUIT[led], points: N.points[points], score: score[who], ...pot.v }; over = score[who] >= S.GOAL; hear(who ? "trustDown" : "cleared");
-      const wins = pot.free ? N.gameFree : N.game; if (over) { tally.games = (tally.games || 0) + 1; if (!who) { tally.won = (tally.won || 0) + 1; pot.win(); } else pot.lose(); keep(); }
-      const end = () => { say([["*", fill(N.wins[who ? 1 : 0] + (over ? " " + wins[who ? 1 : 0] : ""), v)], ...(over ? who ? turnOf(WORDS.spar.lose, tally.games - (tally.won || 0) - 1) : turnOf(WORDS.spar.win, tally.won - 1) : [])], who ? "lost" : "won"); }; end();
+      const { who, points } = g.over; const each = points * pot.v.one; if (paid) score = score.map((n, i) => n + (i === who ? 3 : -1) * each); else score[who] += points; const last = nameOf(g.over.card), v = { who: NAMES[who], card: last, best: N.best[alone() ? 1 : 0], suit: SUIT[led], points: N.points[points], score: score[who], each, sum: each * 3, ...pot.v }; over = paid || score[who] >= S.GOAL; hear(who ? "trustDown" : "cleared");
+      if (over) { tally.games = (tally.games || 0) + 1; if (!who) tally.won = (tally.won || 0) + 1; if (paid) pot.paid(who ? -each : each * 3); keep(); }
+      const talks = over && (!paid || points > 1 || tally.games % 3 === 0); // for a wager every hand is a game: they don't say something after each one
+      const end = () => { say([["*", fill(paid ? N.paid[who ? 1 : 0] + (pot.short ? " " + pot.offer : "") : N.wins[who ? 1 : 0] + (over ? " " + N.game[who ? 1 : 0] : ""), v)], ...(talks ? who ? turnOf(WORDS.spar.lose, tally.games - (tally.won || 0) - 1) : turnOf(WORDS.spar.win, tally.won - 1) : [])], who ? "lost" : "won"); }; end();
       for (;;) {
         // Asked again when he comes back to the table: he may have won or lost elsewhere since.
-        const k = await new Promise(ok => { asks = () => ask([...(over ? ways() : [[N.next, ".wide", "next"]]), [N.open, "", "open"]]).then(ok); asks(); }); asks = null; if (k !== "open") { if (over) stake(k); return who; }
+        const k = await new Promise(ok => { asks = () => ask([...(over ? ways(paid) : [[N.next, ".wide", "next"]]), [N.open, "", "open"]]).then(ok); asks(); }); asks = null; if (k !== "open") { if (over) stake(k); return who; }
         await envelope();
       }
     };
@@ -127,12 +128,12 @@
       say(fits.every(Boolean) ? [["*", N.fits], ...WORDS.spar.checked.say] : N.differs); await ask([[N.back, ".wide", "back"]]); paper.hidden = true; box.dataset.shot = shot = ""; say(text, mood); hang(slip, -1.546, 1.16);
     };
     // Before a game: as friends, or what everybody puts in, what is in the pot, and what he has.
-    const ways = () => [[WORDS.table.free, ".wide", "free"], ...(pot.short ? [] : [[fill(WORDS.table.put, pot.v), ".wide", "put"]])], stake = k => { if (k === "free") pot.play(); else pot.put(); pot.show(); };
-    let closed = ""; // he closed the page in the middle of the last game
-    const offer = () => { if (pot.gone()) { closed = N.closed + " "; tally.games = (tally.games || 0) + 1; keep(); } say([...(closed ? [] : pot.short || !line ? WORDS.spar.friendly.say : line), ["*", closed + fill(pot.offer, pot.v)]]); line = null; return ask(ways()); };
-    const match = async paid => {
-      running = true; score = [0, 0, 0, 0]; over = false; if (!paid) { offers = true; const k = await new Promise(ok => { const again = () => offer().then(ok); offers = again; again(); }); offers = false; closed = ""; stake(k); hear("tap"); }
-      let dealer = Math.floor(Math.random() * 4); while (!over) dealer = await play(dealer); match(true);
+    const ways = more => { const l = [[WORDS.table.free, more && !pot.short ? "" : ".wide", "free"]]; if (!pot.short) l[more ? "unshift" : "push"]([more ? N.next : fill(N.wager, pot.v), ".wide", "put"]); return l; }, stake = k => { paid = k !== "free"; if (paid) { pot.back(); pot.put(); } else pot.play(); pot.show(); };
+    const offer = () => { let closed = ""; /* he closed the page in the middle of the last hand: said once */ if (pot.gone()) { closed = N.closed + " "; tally.games = (tally.games || 0) + 1; keep(); } say([...(closed ? [] : pot.short || !line ? WORDS.spar.friendly.say : line), ["*", closed + fill(pot.offer, pot.v)]]); line = null; return ask(ways()); };
+    // from: who deals, when a wager goes straight on; then what each has won or lost at it stands.
+    const match = async (asked, from) => {
+      running = true; if (from === undefined) score = [0, 0, 0, 0]; over = false; if (!asked) { offers = true; const k = await new Promise(ok => { const again = () => offer().then(ok); offers = again; again(); }); offers = false; stake(k); hear("tap"); }
+      const was = paid; let dealer = from ?? Math.floor(Math.random() * 4); while (!over) dealer = await play(dealer); match(true, was && paid ? dealer : undefined);
     };
 
     const open = () => { on = true; box.hidden = false; host?.sit(true); line = tally.told ? turnOf(WORDS.spar.again, tally.visits = (tally.visits ?? -1) + 1) : null; if (!running) { ends.replaceChildren(leaveB()); match(); } else if (offers) offers(); else { if (line && !over && said.length) { const was = said; say([...line, ...(typeof was[0] === "string" ? [["*", was[0]]] : was[0])], was[1]); said = was; } line = null; if (over && asks) asks(); else card.focus({ preventScroll: true }); } fresh(); if (!tally.told) host?.voice(WORDS.spar.hello.say, "happy"); how.hello(); turnTo(!!host && !!offers); };
@@ -149,7 +150,7 @@
     const update = (dt, eye) => {
       const seen = on || Math.hypot(place.at[0] - eye.x, place.at[1] - eye.z) < SEEN; if (rest.visible !== seen) { rest.visible = seen; cards.forEach(c => { c.node.visible = seen; }); }
       // Before a game and after it the camera looks round the table at the three of them; while cards are played it looks down.
-      if (on) { if (asked !== null) asked += dt; const v = !!host && !shot && (offers ? true : over && asked !== null && asked > 2); if (v !== facing) turnTo(v); }
+      if (on) { if (asked !== null) asked += dt; const v = !!host && !shot && (offers ? true : over && !paid && asked !== null && asked > 2); if (v !== facing) turnTo(v); }
       if (!on || !moves.length || how.on) return;
       for (const m of [...moves]) { m.t = Math.min(1, m.t + dt / m.time); m.fn(m.t); if (m.t >= 1) { moves.splice(moves.indexOf(m), 1); m.ok(); } }
       cards.forEach(set);

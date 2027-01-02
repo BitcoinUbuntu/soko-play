@@ -168,6 +168,7 @@ a { color: var(--ink); font-weight: 700; text-decoration-thickness: 2px; text-un
 [data-shape="tall"] [data-game="shark"] .table-card .status { min-height: 5.2em; }
 [data-shape="tall"] [data-game="spar"] .table-card .status { min-height: 2.7em; }
 [data-shape="tall"] .table-card .ends { grid-auto-flow: column; grid-auto-columns: 1fr; }
+[data-shape="tall"] .table-card .ends:has(> :nth-child(4)) { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: 1fr 1fr; gap: 8px; }
 /* Who speaks, and how to play: on the card itself, in place of what is on it, so that the board stays free */
 .table-card .gt-name { display: inline-block; padding: .05em .45em; margin-right: .15em; border-radius: 3px 6px 2px 5px; background: var(--by); color: #fff; font-size: .78em; line-height: 1.45; vertical-align: .08em; }
 .table-card .gt-line { display: block; font-weight: 700; color: var(--ink); }

@@ -190,8 +190,8 @@
       "Everybody gets five cards. The first card of a round sets the suit.",
       "Play the same suit if you have it. A card of another suit can't win.",
       "The highest card of that suit wins the round and starts the next one.",
-      "Only round five scores: one point, two with a 7, three with a 6.",
-      "So keep a good card for the end. First to {goal} points wins the game."
+      "Only round five counts: one point, two with a 7, three with a 6. So keep a good card for the end.",
+      "A friendly game goes to {goal} points. In a wager, the others each pay the winner {one} Ooga bucks a point, after every hand."
     ] },
     again: { at: "Hello again", when: "Every time you come back. One of these, in turn.", one: [[["spar", "Good, now we are four again."]], [["spar-left", "There you are. We kept your chair."]], [["spar-right", "Sit down! We were only talking about you."]], [["spar-right", "No work yet today. So, cards!"], ["spar", "He says that on working days too."]]] },
     win: { at: "You win the game", when: "One of these, in turn.", one: [[["spar", "You kept the right card for the end."]], [["spar", "Well won. Open the envelope, and see that we were honest."]], [["spar-right", "Who taught you? Don't bring that person here."]], [["spar-left", "I counted every card, and you still won."]]] },
@@ -201,15 +201,16 @@
     away: { at: "You leave in the middle of a game", say: [["spar", "We will wait. Nobody will look at your cards."]] },
     bye: { at: "Goodbye", when: "You leave after a game.", say: [["spar", "Go well. We always need a fourth."]] },
     board: {
-      name: "Spar", rule: "Follow the suit. Only round 5 scores: 1 point, 2 with a 7, 3 with a 6. First to {goal} wins.",
+      name: "Spar", rule: "Follow the suit. Only round 5 counts: a 7 is worth double, and a 6 is worth triple.",
       seats: ["You", "Tendai", "Kossi", "Elias"], suits: ["spade", "heart", "diamond", "club"], ranks: ["6", "7", "8", "9", "10", "jack", "queen", "king", "ace"], card: "{rank} of {suit}s", notNow: "not now", hand: "Your cards",
       deals: ["You deal.", "{who} deals."], written: "The deal is written down, sealed and pinned up before anybody plays.",
       last: "Last round, the one that scores.", round: "Round {n} of 5.", lead: "You start: play any card. It sets the suit.", follow: "{who} started with a {suit}. Play a {suit}.", free: "{who} started with a {suit}. You have none: play any card, but it can't win.",
       starts: "{who} starts.", plays: "Only {suit}s can win. {who} plays.", takes: ["You take round {n}: the {card} is the {best} {suit}.", "{who} takes round {n}: the {card} is the {best} {suit}."], best: ["highest", "only"],
       wins: ["You win the last round with the {card}, the {best} {suit}: {points}.", "{who} wins the last round with the {card}, the {best} {suit}: {points}."], points: ["", "one point", "two points", "three points"],
-      game: ["That is {score}, and you win the game. You take the pot: {pot} Ooga bucks!", "That is {score}, and {who} wins the game and the pot."],
-      gameFree: ["That is {score}, and you win the game!", "That is {score}, and {who} wins the game."],
-      offer: "Play a friendly game, or for a wager: all four put in {bet} Ooga bucks, and the winner takes the pot.", closed: "You closed the last game before the end, so the others kept the pot.",
+      paid: ["You win the last round with the {card}, the {best} {suit}. The others pay you {each} each: {sum} Ooga bucks!", "{who} wins the last round with the {card}, the {best} {suit}. The rest of you pay {each} each."],
+      game: ["That is {score}, and you win the game!", "That is {score}, and {who} wins the game."],
+      offer: "Play a friendly game, or for a wager: after every hand, the others each pay the winner.", offerFree: "Play a friendly game. For a wager you need {bet} Ooga bucks, the most you can lose in one hand.",
+      wager: "Wager {one} a point", pays: ["Each pays", "A 7:", "A 6:"], noBet: "Friendly game, first to 3 points", closed: "You closed the last hand before the end, so it cost you {bet} Ooga bucks.",
       next: "Next hand", open: "Open envelope", back: "Back to the table", slip: "What the slip says", hung: "The envelope has hung here in full view since the deal.", fits: "Every card that was played is on the slip. Nobody changed the deal.", differs: "The slip and the cards do not match!"
     }
   };
