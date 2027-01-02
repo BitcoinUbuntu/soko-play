@@ -84,8 +84,10 @@
       : 0.03 + 0.09 * (1.0 - smoothstep(0.04, 0.16, uDay)) + 0.07 * smoothstep(0.64, 0.76, uDay) + 0.22 * smoothstep(0.74, 0.86, uDay) + 0.18 * smoothstep(0.84, 1.0, uDay);
   }
   // Every window has a number of its own behind the point. Most keep to it; three in ten are restless: somebody goes to another room, or comes back.
+  // An office is empty at night but for those who work late, its lowest numbers: one or two of them have the light on, by turns.
   float someone(float glow) {
-    float own = fract(glow), turn = floor(uTime / (120.0 + 300.0 * fract(own * 173.3)) + own * 37.0), mine = fract(own * 61.7) < 0.3 ? fract(sin(turn * 12.9898 + own * 78.233) * 43758.5453) : own;
+    float own = fract(glow), turn = floor(uTime / (120.0 + 300.0 * fract(own * 173.3)) + own * 37.0), dice = fract(sin(turn * 12.9898 + own * 78.233) * 43758.5453), mine = fract(own * 61.7) < 0.3 ? dice : own;
+    if (glow > 5.0) mine = own < 0.05 ? 0.4 * step(0.5, dice) : max(mine, 0.06);
     return floor(glow) + 0.05 + 0.9 * step(mine, share(floor(glow)));
   }
   void main() {
@@ -117,12 +119,14 @@
   #define SEEK ${SK.math.PHONE ? "0.35" : "0.55"}
   #define LOOKS ${SK.math.PHONE ? 6 : 16}
   #define SPOTS ${SK.math.PHONE ? 8 : 24}
-  precision highp float; precision highp sampler2DShadow;
+  #define LOOKS_2 ${SK.math.PHONE ? 3 : 8}   // for each of two pictures: together as many as for one
+  #define SPOTS_2 ${SK.math.PHONE ? 4 : 12}
+  precision highp float; precision highp sampler2DArrayShadow; precision highp sampler2DArray;
   in vec3 vWorld, vNormal, vColor; in vec2 vUv; in float vGlow; flat in float vInk; in vec3 vOn; flat in float vShine, vLine, vBare;
   layout(location=0) out vec4 oColor; layout(location=1) out vec4 oMark;
   ${INKED}
-  uniform vec3 uEye, uLight, uSun, uShade; uniform float uLamp, uShadowTexel, uShadowHalf, uFine; uniform highp sampler2D uShadowRaw; uniform vec4 uKey, uPop, uWheel[2], uAxle, uFeet[${FEET}]; uniform int uFeetCount, uRingCount; uniform vec4 uRings[${RINGS}]; uniform vec3 uPopWay;
-  uniform mat4 uLightViewProj; uniform sampler2DShadow uShadow; uniform sampler2D uSheet;
+  uniform vec3 uEye, uLight, uSun, uShade; uniform float uLamp, uShadowTexel, uShadowHalf, uFine; uniform highp sampler2DArray uShadowRaw; uniform vec4 uKey, uPop, uWheel[2], uAxle, uFeet[${FEET}]; uniform int uFeetCount, uRingCount; uniform vec4 uRings[${RINGS}]; uniform vec3 uPopWay;
+  uniform mat4 uLightViewProj[2]; uniform float uMelt; uniform sampler2DArrayShadow uShadow; uniform sampler2D uSheet;
   uniform vec4 uLights[${LIGHTS * 2}]; uniform int uLightCount; uniform vec4 uCoinShine; uniform vec3 uEarShine;
   // PoWBoT's reflections, worked out from the light as on his own page and never painted on: two slanted bands across the coin,
   // with more waiting past the edge, and a slice of each ear cap. In his own units, so they slide as he turns.
@@ -145,38 +149,42 @@
   // is, then as wide a blur as that asks for. The spots are turned from pixel to pixel, so the edge is a slope and not a stair.
   // Whatever casts a shadow needs some slack, or it would shade itself. The ground casts none, so there a shadow starts at the very foot of
   // a thing: with the slack, everybody looked a little as if they floated.
-  float shadowed(vec3 p, vec3 n) {
+  // map: which of the two pictures of the sun's shadows (see "The sun's two pictures" below).
+  float caught(vec3 p, vec3 n, int map, int looks, int spots) {
+    mat4 to = uLightViewProj[map]; float layer = float(map);
     float slack = (vBare > 0.5 ? 0.14 : 1.0) * uFine;
-    vec3 s = (uLightViewProj * vec4(p + n * 0.03 * slack, 1.0)).xyz * 0.5 + 0.5;
+    vec3 s = (to * vec4(p + n * 0.03 * slack, 1.0)).xyz * 0.5 + 0.5;
     if (s.x < 0.0 || s.y < 0.0 || s.x > 1.0 || s.y > 1.0 || s.z > 1.0) return 1.0;
-    float wide = 0.5 / uShadowHalf, deep = 1.0 / ${SHADOW_DEEP}.0, turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2832;
+    float wide = 0.5 / uShadowHalf, deep = 1.0 / ${SHADOW_DEEP}.0, turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2832 + layer * 1.94;   // the second picture's spots lie between those of the first
     // The ground slopes away from the light, so each spot is held against the ground's own height there.
-    vec3 m = mat3(uLightViewProj) * n; vec2 lean = -m.xy / (abs(m.z) < 1e-6 ? 1e-6 : m.z) * (deep * deep) / (wide * wide); float steep = length(lean) * wide / deep; lean *= min(1.0, 14.0 / max(steep, 1e-4)); steep = min(steep, 14.0);
+    vec3 m = mat3(to) * n; vec2 lean = -m.xy / (abs(m.z) < 1e-6 ? 1e-6 : m.z) * (deep * deep) / (wide * wide); float steep = length(lean) * wide / deep; lean *= min(1.0, 14.0 / max(steep, 1e-4)); steep = min(steep, 14.0);
     float reach = SEEK * wide, off = 0.0, found = 0.0;
-    for (int i = 0; i < LOOKS; i++) {
-      float a = float(i) * 2.39996 + turn; vec2 o = vec2(cos(a), sin(a)) * pow((float(i) + 0.5) / float(LOOKS), 2.0) * reach;   // most looks close by, where little things are missed
-      float gap = (s.z + dot(lean, o) - texture(uShadowRaw, s.xy + o).r) / deep; if (gap > (0.05 + steep * 0.012) * slack) { off += gap; found += 1.0; }
+    for (int i = 0; i < looks; i++) {
+      float a = float(i) * 2.39996 + turn; vec2 o = vec2(cos(a), sin(a)) * pow((float(i) + 0.5) / float(looks), 2.0) * reach;   // most looks close by, where little things are missed
+      float gap = (s.z + dot(lean, o) - texture(uShadowRaw, vec3(s.xy + o, layer)).r) / deep; if (gap > (0.05 + steep * 0.012) * slack) { off += gap; found += 1.0; }
     }
     vec2 e = abs(s.xy - 0.5) * 2.0; float rim = smoothstep(0.86, 1.0, max(e.x, e.y));
     if (found < 0.5) return 1.0;
-    if (found > float(LOOKS) - 0.5) return rim; // deep inside a shadow there is no edge to soften
+    if (found > float(looks) - 0.5) return rim; // deep inside a shadow there is no edge to soften
     float blur = clamp(off / found * 0.024 * uFine, uShadowTexel / wide * 1.3, SEEK), v = 0.0;
-    for (int i = 0; i < SPOTS; i++) {
-      float a = float(i) * 2.39996 + turn, far = sqrt((float(i) + 0.5) / float(SPOTS)) * blur; vec2 o = vec2(cos(a), sin(a)) * far * wide;   // the further a spot, the more slack: one slack for all would flicker from pixel to pixel
-      v += texture(uShadow, vec3(s.xy + o, s.z + dot(lean, o) - (0.05 + steep * 0.012 + far * 0.10) * slack * deep));
+    for (int i = 0; i < spots; i++) {
+      float a = float(i) * 2.39996 + turn, far = sqrt((float(i) + 0.5) / float(spots)) * blur; vec2 o = vec2(cos(a), sin(a)) * far * wide;   // the further a spot, the more slack: one slack for all would flicker from pixel to pixel
+      v += texture(uShadow, vec4(s.xy + o, layer, s.z + dot(lean, o) - (0.05 + steep * 0.012 + far * 0.10) * slack * deep));
     }
-    return mix(v / float(SPOTS), 1.0, rim);
+    return mix(v / float(spots), 1.0, rim);
   }
+  float shadowed(vec3 p, vec3 n) { return uMelt < 0.0 ? caught(p, n, 0, LOOKS, SPOTS) : mix(caught(p, n, 0, LOOKS_2, SPOTS_2), caught(p, n, 1, LOOKS_2, SPOTS_2), uMelt); }
   // Where PoWBoT stands. The sun's map has to let go of the last hand's breadth before a thing meets the ground, or ground would shade
   // itself, and that is as tall as his wheels: he would float. So their own shadow is worked out, not looked up. x: how much of the
   // sun they take from this spot of ground; y: how dark it is under them, in the shade of something else. In the sun they have their one
   // shadow and nothing more: a dark patch as well looked like a second. uWheel: middle, radius. uAxle: its way, half its width.
   // Whether something else keeps the sun off the ground around p: looked up a step towards the sun, where their own shadow never falls.
-  float inShade(vec3 p) {
-    vec2 to = normalize(uLight.xz + vec2(1e-4, 0.0)); vec3 s = (uLightViewProj * vec4(p + vec3(to.x * 0.62, 0.02, to.y * 0.62), 1.0)).xyz * 0.5 + 0.5; if (max(abs(s.x - 0.5), abs(s.y - 0.5)) > 0.49) return 0.0;
-    float v = 0.0; for (int i = 0; i < 8; i++) { float a = float(i) * 2.39996; v += textureLod(uShadow, vec3(s.xy + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 8.0) * 0.15 / uShadowHalf, s.z - 0.05 / ${SHADOW_DEEP}.0), 0.0); }
+  float shadeIn(vec3 p, int map) {
+    vec2 to = normalize(uLight.xz + vec2(1e-4, 0.0)); vec3 s = (uLightViewProj[map] * vec4(p + vec3(to.x * 0.62, 0.02, to.y * 0.62), 1.0)).xyz * 0.5 + 0.5; if (max(abs(s.x - 0.5), abs(s.y - 0.5)) > 0.49) return 0.0;
+    float v = 0.0; for (int i = 0; i < 8; i++) { float a = float(i) * 2.39996; v += texture(uShadow, vec4(s.xy + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 8.0) * 0.15 / uShadowHalf, float(map), s.z - 0.05 / ${SHADOW_DEEP}.0)); }
     return 1.0 - v / 8.0;
   }
+  float inShade(vec3 p) { return uMelt < 0.0 ? shadeIn(p, 0) : mix(shadeIn(p, 0), shadeIn(p, 1), uMelt); }
   vec2 stands(vec3 p, vec3 n) {
     vec2 k = vec2(0.0); if (n.y < 0.6) return k;
     float best = 0.036; vec3 at = p;   // the nearest foot or wheel: the shade is looked up once, for that one
@@ -287,9 +295,9 @@
   }`;
   const HAZE_FS = `#version 300 es
   #define DEEP ${SK.math.PHONE ? 1 : 2}
-  precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DShadow;
+  precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArrayShadow;
   in vec3 vAt; flat in vec3 vMid, vSize, vLamps; flat in vec4 vPaint; flat in vec4 vMore; flat in vec2 vYaw; flat in float vSeed; out vec4 o;
-  uniform sampler2DShadow uShadow; uniform mat4 uLightViewProj; uniform vec3 uSun, uShade; uniform float uShadowHalf;
+  uniform sampler2DArrayShadow uShadow; uniform mat4 uLightViewProj[2]; uniform float uMelt; uniform vec3 uSun, uShade; uniform float uShadowHalf;
   uniform sampler2D uDepth; uniform vec2 uTexel; uniform vec3 uEye, uAhead; uniform float uNear, uFar, uDark, uFade, uPenWide;
   // Slopes at the corners of a grid, smoothly joined: plain numbers at the corners showed the grid as blocky patches.
   vec3 way(vec3 p) { uvec3 q = uvec3(ivec3(p)) * uvec3(1597334673u, 3812015801u, 2798796415u); uint n = q.x ^ q.y ^ q.z; n = (n ^ (n >> 15)) * 2246822519u; uvec3 v = uvec3(n, n * 3266489917u, n * 668265263u); return vec3((v ^ (v >> 13)) & 65535u) / 32767.5 - 1.0; }
@@ -312,8 +320,8 @@
     float thick = 1.0 - exp(-much * vMore.x * mix(1.0, holes * 1.9, vMore.z));
     if (thick < 0.004) discard;
     // In the sun or not: looked up widely, on the ground below, so that it darkens as softly as it lies. Here and not in the vertex shader, where an AMD card loses the whole picture over it.
-    vec3 on = mix(uEye + ray * mid, vMid, 0.5), s = (uLightViewProj * vec4(on.x, max(on.y, 0.05), on.z, 1.0)).xyz * 0.5 + 0.5; float lit = 0.0, turn = fract(sin(dot(gl_FragCoord.xy, vec2(127.1, 311.7))) * 43758.5453) * 6.2832, blur = clamp(1.5 * vSize.x, 0.25, 0.75);
-    for (int i = 0; i < 16; i++) { float q = float(i) * 2.39996 + turn; lit += textureLod(uShadow, vec3(s.xy + vec2(cos(q), sin(q)) * sqrt((float(i) + 0.5) / 16.0) * blur / (2.0 * uShadowHalf), s.z - 0.05 / ${SHADOW_DEEP}.0), 0.0) / 16.0; }
+    vec3 on = mix(uEye + ray * mid, vMid, 0.5), s[2]; for (int m = 0; m < 2; m++) s[m] = (uLightViewProj[m] * vec4(on.x, max(on.y, 0.05), on.z, 1.0)).xyz * 0.5 + 0.5; float lit = 0.0, turn = fract(sin(dot(gl_FragCoord.xy, vec2(127.1, 311.7))) * 43758.5453) * 6.2832, blur = clamp(1.5 * vSize.x, 0.25, 0.75);
+    for (int i = 0; i < 16; i++) { float q = float(i) * 2.39996 + turn; int m = uMelt < 0.0 ? 0 : i & 1; lit += texture(uShadow, vec4(s[m].xy + vec2(cos(q), sin(q)) * sqrt((float(i) + 0.5) / 16.0) * blur / (2.0 * uShadowHalf), float(m), s[m].z - 0.05 / ${SHADOW_DEEP}.0)) * (uMelt < 0.0 ? 1.0 : m == 1 ? 2.0 * uMelt : 2.0 - 2.0 * uMelt) / 16.0; }
     lit = mix(0.38, 1.0, lit);   // what hangs in the air takes light from all round
     vec3 base = mix(vPaint.rgb, vec3(1.0, 0.925, 0.815), vPaint.a * mix(0.35, 1.0, lit)); base *= base;
     vec3 c = (base * mix(uShade, uSun, lit) * 1.02 + base * vLamps) * mix(0.90, 1.07, smoothstep(0.25, 0.75, n + clamp((p.y + ray.y * (mid + from)) / vSize.y, -1.0, 1.0) * 0.22));
@@ -467,7 +475,7 @@
     let haze, sky, smoothing, veils, lift, dust, scenes, shadows, bloom, print, sheetTexture, sheetSeen = -1, targets = null, shadowMap = null, lost = false;
     let records = new Map(), pool = new Float32Array(STRIDE * 512), stream, empty;
     let width = 0, height = 0, scale = 1, quality = 1;
-    const view = mat4.create(), proj = mat4.create(), viewProj = mat4.create(), unproject = mat4.create(), lightView = mat4.create(), lightProj = mat4.create(), lightViewProj = mat4.create();
+    const view = mat4.create(), proj = mat4.create(), viewProj = mat4.create(), unproject = mat4.create(), lightView = mat4.create(), lightProj = mat4.create(), lightViewProj = mat4.create(), lightBoth = new Float32Array(32);
     const planes = new Float32Array(24), lightData = new Float32Array(LIGHTS * 8);
     const stats = { draws: 0, triangles: 0, instances: 0 };
 
@@ -515,12 +523,15 @@
       Object.assign(targets, { under, veil, fu: frame([under]), fv: frame([veil], depth) });
       targets.textures = [color, mark, depth, a, b, page, under, veil]; targets.frames = [targets.main, targets.fa, targets.fb, targets.fp, targets.fu, targets.fv];
     };
-    const openShadow = () => {
-      const size = SK.math.PHONE ? 1536 : Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE)), t = texture(size, size, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+    const openShadow = layers => {
+      if (shadowMap) { gl.deleteTexture(shadowMap.t); gl.deleteSampler(shadowMap.raw); shadowMap.f.forEach(f => gl.deleteFramebuffer(f)); }
+      const size = SK.math.PHONE ? 1536 : Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE)), t = gl.createTexture(), A = gl.TEXTURE_2D_ARRAY;
+      gl.bindTexture(A, t); gl.texStorage3D(A, 1, gl.DEPTH_COMPONENT24, size, size, layers);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE]]) gl.texParameteri(A, k, v);
       // The same map read as plain numbers, to learn how far off the thing is that casts.
       const raw = gl.createSampler(); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.NONE]]) gl.samplerParameteri(raw, k, v);
-      shadowMap = { size, t, raw, f: frame([], t) };
+      const f = Array.from({ length: layers }, (_, i) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, t, 0, i); gl.drawBuffers([gl.NONE]); return f; });
+      shadowMap = { size, t, raw, f }; sun.made = [null, null];
     };
     const loadSheet = () => {
       if (sheetSeen === SK.kit.sheetVersion) return;
@@ -641,13 +652,26 @@
         stats.draws++; stats.instances += n; stats.triangles += r.count / 3 * n;
       }
     };
-    const unit = (i, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); };
+    const unit = (i, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }, layers = (i, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); };
+
+    // The sun's two pictures. While the sun moves by itself (env.drift), its shadows would be drawn afresh in every picture, each time a hair further on:
+    // spokes and strings, thinner than a dot of the map, came and went, and it flickered. So the sun stands still for its shadows, and every
+    // STEP of its way a new picture is made, into which the old one melts. STEP is less than the softness of a shadow's edge, so nobody sees two.
+    const STEP = 0.014, sun = { at: [null, null], now: 0, melt: -1, made: [null, null], turn: 0 };   // at: where the sun stood for each picture; now: the newer one; melt: how much of picture 1 is seen, or -1 for one picture alone.
+    // made: what each was last drawn for. They take turns, one in each picture of the game: what stands still looks the same, and who walks is a sixtieth of a second behind in one of them.
+    const meltTo = env => {
+      const L = env.light, far = a => Math.hypot(a.x - L.x, a.y - L.y, a.z - L.z), here = () => ({ x: L.x, y: L.y, z: L.z });
+      if (!env.drift) { sun.at = [here(), null]; sun.melt = -1; return false; }
+      if (sun.melt < 0 || far(sun.at[sun.now]) > STEP * 3) { sun.at = [here(), here()]; sun.now = 1; }
+      if (far(sun.at[sun.now]) >= STEP) { sun.now = 1 - sun.now; sun.at[sun.now] = here(); }
+      const k = far(sun.at[sun.now]) / STEP; sun.melt = sun.now ? k : 1 - k; return true;
+    };
 
     // camera: { position, target, fov, near, far, fade }
     const render = (root, camera, env) => {
       if (lost) return false;
       resize(); loadSheet();
-      if (!shadowMap) openShadow();
+      const melting = meltTo(env); if (!shadowMap || shadowMap.f.length < (melting ? 2 : 1)) openShadow(melting ? 2 : 1);
       stats.draws = stats.triangles = stats.instances = 0;
       const e = camera.position, t = camera.target, L = env.light;
       mat4.lookAt(view, e.x, e.y, e.z, t.x, t.y, t.z);
@@ -677,12 +701,17 @@
       }
       // The shadow map moves in whole texels, so its edges do not crawl as the camera follows the player.
       const half = env.shadowHalf, texel = 2 * half / shadowMap.size, reach = 90;
-      mat4.lookAt(lightView, L.x * reach, L.y * reach, L.z * reach, 0, 0, 0);
       const cx = env.shadowX, cz = env.shadowZ;
-      const lx = lightView[0] * cx + lightView[8] * cz, ly = lightView[1] * cx + lightView[9] * cz, lz = lightView[2] * cx + lightView[10] * cz;
-      lightView[12] = -Math.round(lx / texel) * texel; lightView[13] = -Math.round(ly / texel) * texel; lightView[14] = -reach - lz;
       mat4.ortho(lightProj, half, 1, 1 + SHADOW_DEEP);
-      mat4.mul(lightViewProj, lightProj, lightView);
+      sun.turn = 1 - sun.turn;
+      const due = sun.at.map((a, i) => { const m = sun.made[i]; if (!a || sun.at[1] && i !== sun.turn && m && m.a === a && m.half === half && Math.hypot(m.cx - cx, m.cz - cz) < 1) return false; sun.made[i] = { a, half, cx, cz }; return true; });
+      sun.at.forEach((a, i) => {
+        if (!due[i]) return;
+        mat4.lookAt(lightView, a.x * reach, a.y * reach, a.z * reach, 0, 0, 0);
+        const lx = lightView[0] * cx + lightView[8] * cz, ly = lightView[1] * cx + lightView[9] * cz, lz = lightView[2] * cx + lightView[10] * cz;
+        lightView[12] = -Math.round(lx / texel) * texel; lightView[13] = -Math.round(ly / texel) * texel; lightView[14] = -reach - lz;
+        mat4.mul(lightViewProj, lightProj, lightView); lightBoth.set(lightViewProj, i * 16);
+      });
 
       fading = false; frustum(viewProj); let at = pack(0, false);
       frustum(lightViewProj); at = pack(at, true);
@@ -692,14 +721,16 @@
 
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.bindVertexArray(empty); sky.update(env.sky || env, env.day);
       gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, shadowMap.f);
-      gl.viewport(0, 0, shadowMap.size, shadowMap.size); gl.clear(gl.DEPTH_BUFFER_BIT);
-      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); unit(0, sheetTexture);
-      for (const s of shadows) {
-        gl.useProgram(s.p);
-        gl.uniformMatrix4fv(s.u.uViewProj, false, lightViewProj); gl.uniform1f(s.u.uTime, env.time); gl.uniform1f(s.u.uWind, env.wind); gl.uniform1i(s.u.uSheet, 0);
-        draw(true, s === shadows[1] ? s : null);
-      }
+      gl.viewport(0, 0, shadowMap.size, shadowMap.size); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); unit(0, sheetTexture);
+      sun.at.forEach((a, i) => {
+        if (!due[i]) return;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, shadowMap.f[i]); gl.clear(gl.DEPTH_BUFFER_BIT);
+        for (const s of shadows) {
+          gl.useProgram(s.p);
+          gl.uniformMatrix4fv(s.u.uViewProj, false, lightBoth, i * 16, 16); gl.uniform1f(s.u.uTime, env.time); gl.uniform1f(s.u.uWind, env.wind); gl.uniform1i(s.u.uSheet, 0);
+          draw(true, s === shadows[1] ? s : null);
+        }
+      });
       gl.disable(gl.POLYGON_OFFSET_FILL);
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, targets.main);
@@ -709,9 +740,9 @@
       const n = Math.min(env.lightCount, LIGHTS);
       lightData.set(env.lights.subarray(0, n * 8));
       // Part 0 is everybody who is wholly there, part 1 whoever is fading.
-      const scene = part => { unit(0, sheetTexture); unit(1, shadowMap.t); unit(2, shadowMap.t); gl.bindSampler(2, shadowMap.raw); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); for (const s of part ? scenes : [...scenes, dust]) {
+      const scene = part => { unit(0, sheetTexture); layers(1, shadowMap.t); layers(2, shadowMap.t); gl.bindSampler(2, shadowMap.raw); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); for (const s of part ? scenes : [...scenes, dust]) {
         const u = s.u; gl.useProgram(s.p);
-        gl.uniformMatrix4fv(u.uViewProj, false, viewProj); gl.uniformMatrix4fv(u.uLightViewProj, false, lightViewProj);
+        gl.uniformMatrix4fv(u.uViewProj, false, viewProj); gl.uniformMatrix4fv(u.uLightViewProj, false, lightBoth); gl.uniform1f(u.uMelt, sun.melt);
         gl.uniform1f(u.uTime, env.time); gl.uniform1f(u.uDay, env.day); gl.uniform1f(u.uWind, env.wind); gl.uniform1f(u.uLamp, env.lamp); gl.uniform1f(u.uFine, env.fine ?? 1); gl.uniform4f(u.uKey, env.key.x, env.key.y, env.key.z, env.key.reach); gl.uniform1f(u.uShadowTexel, 1 / shadowMap.size);
         gl.uniform4f(u.uNib, ...nib); gl.uniform3f(u.uEye, e.x, e.y, e.z); gl.uniform3f(u.uLight, L.x, L.y, L.z); gl.uniform3fv(u.uSun, env.sun); gl.uniform3fv(u.uShade, env.shade);
         gl.uniform4fv(u.uLights, lightData); gl.uniform1i(u.uLightCount, n);
@@ -749,7 +780,7 @@
       else {
         // Inked twice, without them and with them, and mixed: so colour, print and line all go together.
         ink(targets.fu);
-        for (let i = 0; i < 4; i++) unit(i, null);
+        layers(1, null); layers(2, null); for (let i = 0; i < 4; i++) unit(i, null);
         gl.bindFramebuffer(gl.FRAMEBUFFER, targets.main); gl.viewport(0, 0, width, height);
         scene(1);
         gl.bindFramebuffer(gl.FRAMEBUFFER, targets.fv); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -763,7 +794,7 @@
       }
       if (env.haze && env.haze.count) {
         const H = env.haze, u = haze.u; gl.bindFramebuffer(gl.FRAMEBUFFER, targets.fp); gl.viewport(0, 0, width, height); gl.useProgram(haze.p);
-        unit(0, targets.depth); unit(1, shadowMap.t); gl.uniform1i(u.uDepth, 0); gl.uniform1i(u.uShadow, 1); gl.uniformMatrix4fv(u.uViewProj, false, viewProj); gl.uniformMatrix4fv(u.uLightViewProj, false, lightViewProj);
+        unit(0, targets.depth); layers(1, shadowMap.t); gl.uniform1i(u.uDepth, 0); gl.uniform1i(u.uShadow, 1); gl.uniformMatrix4fv(u.uViewProj, false, viewProj); gl.uniformMatrix4fv(u.uLightViewProj, false, lightBoth); gl.uniform1f(u.uMelt, sun.melt);
         gl.uniform3f(u.uEye, e.x, e.y, e.z); gl.uniform3f(u.uRight, view[0], view[4], view[8]); gl.uniform3f(u.uUp, view[1], view[5], view[9]); gl.uniform3f(u.uAhead, -view[2], -view[6], -view[10]);
         gl.uniform3fv(u.uSun, env.sun); gl.uniform3fv(u.uShade, env.shade); gl.uniform1f(u.uShadowHalf, half); gl.uniform1f(u.uLamp, env.lamp); gl.uniform4fv(u.uLights, lightData); gl.uniform1i(u.uLightCount, n);
         gl.uniform2f(u.uTexel, 1 / width, 1 / height); gl.uniform1f(u.uNear, camera.near); gl.uniform1f(u.uFar, camera.far); gl.uniform1f(u.uDark, env.corners ?? 0.18); gl.uniform1f(u.uFade, camera.fade ?? 1); gl.uniform1f(u.uPenWide, pen[1]);
@@ -772,7 +803,7 @@
       }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(smoothing.p); unit(0, targets.page);
       gl.uniform1i(smoothing.u.uFrom, 0); gl.uniform2f(smoothing.u.uStep, 1 / width, 1 / height); gl.drawArrays(gl.TRIANGLES, 0, 3);
-      for (let i = 0; i < 4; i++) unit(i, null);
+      layers(1, null); layers(2, null); for (let i = 0; i < 4; i++) unit(i, null);
       sky.done();
       return true;
     };
