@@ -81,8 +81,9 @@
     let bye = null, came = 0; // what he calls after whoever leaves; how often somebody came back to him in this visit to the page
     const after = () => story().has("story.done"); // he ran away from the cash box, and he is back at his own
     const run = async () => {
-      phase = "hello"; mark = eyes = null; bye = W.byeFirst; if (left().length < STAKES.length) return back(); await again();
+      phase = "hello"; mark = eyes = null; bye = W.byeFirst; if (left().length < STAKES.length && !story().visiting) return back(); await again();
       const won = WINS.filter((_, n) => story().has("game.shark.win." + n)).length, paid = story().has("game.shark.gift"), worth = n => SMALL * 2 ** n;
+      if (story().visiting && won === WINS.length) { phase = "end"; bye = null; say(W.visitorBack.say); return last(); }
       say((paid && after() ? W.after : won === WINS.length ? W.sharp : paid ? W.resume : W.gift).say);
       const rows = [[won === WINS.length ? N.hear : fill(N.first, { n: paid ? worth(won) : SMALL }), ".wide", "go"], [t0.leave, "", "leave"]]; if (tally.seen) rows.splice(1, 0, [N.how, "", "how"]);
       const k = await ask(rows); if (k === "leave") return done(); if (k === "how") return trick();
@@ -93,6 +94,7 @@
         say(W.win.one[n], "won");
         if (n < WINS.length - 1) await ask([[N.again, ".wide"]]); else { await ask([[N.go, ".wide"]]); } await again();
       }
+      if (story().visiting) { phase = "end"; bye = null; say(W.visitor.say, "won"); return last(); } // a visitor is let go: bitcoin is for the story
       phase = "real"; let lost = 0;
       for (const stake of left()) {
         const n = STAKES.indexOf(stake), bend = n === 1, v = { stake: sats(stake) };

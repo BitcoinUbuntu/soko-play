@@ -25,6 +25,9 @@
     return z < -46 ? SK.station.height(x, z) : 0;
   };
   const groundAt = (x, z) => level(x, z) || SK.ours.floor(x, z);
+  // Bare sand: not a raised floor, not broken tile, not tar.
+  const PLAZA = [0, 0], WELCOME = [0, 39.6], onTile = (x, z, at, of) => Math.hypot(x - at[0], z - at[1]) < SK.floors[of].size / 2;
+  const sandAt = (x, z) => groundAt(x, z) < 0.02 && !onTile(x, z, PLAZA, "plaza") && !onTile(x, z, WELCOME, "welcome") && SK.road.off(x, z) > 0;
 
   const create = () => {
     const P = SK.marketPaint(), kit = SK.kit, rnd = random(2024), root = node();
@@ -39,22 +42,23 @@
     const flat = (g, x, y, z, yaw, s, o, key) => put(g, x, y, z, yaw, s, o, key);
 
     // ---- ground -----------------------------------------------------------------------------------------------------
-    const ground = G.raw();
+    const ground = G.raw(), patches = []; let plain = null;
     {
       const cell = new Map(), h = (i, j) => { const k = i * 1009 + j; let v = cell.get(k); if (v === undefined) cell.set(k, v = random(k * 31 + 7)()); return v; };
       const noise = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return lerp(lerp(h(i, j), h(i + 1, j), a), lerp(h(i, j + 1), h(i + 1, j + 1), a), b); };
       const A = hex("#cf8850"), B = hex("#e2a263"), D = hex("#bd7748"), mix = (p, q, t) => [lerp(p[0], q[0], t), lerp(p[1], q[1], t), lerp(p[2], q[2], t)];
-      const tone = (x, z) => { const n = noise(x * 0.09 + 40, z * 0.09 + 40) * 0.7 + noise(x * 0.31, z * 0.31) * 0.3; return n > 0.5 ? mix(A, B, (n - 0.5) * 2.4) : mix(A, D, (0.5 - n) * 2.2); };
+      const tone = plain = (x, z) => { const n = noise(x * 0.09 + 40, z * 0.09 + 40) * 0.7 + noise(x * 0.31, z * 0.31) * 0.3; return n > 0.5 ? mix(A, B, (n - 0.5) * 2.4) : mix(A, D, (0.5 - n) * 2.2); };
       const N = 34, S = 4, half = N * S / 2, first = [];
       for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = i * S - half, z = j * S - half; first.push(ground.v(x, 0, z, 0, 1, 0, tone(x, z), 1)); }
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = first[j * (N + 1) + i], b = a + 1, c = a + N + 1; ground.quad(a, c, c + 1, b); }
       const far = 260, F = hex("#c98652"); for (const [x0, z0, x1, z1] of [[-far, -far, far, -half], [-far, half, far, far], [-far, -half, -half, half], [half, -half, far, half]]) ground.flat([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0, F, 1);
 
-      const blob = (x, z, r, y, c, ink, sq = 1, jag = 0.35, n = 14, yaw = 0) => ground.flat(G.circle(r, n, jag, rnd).map(([a, b]) => [x + a * Math.cos(yaw) + b * sq * Math.sin(yaw), z - a * Math.sin(yaw) + b * sq * Math.cos(yaw)]), y, c, ink, x, z);
+      const blob = (x, z, r, y, c, ink, sq = 1, jag = 0.35, n = 14, yaw = 0) => (y < 0.0102 && c[0] > c[1] && patches.push([x, z, r * Math.sqrt(sq) * 0.95, y, c]), ground).flat(G.circle(r, n, jag, rnd).map(([a, b]) => [x + a * Math.cos(yaw) + b * sq * Math.sin(yaw), z - a * Math.sin(yaw) + b * sq * Math.cos(yaw)]), y, c, ink, x, z);
       // Worn ways, each a ribbon that wanders; all one ink, so they join without a seam.
       const way = (pts, w, y = 0.010, c = hex("#efbd7c"), ink = 2) => {
         const path = []; for (let i = 0; i < pts.length - 1; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 1.6)); for (let k = 0; k < n; k++) path.push([lerp(x0, x1, k / n), lerp(z0, z1, k / n)]); } path.push(pts[pts.length - 1]);
         let last = null; path.forEach(([x, z], i) => { const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = 1 / Math.hypot(dx, dz), wl = w / 2 * (1 + 0.10 * Math.sin(i * 0.9 + x) + rnd() * 0.05), wr = w / 2 * (1 + 0.10 * Math.sin(i * 0.7 + z) + rnd() * 0.05); const L = ground.v(x + dz * l * wl, y, z - dx * l * wl, 0, 1, 0, c, ink), R = ground.v(x - dz * l * wr, y, z + dx * l * wr, 0, 1, 0, c, ink); if (last) ground.quad(last[0], last[1], R, L); last = [L, R]; });
+        for (const [x, z] of path) patches.push([x, z, w / 2, y, c]);
         for (const e of [path[0], path[path.length - 1]]) blob(e[0], e[1], w * 0.5, y, c, ink, 1, 0.1, 12);
         return path;
       };
@@ -64,7 +68,7 @@
         way([[-9, 35], [-24, 33], [-35, 22], [-37, 8], [-36, -8], [-29.5, -13], [-28, -19], [-28.5, -30], [-14, -33], [-6, -31.5], [7, -30], [18, -31.5], [28, -28], [27.8, -22], [31, -15.5], [37, -9.5], [38, 0], [37, 14], [33, 24], [22, 33]], 3.8), way([[-15.5, -33], [-15, -42]], 3.2), way([[37, 14], [44.5, 17]], 3), way([[25, -30], [27, -36], [27, -52]], 5.2)
       ];
       blob(-18, 16, 4.2, 0.0101, hex("#efbd7c"), 2, 0.9, 0.12); blob(18, 16, 4.2, 0.0101, hex("#efbd7c"), 2, 0.9, 0.12); blob(-26.5, -1.5, 4.4, 0.0101, hex("#efbd7c"), 2, 0.9, 0.12); blob(26.5, -1.5, 4.4, 0.0101, hex("#efbd7c"), 2, 0.9, 0.12); blob(-18, -20, 4.2, 0.0101, hex("#efbd7c"), 2, 0.9, 0.12); blob(18, -20, 4.2, 0.0101, hex("#efbd7c"), 2, 0.9, 0.12); blob(12, -30, 5.6, 0.0101, hex("#efbd7c"), 2, 0.7, 0.12); blob(0, -30, 7, 0.0101, hex("#efbd7c"), 2, 0.6, 0.12); blob(27, 33, 8, 0.0114, hex("#d9a066"), 3, 0.7, 0.16, 20); blob(YARD.x + 1.5, YARD.z + 0.3, 5, 0.0114, hex("#b9764a"), 4, 0.9, 0.2);
-      ground.flat(G.circle(11.6, 44, 0.05, rnd), 0.012, hex("#f3c88b"), 2, 0, 0);
+      ground.flat(G.circle(11.6, 44, 0.05, rnd), 0.012, hex("#f3c88b"), 2, 0, 0); patches.push([0, 0, 11.6, 0.012, hex("#f3c88b")]);
       // Traffic on the ways: scuffs, wheel lines, sweepings. No outline, only colour.
       // Two patches that overlap never lie at nearly the same height, or they flicker: the next layer that is two steps from all its neighbours', or as far as there is room.
       const free = (laid, x, z, r, n, count) => { const near = laid.filter(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + r).map(q => q[3]), gap = m => near.reduce((g, q) => Math.min(g, Math.abs(q - m)), 9); let best = n; for (let i = 0; i < count; i++) { const m = (n + i) % count; if (gap(m) >= 2) { best = m; break; } if (gap(m) > gap(best)) best = m; } laid.push([x, z, r, best]); return best; }, scuffs = [], dried = [];
@@ -83,9 +87,11 @@
         streak(-0.18 * r, -0.16 * r * s, 0.36 * r, 0.055 * r, 0.0210, "#d3f0ee"); streak(0.10 * r, 0.10 * r * s, 0.24 * r, 0.038 * r, 0.0210, "#d3f0ee"); streak(-0.30 * r, 0.30 * r * s, 0.12 * r, 0.026 * r, 0.0210, "#b7e2e4"); }
 
       // Two floors of broken tile (world-floors.js): the plaza round the baobab, and a welcome at the gate, read on the first picture of the game.
-      G.floor(SK.floors.plaza, ground, 0, 0.022, 0, 20); G.floor(SK.floors.welcome, ground, 0, 0.022, 39.6, 54);
+      G.floor(SK.floors.plaza, ground, PLAZA[0], 0.022, PLAZA[1], 20); G.floor(SK.floors.welcome, ground, WELCOME[0], 0.022, WELCOME[1], 54);
     }
     add(root, node({ geometry: ground.done(), fixed: true, castShadow: false }));
+    // What colour the sand is at a place: that of the topmost of its broad patches. For the dust.
+    const sandColour = (x, z, out) => { let best = null; for (const p of patches) { const dx = x - p[0], dz = z - p[1]; if (dx * dx + dz * dz < p[2] * p[2] && (!best || p[3] >= best[3])) best = p; } const c = best ? best[4] : plain(x, z); for (let i = 0; i < 3; i++) out[i] = c[i]; return out; };
 
     // Whitewashed kerb round the plaza, open where the ways come in.
     const LANES = [90, 139.6, 184, 210, 228, 270, 312, -4, 40].map(d => d * PI / 180), apart = (a, b) => Math.abs(SK.math.turn(a - b));
@@ -255,7 +261,7 @@
     round(YARD.x, YARD.z, 1.48); solid(YARD.x + 2.5, YARD.z - 0.5, 1.05, 0.32, 0.2); for (let i = 0; i < 9; i++) at(G.jerry([C.yellow, C.sky, C.yellow, C.red, C.white][i % 5]), YARD.x - 1.6 - i * 0.62 + rnd() * 0.1, YARD.z + 0.9 + i * 0.16, rnd() * 3, 1.1); { const b = kit.mesh(); for (const x of [-1, 1]) b.box({ size: [0.1, 3.1, 0.1], at: [x * 1.5, 1.55, 0], color: C.cobalt }); b.box({ size: [3.1, 0.92, 0.08], at: [0, 2.8, 0], color: C.ink }).picture({ patch: P.water, w: 2.95, at: [0, 2.8, 0.05] }).picture({ patch: P.water, w: 2.95, at: [0, 2.8, -0.05], rot: [0, PI, 0] }); put(b.done(), YARD.x - 1.6, 0, YARD.z - 3.4, -0.15); }
     { const k = kit.mesh(), H = 7; for (const x of [-1.3, 1.3]) for (const z of [-1.3, 1.3]) k.tube({ path: [[x * 1.35, 0, z * 1.35], [x, H, z]], r: 0.1, sides: 6, color: C.rust }); for (const y of [2.2, 4.6]) for (const s of [-1, 1]) k.box({ size: [2.9, 0.1, 0.1], at: [0, y, s * 1.45], color: C.rust }).box({ size: [0.1, 0.1, 2.9], at: [s * 1.45, y, 0], color: C.rust }); for (const s of [-1, 1]) k.tube({ path: [[-1.6, 0.4, s * 1.6], [1.4, 4.6, s * 1.4]], r: 0.05, sides: 4, color: C.rust }).tube({ path: [[s * 1.6, 4.6, -1.4], [s * 1.35, 6.9, 1.3]], r: 0.05, sides: 4, color: C.rust }); k.cyl({ r: 2.05, h: 0.16, at: [0, H, 0], sides: 18, color: C.bark }).lathe({ points: [[1.8, 0], [1.8, 2.5]], at: [0, H + 0.1, 0], sides: 20, color: C.sky }).lathe({ points: [[1.81, 0.8], [1.81, 1.7]], at: [0, H + 0.1, 0], sides: 20, color: C.cream }).lathe({ points: [[1.95, 2.5], [1.0, 3.2], [0, 3.5]], at: [0, H + 0.1, 0], sides: 20, color: C.red }); for (let i = 0; i < 10; i++) { const a = TAU * i / 10; k.plate({ outline: [[-0.36, -0.36], [0.36, -0.36], [0, 0.36]], depth: 0.05, at: [Math.cos(a) * 1.83, H + 1.35, Math.sin(a) * 1.83], rot: [0, PI / 2 - a, 0], color: i % 2 ? C.cobalt : C.orange }); } k.tube({ path: [[1.9, 0, 0], [1.9, H, 0]], r: 0.03, sides: 4, color: C.steel }); put(k.done(), YARD.x - 6.6, 0, YARD.z - 3.6, 0.2); solid(YARD.x - 6.6, YARD.z - 3.6, 1.9, 1.9, 0.2); }
     // Trees, and what gathers under them.
-    const grove = [[G.near.mango(7.4, "#3f9148", "#23603f", "#ffb52e", 1), -36, 27.5, 0.5], [G.near.mango(6.8, "#4c9b45", "#2a6a40", null, 2, true), 40.6, 13, 0.45], [G.near.mango(7, "#3a8a4e", "#1f5b42", "#e8632e", 3, true), -39.4, -6.6, 0.45], [G.near.acacia(7, "#7fae45", "#4a7a3a", 1), 33.2, -14, 0.4], [G.near.acacia(6.4, "#8fb84a", "#55803a", 2), -25.4, -34.8, 0.4], [G.near.mango(6.6, "#4c9b45", "#2a6a40", null, 5, true), 33.6, 19, 0.4], [G.near.palm(8, 5), -26.4, 24.6, 0.35], [G.near.palm(7.2, 7), 26.2, 21.4, 0.35], [G.near.palm(8.4, 8), 12.5, -40.4, 0.35], [G.near.palm(7.6, 9), -4.3, -45.2, 0.35], [G.near.acacia(5.6, "#7fae45", "#4a7a3a", 4), 20.4, 27.0, 0.35], [G.near.mango(6.4, "#5da447", "#2f6d43", "#ffc233", 6), -30.6, 14.4, 0.4], [G.near.palm(6.8, 11), 32.4, -30.6, 0.35], [G.near.acacia(6, "#8fb84a", "#55803a", 6), 41, -8, 0.4]];
+    const grove = [[G.near.mango(7.4, "#3f9148", "#23603f", "#ffb52e", 1), -36, 27.5, 0.5], [G.near.mango(6.8, "#4c9b45", "#2a6a40", null, 2, true), 40.6, 13, 0.45], [G.near.mango(7, "#3a8a4e", "#1f5b42", "#e8632e", 3, true), -39.4, -6.6, 0.45], [G.near.acacia(7, "#7fae45", "#4a7a3a", 1), 33.2, -14, 0.4], [G.near.acacia(6.4, "#8fb84a", "#55803a", 2), -25.4, -34.8, 0.4], [G.near.mango(6.6, "#4c9b45", "#2a6a40", null, 5, true), 33.6, 19, 0.4], [G.near.palm(8, 5), -26.4, 24.6, 0.35], [G.near.palm(7.2, 7), 26.2, 21.4, 0.35], [G.near.palm(8.4, 8), 12.5, -40.4, 0.35], [G.near.palm(7.6, 9), -5.5, -42.0, 0.35], [G.near.acacia(5.6, "#7fae45", "#4a7a3a", 4), 20.4, 27.0, 0.35], [G.near.mango(6.4, "#5da447", "#2f6d43", "#ffc233", 6), -30.6, 14.4, 0.4], [G.near.palm(6.8, 11), 32.4, -30.6, 0.35], [G.near.acacia(6, "#8fb84a", "#55803a", 6), 41, -8, 0.4]];
     for (const [g, x, z, r] of grove) at(g, x, z, x, 1, r);
     for (let i = 0; i < 4; i++) { const a = TAU * i / 4; seats.push({ x: -36 + Math.cos(a) * 1.66, z: 27.5 + Math.sin(a) * 1.66, yaw: PI / 2 - a, h: 0.46 }); } round(-36, 27.5, 1.95); // the seat round the mango is ours
     // A pen for whoever brings goats. They and their breakfast are in world-ours.js.
@@ -284,10 +290,9 @@
         const [x, z, yaw] = place(u + w / 2); put(G.house(o), x, 0, z, yaw, 1, { glow: 0.2 }, `town${Math.floor((x + 60) / 24)},${Math.floor((z + 60) / 24)}`); if (rnd() < 0.3) (SK.ours.inFlats(x - Math.sin(yaw) * 7, z - Math.cos(yaw) * 7, 5.5) ? () => {} : put)(rnd() < 0.5 ? G.acacia(8, "#7fae45", "#4a7a3a", 1 + seed % 4) : G.palm(9, 1 + seed % 6), x - Math.sin(yaw) * 7, 0, z - Math.cos(yaw) * 7, 0, 1, null, `town${Math.floor((x + 60) / 24)},${Math.floor((z + 60) / 24)}`); rnd(); u += w + 0.05; } };
       // The north and south sides are all ours. The road to the town leaves in the north-east.
       // The south side is all ours. A corner cut off (js/world-ours.js) takes the place of the drawn houses in the south.
-      // A row fills its stretch exactly, so that no house reaches into ours. The two painted walls have a stretch of their own.
-      const west = u => [-46.2, u, E], east = u => [46.2, u, -E];
+      // A row fills its stretch exactly, so that no house reaches into ours. The painted wall has a stretch of its own.
+      const west = u => [-46.2, u, E];
       row(2, 10.4, west, () => ({ w: 8.4, h: 5.6, mural: "muralSun", sign: null, awning: null, balcony: false, poster: false, shop: false, roof: "flat", wash: true }));
-      row(-3, 5.4, east, () => ({ w: 8.4, h: 5.6, mural: "muralHands", sign: null, awning: null, balcony: false, poster: false, shop: false, roof: "flat", tank: true }));
       // Behind the gate the wall drops, so the hills look in. It runs into the red gate's post on one side and the mosque's tower on the other: no gap to squeeze through.
       const k = kit.mesh(); k.box({ size: [18.21, 1.5, 0.4], at: [-0.345, 0.75, 47], color: "#d98a5a" }).box({ size: [18.29, 0.16, 0.6], at: [-0.305, 1.56, 47], color: C.cream }); for (let i = -1; i < 21; i++) k.plate({ outline: [[-0.36, 0.3], [0.36, 0.3], [0, 1.2]], depth: 0.04, at: [-7.6 + i * 0.8, 0, 46.79], rot: [0, PI, 0], color: [C.teal, C.yellow, C.plum, C.cream][(i + 4) % 4] }); put(k.done(), 0, 0, 0, 0, 1, null, "gate");
     }
@@ -424,7 +429,7 @@
 
     Object.assign(SK.station.land, { resolve, groundAt }); SK.station.settle(root);
     return {
-      root, puddles: PUDDLES.filter(Boolean), groundAt, resolve, update, stalls, seats, haze, spawn: { x: 0, z: 37, yaw: PI },
+      root, puddles: PUDDLES.filter(Boolean), groundAt, sandAt, sandColour, resolve, update, stalls, seats, haze, spawn: { x: 0, z: 37, yaw: PI },
       places: [
         { name: "The station", x: 3, z: -54, r: 16 }, { name: "The gate", x: 0, z: 42, r: 6 }, { name: "Information", x: 34, z: -23.6, r: 6 }, { name: "The avenue", x: 0, z: 25, r: 6 }, { name: "The baobab", x: 0, z: 0, r: 12 }, { name: "Fundi Ziada, mender", x: -13, z: 33, r: 7 }, { name: "Njeri Greens", x: -20, z: 17, r: 7 }, { name: "Vusi's spaza", x: 20, z: 17, r: 7 }, { name: "Adjoa's chop bar", x: -29, z: -2, r: 8 }, { name: "Sunday Best, barbers", x: 29, z: -2, r: 8 }, { name: "Capulanas da Graça", x: -20, z: -22, r: 7 }, { name: "The radio and phone hospital", x: 20, z: -22, r: 7 }, { name: "The coffee terrace", x: -37, z: -20, r: 9 }, { name: "The stage", x: 0, z: -34, r: 8 }, { name: "The stage", x: 0, z: -40, r: 7 }, { name: "The night cinema", x: 12, z: -32, r: 7 }, { name: "The minibus rank", x: 27, z: 34, r: 9 }, { name: "The borehole", x: 44, z: -66.5, r: 8 }
       ],

@@ -1,5 +1,6 @@
 // SOKO itself: the frame loop, PoWBoT's wheels and the camera, who can be talked to from where, the day that moves on
 // with every stall that takes bitcoin, and the save. `?debug=1` puts the handles on window.__soko for the checks in tools/.
+// "Just look around" on the title is for a visitor who is not PoWBoT (`visiting`): through their own eyes, with the same purse and the same save.
 // `?look=1` skips the story to fly about and look: nothing is saved, and a saved story is left alone.
 (() => {
   "use strict";
@@ -36,7 +37,15 @@
 
   const way = { x: 0, v: 0, stuck: 0 };   // his speed as a weight on a spring, and how much something is in the way
   const me = { x: world.spawn.x, z: world.spawn.z, y: 0, yaw: world.spawn.yaw, speed: 0 };
-  const dust = SK.dust.create(root), ground = {}, puddles = SK.puddles.create(root, world.puddles, audio.puddle), touch = new Float32Array(6);
+  const dust = SK.dust.create(world.sandColour), ground = {}, puddles = SK.puddles.create(root, world.puddles, audio.puddle), touch = new Float32Array(6);
+  // What he is told about the empty bottles. Where they go is for him to find out (Glenn).
+  const told = (what, n) => {
+    const B = SK.bottles, s = n === 1 ? "" : "s";
+    if (what === "took") { if (!state.has("bottles.told")) { state.setFlag("bottles.told"); ui.toast("bottle", "An empty bottle", "Still good glass. You keep it."); } else ui.toast("bottle", `${n} bottle${s}`, n >= B.MOST ? "You can’t carry more." : ""); }
+    else if (what === "paid") { audio.cue("trustUp"); ui.toast("bottle", `+${n * B.PAYS} Ooga bucks`, `Juma paid you for ${n} bottle${s}.`); }
+  };
+  const bottles = SK.bottles.create({ root, world, bot, me, story: () => state, audio, told });
+  const visit = SK.visit.create({ root }), HIGH = bot.headY; let leaving = 0; // how long it still takes until the picture is dark and PoWBoT wakes up
   const cam = { position: vec(), target: vec(), fov: FOV, near: 0.12, far: 420, fade: 0 };
   const orbit = { yaw: world.spawn.yaw + Math.PI, pitch: 0.24, dist: 4.9 };
   const eye = vec(), look = vec(), wantEye = vec(), wantLook = vec(), spot = vec(), held = new Set();
@@ -78,7 +87,7 @@
     for (const id of SK.story.TRADERS) { const lit = state.has("onboard." + id); world.setTaking(id, lit, instant); audio.layer(id, lit); }
     audio.finish(state.has("story.done"));
     if (instant) day = DAYS[n];
-    const finale = n === SK.story.TRADERS.length && !state.has("story.done");
+    const finale = n === SK.story.TRADERS.length && !state.has("story.done") && !state.visiting; // the last evening waits for PoWBoT
     // By the morning after the bad ending he has driven off, and left his orange robot standing.
     const evening = finale && !newday && !state.has("fin.dawn");
     const stands = evening ? "evening" : state.has("fin.dawn") ? "left" : state.has("story.done") || newday ? "names" : ""; // what is left of it the day after
@@ -110,6 +119,10 @@
     onItem: (id, given) => audio.cue(given ? "item" : "handover", id),
     onPage: (kind, open) => open === null ? audio.flip() : audio.page(kind, open),
     onLine(who, text, how, quick) {
+      if (state.visiting) { // nobody of the story is about, and the visitor's own voice is not ours to make
+        audio.scene(who, text); for (const id in cast) cast[id].setTalking(id === who); if (cast[who] && how) cast[who].setMood(how); if (cast[who]?.gesture && text.length > 60) cast[who].gesture("talk");
+        speaking = who; letters = who === "you" || who === "*" ? 0 : Math.min(26, Math.ceil(text.length / 5)); return false;
+      }
       audio.scene(who, text);
       for (const id in cast) cast[id].setTalking(id === who);
       if (cast[who] && how) cast[who].setMood(how);
@@ -143,7 +156,7 @@
     onTalk(who) {
       if (talkTo && !who) for (const id in cast) { cast[id].setTalking(false); cast[id].lookAt(null); cast[id].setMood("neutral"); }
       if (!who) { bot.setTalking(false); bot.feel(null); people.holdStill(null); if (newday && !state.has("story.done")) Object.assign(came, from); if (mark.on || newday) { me.x = came.x; me.z = came.z; me.yaw = came.yaw; } mark.on = base.on = false; }
-      if (who === "professor" && !stage.on && stage.asked) { stage.set("evening"); settle(false); cut = true; }
+      if (who === "professor" && !state.visiting && !stage.on && stage.asked) { stage.set("evening"); settle(false); cut = true; }
       if (!who && stage.over()) cut = true;
       if (!who) knows(); // whoever ran away does not come back when it is over
       if (little.over()) cut = true; if (newday) { stage.morn.ends(); people.setBusy(1); if (!state.has("story.done")) { newday = false; day = DAYS[state.count]; stage.set("evening"); settle(false); cut = true; } }
@@ -196,6 +209,7 @@
     const woken = state.has("story.awake");
     await ui.talk(id, first);
     near = null;
+    if (state.visiting && state.take("visit.wake")) { leaving = 1.3; held.clear(); ui.prompt(null); return; }
     if (!woken && state.has("story.awake")) { ui.played(); setOut(); }
     said.x = me.x; said.z = me.z;
   };
@@ -205,16 +219,19 @@
   actions.push({ kind: "video", id: "all", text: "Watch the night cinema" });
   if (world.stalls.ziada?.screen) actions.push({ kind: "video", id: "latest", text: "Watch the latest from every country" });
   for (const id of games.list) actions.push({ kind: "game", id, text: "Play " + games.names[id] });
+  actions.push({ kind: "bottle", id: "bottle", text: "Pick up the bottle" }, { kind: "hub", id: "hub", text: "" });
   const act = a => {
     if (a.kind === "talk") talk(a.id);
     else if (a.kind === "game") { me.yaw = Math.atan2(games.middle(a.id)[0] - me.x, games.middle(a.id)[1] - me.z); me.speed = way.x = way.v = 0; held.clear(); near = null; games.open(a.id); }
+    else if (a.kind === "bottle") { if (bottles.full) ui.toast("bottle", "You can’t carry more bottles", `${SK.bottles.MOST} is all that fits.`); else if (bottles.take(bottles.near())) { me.speed = way.x = way.v = 0; near = null; ui.prompt(null); } }
+    else if (a.kind === "hub") { if (bottles.give()) { me.speed = way.x = way.v = 0; near = null; ui.prompt(null); } else ui.toast("bottle", "Juma", `Bring me the empty bottles you find. I pay ${SK.bottles.PAYS} Ooga bucks for each one.`); }
     else if (a.kind === "video") { audio.cue("page"); ui.videos(a.id === "latest" ? "all" : a.id); }
   };
   // Whoever has just been spoken to is not offered again until PoWBoT has moved off a little.
   const said = { id: null, x: 0, z: 0 };
   const find = () => {
     if (said.id && Math.hypot(me.x - said.x, me.z - said.z) > 1.2) said.id = null;
-    let best = null, bestD = 1e9;
+    let best = null, bestD = 1e9; if (bottles.busy || leaving) return best;
     for (const a of actions) {
       if (a.kind === "talk" && a.id === said.id) continue;
       let x, z, r = REACH, bias = 0;
@@ -222,6 +239,8 @@
         if (a.id === "professor" && !cast.professor.node.visible) { x = 0; z = -31; a.text = "Look at the poster"; }
         else { const f = frontOf(a.id), p = placeOf(a.id); a.text = "Talk to " + NAMES[a.id]; x = f ? f.x : p.x; z = f ? f.z : p.z; r = f ? 2.4 : 2.6; }
       }
+      else if (a.kind === "bottle") { const i = bottles.near(); if (i < 0) continue; [x, z] = SK.bottles.SPOTS[i]; r = SK.bottles.NEAR; bias = 0.2; }
+      else if (a.kind === "hub") { [x, z] = bottles.counter; r = 1.7; const n = state.bottles.n; a.text = n ? `Hand in ${n === 1 ? "the bottle" : n + " bottles"}` : "Ask Juma about bottles"; }
       else if (a.kind === "game") { const s = games.seat(a.id); x = s[0]; z = s[2]; r = 1.5; }
       else if (a.id === "all") { x = 12; z = -32; r = 3.4; bias = 0.5; }
       else {
@@ -238,23 +257,25 @@
 
   // ---- Input ----
   // Not straight after a talk or a menu: whoever taps through the last line would send him up.
-  let spoke = -9; const hop = () => { if (elapsed - spoke > 0.45) bot.hop(); };
+  let spoke = -9; const hop = () => { if (!state.visiting && elapsed - spoke > 0.45) bot.hop(); };
   const KEYS = { KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "fast", ShiftRight: "fast" };
+  const TURNS = { ArrowLeft: "turnLeft", ArrowRight: "turnRight" }; // through a visitor's eyes the arrows turn the head, or nobody without a mouse could look round
   addEventListener("keydown", e => {
     audio.open();
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || ui.busy || !playing) return;
     // Space goes on with a talk (ui.js), and anywhere else he hops. A button somebody has tabbed to still gets its press.
     if (e.code === "Space" && !fly.on && !e.defaultPrevented && !document.activeElement?.matches("button:focus-visible, a:focus-visible, input")) { hop(); e.preventDefault(); return; }
-    const k = KEYS[e.code];
+    const k = state.visiting && TURNS[e.code] || KEYS[e.code];
     if (!k) return;
     held.add(k); e.preventDefault();
   });
-  addEventListener("keyup", e => held.delete(KEYS[e.code]));
+  addEventListener("keyup", e => { held.delete(KEYS[e.code]); held.delete(TURNS[e.code]); });
   addEventListener("blur", () => held.clear());
   const fingers = new Map();
   // Nearer than NEAR is his own eyes, and there he can look right up and down.
   const lowest = () => fly.on ? -1.5 : own.on ? -1.3 : -0.08, highest = () => fly.on ? 1.5 : own.on ? 1.4 : 1.15;
   const zoom = by => {
+    if (state.visiting) return;
     if (own.on) { own.out = by > 1 ? own.out * by : 1; if (own.out >= 1.08) { own.on = false; orbit.dist = NEAR; } }
     else if (by < 1 && orbit.dist * by < NEAR) { orbit.dist = NEAR; own.on = true; own.out = 1; }
     else orbit.dist = clamp(orbit.dist * by, NEAR, 11);
@@ -296,7 +317,8 @@
   // ---- Moving ----
   const step = dt => {
     let x = 0, y = 0;
-    if (playing && !ui.busy) {
+    if (playing && !ui.busy && !bottles.busy && !leaving) {
+      if (held.has("turnLeft") || held.has("turnRight")) orbit.yaw = turn(orbit.yaw + ((held.has("turnLeft") ? 1 : 0) - (held.has("turnRight") ? 1 : 0)) * 1.9 * dt);
       x = (held.has("right") ? 1 : 0) - (held.has("left") ? 1 : 0) + ui.stick.x + pad.x;
       y = (held.has("up") ? 1 : 0) - (held.has("down") ? 1 : 0) + ui.stick.y * -1 - pad.y;
       orbit.yaw = turn(orbit.yaw - pad.lx * 2.4 * dt);
@@ -310,7 +332,7 @@
       const want = Math.atan2(-Math.sin(orbit.yaw) * y + Math.cos(orbit.yaw) * x, -Math.cos(orbit.yaw) * y - Math.sin(orbit.yaw) * x);
       const off = turn(want - me.yaw);
       me.yaw = turn(me.yaw + off * (own.on ? 1 : damp(9, dt)));
-      aim = size * TOP * (held.has("fast") || pad.was & 1 << 10 ? RUN : 1) * Math.max(0.15, own.on ? 1 : Math.cos(off));
+      aim = size * TOP * (state.visiting ? 0.8 : 1) * (held.has("fast") || pad.was & 1 << 10 ? RUN : 1) * Math.max(0.15, own.on ? 1 : Math.cos(off));
       // The view drifts round behind him only while he is steered sideways, and only gently.
       if (!fingers.size && !own.on) orbit.yaw = turn(orbit.yaw + turn(me.yaw + Math.PI - orbit.yaw) * damp(0.75 * Math.abs(x), dt));
     }
@@ -380,17 +402,17 @@
   let inside = false, met = false, aloft = false;
   const lookOut = () => {
     if (state.node === "mirror") met = true; else if (state.node === "dark") met = false;
-    const now = talkTo === "ziada" && !state.has("story.awake") && !met;
+    const now = !!talkTo && (state.visiting || talkTo === "ziada" && !state.has("story.awake") && !met); // and a visitor never is
     if (now !== inside) { inside = now; cut = true; bot.node.visible = !now; }
   };
   let ang = 0;
   const frameTalk = () => {
     const wall = poster() && subject === talkTo, c = cast[subject], n = c.node.position, W = canvas.clientWidth, H = canvas.clientHeight, R = recipe(homes.size ? "" : subject, ui.shape), pay = ui.paying && base.on;
-    const d = Math.min(R.most || 99, inside ? ui.shape === "tall" ? 2.1 : 1.6 : wall ? R.d * 1.5 : pay && ui.shape === "tall" ? R.d * 1.12 : R.d * (shot === "wide" ? 1.85 : shot === "two" ? 1.45 : 1));
+    const d = Math.min(R.most || 99, inside && !wall ? ui.shape === "tall" ? 2.1 : 1.6 : wall ? R.d * 1.5 : pay && ui.shape === "tall" ? R.d * 1.12 : R.d * (shot === "wide" ? 1.85 : shot === "two" ? 1.45 : 1));
     ang = (wall ? 0 : homes.size ? c.node.rotation.y : base.yaw) + R.yaw;
     const hx = wall ? STAGE.x : n.x, hz = wall ? STAGE.z : n.z, hy = wall ? 2.6 : n.y + c.headY, sin = Math.sin(ang), cos = Math.cos(ang);
     const at = pay && ui.shape === "tall" ? 0.115 : raised() ? R.up : R.py, sunk = inside ? c.headY - bot.headY : pay ? 0 : raised() ? R.sunk : R.low;
-    const sx = -((inside && ui.shape === "tall" ? 0.54 : R.px) * 2 - 1) * tangent * d * W / H;
+    const sx = -((inside && ui.shape === "tall" ? 0.54 : inside && state.visiting && ui.shape === "wide" ? R.px - 0.05 : R.px) * 2 - 1) * tangent * d * W / H;
     wantLook.x = hx + cos * sx; wantLook.z = hz - sin * sx;
     wantEye.x = wantLook.x + sin * d; wantEye.z = wantLook.z + cos * d; 
     // From that height, tip the view until the face is where it belongs in the window.
@@ -424,7 +446,7 @@
     if (!talkTo || ui.mind.on) return;
     // In a picture of its own somebody else than the trader may speak: Chisomo, with a parcel.
     const by = sight && cast[speaking]?.node.visible ? speaking : subject, c = cast[by], n = c.node.position, wall = poster() && by === talkTo, sin = Math.sin(ang), cos = Math.cos(ang), b = bot.node.position;
-    aims.who = wall ? null : by; aims.scene = !!sight; aims.mouth.gap = sight ? innerHeight * 0.085 : 0; aims.left = !wall && ui.shape === "tall" && recipe(homes.size ? "" : subject, "tall").px < 0.5;
+    aims.who = wall ? null : by; aims.scene = !!sight; aims.close = inside && state.visiting; aims.mouth.gap = sight ? innerHeight * 0.085 : 0; aims.left = !wall && ui.shape === "tall" && recipe(homes.size ? "" : subject, "tall").px < 0.5;
     if (!wall) put(aims.mouth, n.x + sin * 0.08, n.y + c.headY - 0.07, n.z + cos * 0.08);
     // The real mouth, and where the face ends on the left, for words that stand there: a face leans, and turns to PoWBoT.
     aims.lips.on = false;
@@ -465,16 +487,17 @@
   // Zoomed all the way in, the view slides on into PoWBoT's own eyes, and back out. Never during a talk.
   const NEAR = 2.6, EYES = 0.88, WIDE = 1.08, own = { on: false, mix: 0, speed: 0, out: 1 }; // metres, metres above the ground, radians
   const frameEyes = dt => {
+    if (state.visiting) own.on = true;
     const walking = playing && !talkTo && !fly.on && !over && !games.on, want = own.on && walking ? 1 : 0, off = own.mix - want, push = (own.speed + 9 * off) * dt, fall = Math.exp(-9 * dt);
     own.mix = clamp(want + (off + push) * fall); own.speed = (own.speed - 9 * push) * fall;
     if (Math.abs(own.mix - want) < 0.002) { own.mix = want; own.speed = 0; }
-    const m = walking ? own.mix : 0;
-    cam.fov = lerp(FOV, WIDE, m); bot.node.visible = m < 0.55 && !inside && !games.hides;
+    const m = walking ? state.visiting ? 1 : own.mix : 0;
+    cam.fov = lerp(FOV, WIDE, m); bot.node.visible = m < 0.55 && !inside && !games.hides && !state.visiting;
     if (!m) return;
     // Level on the way in, a little down again on the way out.
-    const level = want && own.mix < 0.98 ? 0.03 : !want && orbit.pitch < 0.16 ? 0.2 : null;
+    const level = state.visiting ? null : want && own.mix < 0.98 ? 0.03 : !want && orbit.pitch < 0.16 ? 0.2 : null;
     if (level !== null) orbit.pitch += (level - orbit.pitch) * damp(6, dt);
-    const c = Math.cos(orbit.pitch), y = me.y + EYES + (ui.calm ? 0 : bot.air);
+    const c = Math.cos(orbit.pitch), y = me.y + (state.visiting ? visit.EYES : EYES + (ui.calm ? 0 : bot.air));
     wantLook.x = lerp(wantLook.x, me.x - Math.sin(orbit.yaw) * c * 4, m); wantLook.y = lerp(wantLook.y, y - Math.sin(orbit.pitch) * 4, m); wantLook.z = lerp(wantLook.z, me.z - Math.cos(orbit.yaw) * c * 4, m);
     wantEye.x = lerp(wantEye.x, me.x, m); wantEye.y = lerp(wantEye.y, y, m); wantEye.z = lerp(wantEye.z, me.z, m);
   };
@@ -558,15 +581,19 @@
     before = each; ink.quality *= 0.8; slow = calmFor = 0;
   };
   let blipAt = 0;
+  // Might this place on the ground be in the picture? A little too often rather than too seldom.
+  const inView = (x, z) => { const fx = cam.target.x - cam.position.x, fz = cam.target.z - cam.position.z, dx = x - cam.position.x, dz = z - cam.position.z; return (fx * dx + fz * dz) / (Math.hypot(fx, fz) * Math.hypot(dx, dz) || 1) > 0.3; };
   const update = dt => {
     elapsed += dt;
-    readPad(); step(dt);
-    ground.x = me.x; ground.y = me.y; ground.z = me.z; ground.yaw = me.yaw; ground.speed = playing && !talkTo && !fly.on ? me.speed : 0; ground.sand = world.groundAt(me.x, me.z) < 0.02 && !bot.air;
+    if (leaving && (leaving -= dt) <= 0) { leaving = 0; wakes(); }
+    if (state.visiting && bottles.busy) { const [x, z] = bottles.watch, d = damp(6, dt); orbit.yaw = turn(orbit.yaw + turn(Math.atan2(x - me.x, z - me.z) + Math.PI - orbit.yaw) * d); orbit.pitch += (0.25 - orbit.pitch) * d; }
+    readPad(); step(dt); bottles.update(dt, inView, elapsed, eye);
+    ground.x = me.x; ground.y = me.y; ground.z = me.z; ground.yaw = me.yaw; ground.speed = playing && !talkTo && !fly.on && !state.visiting ? me.speed : 0; ground.sand = world.sandAt(me.x, me.z) && !bot.air;
     // Where his wheels touch the ground. Wet, they kick up water and no dust.
     // Their places are those of the last picture, so what he has moved since is added.
     const T = bot.wheels; if (T) for (let i = 0; i < 2; i++) { const m = T.nodes[i].world, a = T.at[i], b = bot.node, now = [b.position.x, b.position.y, b.position.z]; for (let k = 0; k < 3; k++) touch[i * 3 + k] = m[k] * a[0] + m[4 + k] * a[1] + m[8 + k] * a[2] + m[12 + k] + now[k] - b.world[12 + k]; touch[i * 3 + 1] -= T.r * Math.hypot(m[0], m[1], m[2]); }
-    env.rings = puddles.env; const wet = puddles.update(dt, T && !inside ? touch : null, me.yaw, bot.air, TOP, ui.calm); if (wet) ground.sand = false;
-    if (bot.air) aloft = true; else if (aloft) { aloft = false; audio.land(); if (!wet && !ui.calm && world.groundAt(me.x, me.z) < 0.02 && !inside) dust.land(ground); }
+    env.rings = puddles.env; env.haze = dust.haze; const wet = puddles.update(dt, T && !inside && !state.visiting ? touch : null, me.yaw, bot.air, TOP, ui.calm); if (wet) ground.sand = false; ground.touch = T && !inside && !state.visiting ? touch : null;
+    if (bot.air) aloft = true; else if (aloft) { aloft = false; audio.land(); if (!wet && !ui.calm && world.sandAt(me.x, me.z) && !inside) dust.land(ground); }
     dust.update(dt, ground, TOP, TOP * RUN, ui.calm);
     // The story moves the day on slowly. Whoever is looking about picks an hour, and it comes in under a second.
     const target = playing ? DAYS[hour >= 0 ? hour : morning() || newday ? 1 : state.count] : DUSK[0], pace = dt * (hour < 0 ? 0.022 : 0.2);
@@ -593,7 +620,8 @@
     people.update(dt, elapsed, eye);
     bot.shine(eye, env.coinShine, env.earShine);
     // The ears are PoWBoT's, turned the way we look; flying, they are where we are.
-    { const e = fly.on ? cam.position : me; audio.update(dt, moving, day, video ? 0 : 1, e.x, e.z, fly.on ? Math.max(0, e.y - 1) : 0, Math.atan2(cam.target.x - cam.position.x, cam.target.z - cam.position.z)); }
+    { const e = fly.on ? cam.position : me; audio.update(dt, state.visiting ? 0 : moving, day, video ? 0 : 1, e.x, e.z, fly.on ? Math.max(0, e.y - 1) : 0, Math.atan2(cam.target.x - cam.position.x, cam.target.z - cam.position.z)); }
+    if (state.visiting && playing && !ui.busy && (stride += me.speed * dt) > 0.78) { stride = 0; people.feet.steps.push(me.x, me.z); } // their own feet
     audio.steps(people.feet.steps);
     if (playing && !ui.busy && !fly.on) {
       const found = find();
@@ -604,7 +632,8 @@
       if (here && here !== place) ui.place(here);
       if (here) place = here;
     } else if (near) { near = null; ui.prompt(null); }
-    cam.fade += (fade - cam.fade) * damp(1.6, dt);
+    if (leaving) cam.fade = Math.min(cam.fade, smooth(0.1, 1.2, leaving)); else cam.fade += (fade - cam.fade) * damp(1.6, dt);
+    if (fly.steer && ui.busy && state.visiting) { free(); steered = true; } else if (steered && !ui.busy) { steered = false; if (state.visiting) lock(); }
   };
   const showDream = dt => { dream.update(dt, canvas.clientHeight > canvas.clientWidth); SK.station.look(dream.cam.position); ink.render(dream.root, dream.cam, dream.env); };
   const frame = now => {
@@ -622,10 +651,22 @@
   };
 
   // ---- Starting ----
+  // Who is playing decides how high the eyes are that everybody looks at, and whether PoWBoT lies on the bench.
+  const become = visiting => { state.visiting = visiting; bot.headY = visiting ? visit.EYES : HIGH; visit.lies(visiting && !state.has("story.awake")); own.on = visiting; own.mix = visiting ? 1 : 0; own.speed = 0; own.out = 1; ui.setState(state); };
+  // A visitor comes in by the gate, where PoWBoT waves on the title, and the market is theirs.
+  const lookRound = () => {
+    state = SK.story.create(read()); become(true); listen(); settle(true); day = DAYS[state.count];
+    playing = true; cut = true; cam.fade = 0; bot.look(null); people.holdStill(null); audio.open(); mouse();
+    me.x = world.spawn.x; me.z = world.spawn.z; me.y = world.groundAt(me.x, me.z); me.yaw = world.spawn.yaw; me.speed = way.x = way.v = 0; orbit.yaw = turn(me.yaw + Math.PI); orbit.pitch = 0.02;
+    ui.toast("open", "Welcome to the market", matchMedia("(pointer: fine)").matches ? "Look around as long as you like. Click to look with the mouse, W A S D to walk, E to talk." : "Look around as long as you like. Drag the view to look, and tap a name to talk.");
+  };
+  // Ziada hums, it is dark, and whoever was the visitor is PoWBoT from now on: at the beginning of his story, or where he had got to.
+  const wakes = () => { free(); become(false); settle(true); write(); begin(); };
   const start = (fresh, skip) => {
-    if (fresh) { state = SK.story.create(); if (skip) state.skipIntro(); }
-    else state = SK.story.create(read());
-    ui.setState(state); listen(); settle(true);
+    state = SK.story.create(fresh ? undefined : read()); if (skip) state.skipIntro();
+    become(false); listen(); settle(true); begin(skip);
+  };
+  const begin = skip => {
     playing = true; cut = true; cam.fade = 0;
     bot.look(null); people.holdStill(null);
     audio.open();
@@ -636,6 +677,34 @@
     orbit.yaw = turn(me.yaw + Math.PI);
     if (wake) { talk("ziada"); cut = true; }
     else if (skip) { setOut(); write(); }
+  };
+  let steers = false, steered = false, signs = () => {}, stride = 0;
+  const locked = () => document.pointerLockElement === canvas, free = () => { const on = locked(); fly.steer = false; fly.ex = fly.ey = 0; if (on) document.exitPointerLock(); signs(); };
+  const lock = () => { document.activeElement?.blur(); fly.steer = true; signs(); try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* It steers without. */ } };
+  const mouse = (say = () => {}) => {
+    // One click and the mouse steers, as in most games, till Esc or till there is something to click on. Where the browser won't hand
+    // the mouse over, it steers all the same, and goes on turning while it rests near the edge of the picture.
+    if (steers) return; steers = true; const wanted = () => LOOK || state.visiting; signs = say;
+    canvas.addEventListener("click", () => {
+      if (ui.busy || locked() || !wanted() || state.visiting && !matchMedia("(pointer: fine)").matches) return;
+      lock();
+    });
+    document.addEventListener("pointerlockchange", () => { if (locked()) { fly.steer = true; fly.ex = fly.ey = 0; say(); } else if (fly.steer) { const b = ui.busy; free(); steered = b && state.visiting; } });
+    document.addEventListener("mouseleave", () => { fly.ex = fly.ey = 0; });
+    addEventListener("blur", () => { fly.ex = fly.ey = 0; });
+    addEventListener("keydown", e => { if (e.code === "Escape" && fly.steer && !ui.busy) { e.preventDefault(); e.stopImmediatePropagation(); free(); } }, true);
+    addEventListener("mousemove", e => {
+      if (!fly.steer) return;
+      if (ui.busy) { free(); steered = state.visiting; return; } // a visitor looks on with the mouse once the talk or the menu is over
+      if (!locked()) {
+        if (e.target !== canvas) { fly.ex = fly.ey = 0; return; } // over a button, it is a mouse again
+        const push = (at, all) => { const v = at / all * 2 - 1; return Math.sign(v) * smooth(0.88, 1, Math.abs(v)); };
+        fly.ex = push(e.clientX, canvas.clientWidth); fly.ey = push(e.clientY, canvas.clientHeight);
+        if (e.buttons) return; // dragging has its own way of turning
+      }
+      orbit.yaw = turn(orbit.yaw - clamp(e.movementX, -250, 250) * 0.0023);
+      orbit.pitch = clamp(orbit.pitch + clamp(e.movementY, -250, 250) * 0.0023, lowest(), highest());
+    });
   };
   // Straight in, with no story to sit through. F flies or sets PoWBoT down under the eye, L goes to the last night and back.
   const lookAbout = () => {
@@ -663,30 +732,7 @@
       say();
     });
     addEventListener("keyup", e => { if (e.code === "Space") held.delete("rise"); if (e.code === "KeyC") held.delete("sink"); });
-    // One click and the mouse steers, as in most games, till Esc or till there is something to click on. Where the browser won't hand
-    // the mouse over, it steers all the same, and goes on turning while it rests near the edge of the picture.
-    const locked = () => document.pointerLockElement === canvas, free = () => { if (locked()) document.exitPointerLock(); fly.steer = false; fly.ex = fly.ey = 0; say(); };
-    canvas.addEventListener("click", () => {
-      if (ui.busy || locked()) return;
-      document.activeElement?.blur(); fly.steer = true; say();
-      try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* It steers without. */ }
-    });
-    document.addEventListener("pointerlockchange", () => { if (locked()) { fly.steer = true; fly.ex = fly.ey = 0; say(); } else free(); });
-    document.addEventListener("mouseleave", () => { fly.ex = fly.ey = 0; });
-    addEventListener("blur", () => { fly.ex = fly.ey = 0; });
-    addEventListener("keydown", e => { if (e.code === "Escape" && fly.steer && !ui.busy) { e.preventDefault(); e.stopImmediatePropagation(); free(); } }, true);
-    addEventListener("mousemove", e => {
-      if (!fly.steer) return;
-      if (ui.busy) { free(); return; }
-      if (!locked()) {
-        if (e.target !== canvas) { fly.ex = fly.ey = 0; return; } // over a button, it is a mouse again
-        const push = (at, all) => { const v = at / all * 2 - 1; return Math.sign(v) * smooth(0.88, 1, Math.abs(v)); };
-        fly.ex = push(e.clientX, canvas.clientWidth); fly.ey = push(e.clientY, canvas.clientHeight);
-        if (e.buttons) return; // dragging has its own way of turning
-      }
-      orbit.yaw = turn(orbit.yaw - clamp(e.movementX, -250, 250) * 0.0023);
-      orbit.pitch = clamp(orbit.pitch + clamp(e.movementY, -250, 250) * 0.0023, lowest(), highest());
-    });
+    mouse(say);
   };
   // A broken page says so, in words that can be sent to whoever is mending it, instead of going quiet.
   const trouble = what => {
@@ -703,14 +749,14 @@
   if (LOOK) lookAbout();
   else {
     day = DUSK[0];
-    const kept = read();
+    const kept = read(), begun = !!kept?.flags.includes("story.awake"); // who has only looked round has no story yet, and keeps what they won
     if (kept?.flags.includes("story.awake")) ui.played();
-    ui.title({ onStart: () => start(true), onSkip: () => start(true, true), onContinue: () => start(false), hasSave: !!kept });
+    ui.title({ onStart: () => start(begun), onSkip: () => start(begun, true), onLook: lookRound, onContinue: () => start(false), hasSave: begun });
     // Typing `god` on the title goes straight to looking about.
     let typed = "";
     addEventListener("keydown", e => { if (playing || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; typed = (typed + e.key.toLowerCase()).slice(-3); if (typed === "god") { query.set("look", "1"); location.search = query; } });
   }
-  if (DEBUG) window.__soko = { dust, puddles,
+  if (DEBUG) window.__soko = { dust, puddles, bottles,
     frozen: false, cover, hooks, state: () => state, me, orbit, cam, env, world, people, ui, ink, audio, start, talk, find, update,
     setDay(v) { day = v; DAYS.fill(v); DUSK[0] = v; }, at(...v) { over = v.length ? v : null; }, go(x, z, yaw = me.yaw) { me.x = x; me.z = z; me.yaw = yaw; orbit.yaw = turn(yaw + Math.PI); cut = true; },
     onboard(...ids) { for (const id of ids) state.setFlag("onboard." + id); settle(true); }, dream, showDream, draw() { SK.station.look(cam.position); ink.render(root, cam, env); aim(); games.label(ink.project); }, games

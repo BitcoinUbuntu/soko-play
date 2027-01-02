@@ -10,13 +10,13 @@
   const near = (x, z, yaw, r, ...thing) => ({ at: [x, z], yaw, things: [[thing[0], 0, 0, 0, 0, thing[1]]], solid: [[0, 0, r, r]] });
   const LINE = -62.55, places = [
     // Across the line, from the west: the engine shed, the tanks that filled the engines, the station house, the garden, the old engine and the riders.
-    far(-23.2, -69, 0.22, "engine-shed"), far(-14.4, -71, 0, "rusty-tanks"), far(-3.6, -67, 0, "station-house", ["chopbar-bench", -7.2, -0.75, 0, 0], ["chopbar-bench", 6.3, -0.75, 0, 0], ["parcel-cart", 8.6, -1.5, 0, 20], ["planter", -4.7, -2.9, 0, 0], ["planter", 4.7, -2.9, 0, 0]),
-    far(9.3, -65, 0, "stone-garden"), far(16.9, -65.1, 0, "steam-engine"), far(21.0, -69.8, E, "boda-stage", ["boda", -1.3, -2.5, 0, 20], ["boda", 0.1, -2.6, 0, 16, { "207,47,42": "#2f74c8", "232,86,74": "#5c9ae0" }]),
+    far(-23.2, -69, 0.22, "engine-shed"), far(-14.4, -71, 0, "rusty-tanks"), far(-3.6, -67, 0, "station-house", ["chopbar-bench", -7.2, -0.75, 0, 0], ["chopbar-bench", 6.3, -0.75, 0, 0], ["parcel-cart", 7.8, -1.5, 0, 20], ["planter", -4.7, -2.9, 0, 0], ["planter", 4.7, -2.9, 0, 0]),
+    far(8.3, -65, 0, "stone-garden"), far(17.5, -65.1, 0, "steam-engine"), far(21.0, -69.8, E, "boda-stage", ["boda", -1.3, -2.5, 0, 20], ["boda", 0.1, -2.6, 0, 16, { "207,47,42": "#2f74c8", "232,86,74": "#5c9ae0" }]),
     far(34.3, -65.2, 0, "signal-cabin"),
     // Outside the west fence the goods go by lorry.
     far(-37.4, -53.8, PI, "goods-shed", ["flat-sacks", -1.2, -1.4, 1.05, 10], ["drinks-crates", 0.6, -1.5, 1.05, 0], ["cement-sacks", 4.6, -1.3, 1.05, 80]),
     // The signals and the wires go along the line.
-    far(11.5, -62.4, 0, "semaphore"), far(41.5, -62.4, PI, "semaphore"),
+    far(11.4, -62.4, 0, "semaphore"), far(41.5, -62.4, PI, "semaphore"),
     ...[-43, -27, -11, 5, 21, 37].map(x => far(x, LINE, 0, "telegraph-pole")), far(53, LINE, 0, "telegraph-end"),
     // Shade: a big flame tree with a bench round it in the yard, others about, some of them only green.
     near(32.8, -53.3, 0, 1.05, "flame-tree"), near(41.25, -50.3, 1, 0.3, "flame-tree-young", GREEN), near(-23.8, -49.3, 2, 0.3, "flame-tree-young", GREEN),

@@ -110,11 +110,11 @@
         }
       }
       const { who, points } = g.over; score[who] += points; const last = nameOf(g.over.card), v = { who: NAMES[who], card: last, best: N.best[alone() ? 1 : 0], suit: SUIT[led], points: N.points[points], score: score[who], ...pot.v }; over = score[who] >= S.GOAL; hear(who ? "trustDown" : "cleared");
-      if (over) { tally.games = (tally.games || 0) + 1; if (!who) { tally.won = (tally.won || 0) + 1; pot.win(); } else pot.lose(); keep(); }
-      let poor; const end = () => { poor = pot.short; say([["*", fill(N.wins[who ? 1 : 0] + (over ? " " + N.game[who ? 1 : 0] : ""), v)], ...(over ? poor ? pot.broke : who ? turnOf(WORDS.spar.lose, tally.games - (tally.won || 0) - 1) : turnOf(WORDS.spar.win, tally.won - 1) : [])], who ? "lost" : "won"); }; end();
+      const wins = pot.free ? N.gameFree : N.game; if (over) { tally.games = (tally.games || 0) + 1; if (!who) { tally.won = (tally.won || 0) + 1; pot.win(); } else pot.lose(); keep(); }
+      const end = () => { say([["*", fill(N.wins[who ? 1 : 0] + (over ? " " + wins[who ? 1 : 0] : ""), v)], ...(over ? who ? turnOf(WORDS.spar.lose, tally.games - (tally.won || 0) - 1) : turnOf(WORDS.spar.win, tally.won - 1) : [])], who ? "lost" : "won"); }; end();
       for (;;) {
         // Asked again when he comes back to the table: he may have won or lost elsewhere since.
-        const k = await new Promise(ok => { asks = () => { if (over && poor !== pot.short) end(); ask([...(over && pot.short ? [] : [[over ? fill(WORDS.table.againFor, pot.v) : N.next, ".wide", "next"]]), [N.open, "", "open"]]).then(ok); }; asks(); }); asks = null; if (k === "next") { if (over) { pot.put(); pot.show(); } return who; }
+        const k = await new Promise(ok => { asks = () => ask([...(over ? ways() : [[N.next, ".wide", "next"]]), [N.open, "", "open"]]).then(ok); asks(); }); asks = null; if (k !== "open") { if (over) stake(k); return who; }
         await envelope();
       }
     };
@@ -126,11 +126,12 @@
       paper.replaceChildren(...was.map((l, i) => h("li", null, h("b", null, NAMES[i]), [...l].sort((a, b) => a - b).map(shown), h("span.ok", null, fits[i] ? "✓" : "✗")))); paper.hidden = false;
       say(fits.every(Boolean) ? [["*", N.fits], ...WORDS.spar.checked.say] : N.differs); await ask([[N.back, ".wide", "back"]]); paper.hidden = true; box.dataset.shot = shot = ""; say(text, mood); hang(slip, -1.546, 1.16);
     };
-    // Before a game: what everybody puts in, what is in the pot, and what he has.
+    // Before a game: as friends, or what everybody puts in, what is in the pot, and what he has.
+    const ways = () => [[WORDS.table.free, ".wide", "free"], ...(pot.short ? [] : [[fill(WORDS.table.put, pot.v), ".wide", "put"]])], stake = k => { if (k === "free") pot.play(); else pot.put(); pot.show(); };
     let closed = ""; // he closed the page in the middle of the last game
-    const offer = () => { if (pot.gone()) { closed = N.closed + " "; tally.games = (tally.games || 0) + 1; keep(); } say([...(pot.short ? [] : line || []), ["*", closed + fill(N.offer, pot.v)], ...(pot.short ? pot.broke : [])]); line = null; return ask(pot.short ? [] : [[fill(WORDS.table.put, pot.v), ".wide", "put"]]); };
+    const offer = () => { if (pot.gone()) { closed = N.closed + " "; tally.games = (tally.games || 0) + 1; keep(); } say([...(closed ? [] : pot.short || !line ? WORDS.spar.friendly.say : line), ["*", closed + fill(pot.offer, pot.v)]]); line = null; return ask(ways()); };
     const match = async paid => {
-      running = true; score = [0, 0, 0, 0]; over = false; if (!paid) { offers = true; await new Promise(ok => { const again = () => offer().then(ok); offers = again; again(); }); offers = false; closed = ""; pot.put(); pot.show(); hear("tap"); }
+      running = true; score = [0, 0, 0, 0]; over = false; if (!paid) { offers = true; const k = await new Promise(ok => { const again = () => offer().then(ok); offers = again; again(); }); offers = false; closed = ""; stake(k); hear("tap"); }
       let dealer = Math.floor(Math.random() * 4); while (!over) dealer = await play(dealer); match(true);
     };
 

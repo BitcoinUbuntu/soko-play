@@ -71,7 +71,7 @@
     trader("mulenga", [["tv-zambia", 5.6, -0.5, 0, -40.1], ...on(0, 3.05, 0, 0, [["radioshop", 0, 0], ["turbine", -2.36, -1.52, 0.523], ["soldering", -0.7, 0.6, 0.92], ["radio-open", -0.15, 0.6, 0.92], ["phone-open", 0.3, 0.5, 0.92]]), ["speakers", 4.0, 1.7, 0, -22], ["radio-saucepan", 4.75, 1.35, 0, -30], ["stool-red", -3.75, 1.5, 0, 0]],
       [0, 3.5, 3.06, 2.55], [4.0, 1.7, 0.45, 0.4]),
     // Ziada: her workshop, the bench PoWBoT wakes on, and what is nearly working.
-    trader("ziada", [["tv-ziada", 5.2, -0.3, 0, -43], ...on(-0.6, 3.1, 0, 0, [["mender", 0, 0], ["bench", -1.75, -0.95, 0.14], ["fan", 1.05, -1.35, 0.14, -20]]), ["bicycle", -5.0, 2.7, 0, 55], ["jerrycan", 3.15, 1.0, 0, 20], ["speakers", 3.6, 2.2, 0, -25], ["radio-saucepan", -4.35, 1.2, 0, 24], ["wooden-chair", 1.15, 0.04, 0, 11]],
+    trader("ziada", [["tv-ziada", 5.2, -0.3, 0, -43], ...on(-0.6, 3.1, 0, 0, [["mender", 0, 0], ["fan", 1.05, -1.35, 0.14, -20]]), ["bicycle", -5.0, 2.7, 0, 55], ["jerrycan", 3.15, 1.0, 0, 20], ["speakers", 3.6, 2.2, 0, -25], ["radio-saucepan", -4.35, 1.2, 0, 24], ["wooden-chair", 1.15, 0.04, 0, 11]],
       [-0.6, 3.3, 3.2, 2.3], [-5.0, 2.7, 0.75, 0.6], [3.6, 2.2, 0.5, 0.42], [1.15, 0.04, 0.22, 0.22]),
     // Spéciose: the co-operative, with the box with three locks behind its railing, the cups, the drum over its fire, sacks, and beds of cherries at the rail.
     trader("speciose", [["tv-burundi", 5.35, -0.1, 0, -37.2], ...on(0, 2.85, 0, 0, [["coffeecoop", 0, 0], ["cups", -2.15, 0, 0.99], ["strongbox", 2.06, 1.3, 1.195]]), ["roaster", -3.7, 1.1, 0, 15], ["coffee-sacks", 2.75, 1.45, 0, 20], ["coffee-sack-open", 3.75, 1.2, 0, 0]],
@@ -101,12 +101,15 @@
 
     // The other three sides of town.
     shop("coasthouse", -46.2, 14.21, E, 7.53, 0.57, 4.1, { edge: true, folk: [[-1.4, -1.6, 1.3, "stand"], [-0.5, -1.7, -1.5, "stand"]] }), shop("coffee", -46.2, 21.23, E, 6.4, 0.78, 3.3, { edge: true, folk: [[0.6, -1.7, 0.2, "browse"]], things: [["coffee-sack-open", 2.6, -1.1, 0, 20]] }), shop("grocery", -46.2, 25.81, E, 2.63, 0.66, 2.1, { edge: true, folk: [[0, -1.6, 0, "browse", true]] }),
+    // Juma's Hub: empty bottles are brought here (js/bottles.js). Beside the tyre mender, behind the scrap-iron drums.
+    { at: [46.2, 1.21], yaw: -E, edge: true, things: [["recycling", 0, 0, 0, 0]], solid: [[-1.58, 1.72, 2.61, 2.38], [2.6, 1.9, 1.59, 2.2], [2.88, -0.24, 0.24, 0.24]], lamp: [0.4, -1.5, 2.5, 5.5] },
+    bits(40.7, 4.0, -E, [["bicycle", 0, 0, 0, 78]], [0, 0, 0.85, 0.28]),
     shop("tyres", 46.2, 8.14, -E, 5.43, 1.04, 2.2, { edge: true, folk: [[0.6, -1.9, 0.2, "browse"]] }), 
     shop("tailor", -24.35, -43.4, 0, 6.45, 1.0, 2.6, { edge: true, folk: [[-1.2, -2.0, 0.2, "browse"]] }),
 
-    // Two storeys each: the cinema at the end of its lane, the hotel by the road to the town, cloth near Graça, music near Mulenga, books beside the school.
+    // Two storeys each: the cinema at the end of its lane, the hotel with its back to the stage and its door to the station stairs, cloth near Graça, music near Mulenga, books beside the school.
     shop("cinema", -17.14, -43.4, 0, 7.76, 1.45, 3.2, { edge: true, folk: [[-1.4, -2.6, 0.2, "browse"], [1.7, -2.7, 1.5, "stand"], [2.5, -2.7, -1.5, "stand"]] }), shop("clothhouse", -31.38, -43.4, 0, 7.58, 0.92, 3.5, { edge: true, folk: [[0.3, -2.0, 0.2, "browse"]], things: [["stool-blue", 2.9, -0.7, 0, 0]] }),
-    shop("hotel", 36.4, -43.4, 0, 7.74, 1.77, 3.4, { edge: true, folk: [[-1.5, -2.7, 1.4, "stand"]], things: [["bicycle", 3.0, -2.35, 0, 80]] }), shop("bookshop", -28.18, 46.4, PI, 7.16, 1.29, 3.4, { edge: true, folk: [[0.2, -2.2, 0.2, "browse", true]], things: [["planter", -3.1, -1.55, 0, 0]] }),
+    shop("hotel", -0.435, -46.25, PI, 10.76, 2.3, 3.4, { edge: true, home: 0.6, solid: [[0, 1.01, 5.38, 2.39], [0, -1.53, 2.27, 0.17], [0, -1.98, 1.67, 0.31]], folk: [[-2.9, -2.3, 1.2, "stand"]], things: [["bicycle", 3.9, -1.9, 0, 86]] }), shop("bookshop", -28.18, 46.4, PI, 7.16, 1.29, 3.4, { edge: true, folk: [[0.2, -2.2, 0.2, "browse", true]], things: [["planter", -3.1, -1.55, 0, 0]] }),
     shop("musicshop", 46.2, -13.93, -E, 7.9, 0.95, 3.6, { edge: true, folk: [[-1.6, -1.9, 0.1, "browse"]], things: [["speakers", -3.3, -1.2, 0, 12]] }), shop("photostudio", 46.2, 21.75, -E, 6.44, 1.37, 3.4, { edge: true, folk: [[1.0, -2.2, 0.3, "stand"]], things: [["planter", 2.7, -1.62, 0, 0]] }),
 
     // The laundry on the corner where the road to the town leaves, bicycles near Mulenga, fish near Adjoa, hats by the bookshop; electrics, low, where the
@@ -127,11 +130,12 @@
     shop("lampshop", 46.2, -6.47, -E, 6.9, 1.18, 4.0, { edge: true, folk: [[-1.2, -2.0, 0.2, "browse"]] }), shop("juicebar", 46.2, 14.69, -E, 7.56, 0.92, 4.1, { edge: true, folk: [[-1.4, -1.8, 0.1, "browse"], [-0.3, -2.0, -0.3, "stand"]] }),
     shop("silversmith", 47.0, -49.9, -E, 6.6, 1.82, 4.6, { edge: true, folk: [[1.0, -2.6, 0.2, "browse"]] }), shop("drummaker", -41.13, 44.44, 2.6093, 7.4, 1.48, 4.5, { edge: true, folk: [[-0.9, -2.5, 0.3, "browse", true], [1.6, -2.3, -0.2, "stand"]] }),
 
-    // Toys and cashews behind the stage; perfume across the third cut corner; the post office and the blankets stand up on the coffee terrace, behind the
+    // Cashews behind the night cinema, toys on the corner where the road leaves for the town, with plates and pots across from them; perfume across the third cut corner; the post office and the blankets stand up on the coffee terrace, behind the
     // co-operative; the sign painter has his back to its bare wall, with the water kiosk beside him. Newspapers are sold where the minibuses wait.
-    shop("cashewshop", 8.77, -43.4, 0, 7.52, 1.92, 4.5, { edge: true, folk: [[-1.9, -2.5, 0.2, "browse"]] }), shop("toyshop", 1.12, -43.4, 0, 7.66, 1.94, 4.39, { edge: true, folk: [[-0.6, -2.7, 0.1, "browse", true], [0.6, -2.8, -0.3, "stand", true]] }),
+    shop("cashewshop", 8.77, -43.4, 0, 7.52, 1.92, 4.5, { edge: true, folk: [[-1.9, -2.5, 0.2, "browse"]] }), shop("toyshop", 36.4, -43.0, 0, 7.66, 1.94, 4.39, { edge: true, folk: [[-0.6, -2.7, 0.1, "browse", true], [0.6, -2.8, -0.3, "stand", true]] }),
     shop("perfumery", 43.86, -41.8, -0.677, 7.52, 1.25, 3.89, { edge: true, folk: [[-1.2, -2.1, 0.2, "browse"]] }),
     { ...shop("postoffice", -46.8, -24.57, E, 7.8, 1.36, 4.69, { edge: true }), lift: 2.4 }, { ...shop("blanketshop", -46.8, -16.88, E, 7.38, 1.73, 4.6, { edge: true }), lift: 2.4 },
+    stall("kitchen", 40.9, -36.3, -0.75, [0.2, 0.78, "scarf"], [0, 0.05, 1.8, 0.9], [2.3, -0.1, 0.55, 0.4]),
     shop("signpainter", -37.2, -32.65, PI, 6.62, 1.76, 4.08, { folk: [[1.4, -2.6, 0.2, "browse"], [-0.6, -2.9, 0.5, "stand", true]] }),
     shop("waterkiosk", -44.1, -31.3, E, 2.82, 1.07, 2.25, { folk: [[-0.5, -1.7, 0.1, "browse"], [0.6, -1.9, -0.2, "stand", true]] }),
     shop("newsstand", 41.4, 31.6, -1.75, 3.33, 1.0, 1.81, { folk: [[0.2, -1.7, 0, "browse"]] }),
@@ -236,7 +240,7 @@
     [-46.06, -42.71, 1.091, 2.69, "plank"], [-46.65, -6.09, E, 0.89, "plank"], [-46.65, 18.07, E, 0.84, "pole"], [-46.65, 24.31, E, 0.67, "wall"], [-46.65, 27.28, E, 0.69, "iron"], [-46.6, 34.99, 1.677, 0.98, "boards"], 
     [-44.62, 42.64, 2.103, 1.08, "iron"], [-37.86, 46.73, 2.892, 1.09, "boards"], [-31.89, 46.85, PI, 0.73, "iron"], [-24.52, 46.85, PI, 0.64, "wall"], [-15.92, 46.85, PI, 0.81, "pole"], 
     [-46.65, 1.81, E, 0.49, "wall"], [-46.65, 10.55, E, 0.43, "wall"], [48.15, 6.87, -E, 2.65, "wire"],
-    [12.48, -43.85, -0.000, 0.55, "wall"], [5.07, -43.85, -0.000, 0.52, "wall"], [-4.29, -43.85, -0.000, 3.43, "wire"], [-46.65, -31.41, 1.571, 6.04, "boards"], [46.79, -39.00, 1.375, 1.56, "plank"], [40.69, -44.10, -2.666, 1.21, "wire"],
+    [12.48, -43.85, -0.000, 0.55, "wall"], [5.07, -43.85, -0.000, 0.52, "wall"], [-46.65, -31.41, 1.571, 6.04, "boards"], [46.79, -39.00, 1.375, 1.56, "plank"], [40.69, -44.10, -2.666, 1.21, "wire"],
     [-46.65, -20.56, 1.571, 0.53, "wall", 2.4], [-46.65, -13.04, 1.571, 1.20, "iron", 2.4] // up on the terrace
   ].concat(SK.station.fences).map(([x, z, yaw, w, kind, lift = 0]) => ({ at: [x, z], yaw, edge: true, things: [], fence: [w, kind], lift, solid: [[0, 0, w / 2, 0.15]] }));
   PLACES.push(...FENCES, ...SK.station.places(stall), ...SK.sidings.places);
@@ -416,6 +420,7 @@
   };
 
   SK.ours = {
+    bench: (() => { const [x, z] = spot({ at: AT.ziada, yaw: AT.ziada[2] })(-0.6 - 1.75, 3.1 - 0.95); return { x, z, y: 0.14, yaw: AT.ziada[2] }; })(), // Ziada's, the one PoWBoT wakes on: js/visit.js puts it there, full or cleared
     athome, // for the houses on the hill (world-land.js)
     places: PLACES, shape, poster,
     // Inside one of our outlines, with 0.35 m to spare, the drawn grass, jars and stools give way.

@@ -66,6 +66,7 @@
     const flags = new Set(saved?.flags), trust = { ...TRUST_START, ...saved?.trust };
     const listeners = new Set();
     let sats = saved?.sats ?? SATS_START, bucks = saved?.bucks ?? 0, talk = null; const bets = {}, live = new Set(), gone = { ...saved?.gone }, strong = { ...saved?.strong };
+    const bottles = { n: saved?.bottles?.n ?? 0, out: saved?.bottles?.out?.slice() ?? null }; // empty ones: how many he carries, and where others stand (js/bottles.js)
 
     // A save from before a thing could be carried: whoever is past that moment has it.
     if (saved) for (const id in items) { const i = items[id]; if (!i.kept && flags.has(i.since) && !flags.has(i.until) && !flags.has("gave." + id)) flags.add("item." + id); }
@@ -142,12 +143,12 @@
     // One entry into a node: its effects happen once per entry, then its lines are read out by the page.
     const enter = name => {
       if (name === "end") { const who = talk.who; talk = null; emit("end", who); return null; }
-      const file = files[talk.who], node = file.nodes[name];
-      if (!node) throw new Error(`${talk.who} has no node "${name}"`);
+      const file = files[talk.file], node = file.nodes[name];
+      if (!node) throw new Error(`${talk.file} has no node "${name}"`);
       talk.node = name;
       node.set?.forEach(setFlag);
       node.unset?.forEach(f => flags.delete(f));
-      flags.add(`seen.${talk.who}.${name}`);
+      flags.add(`seen.${talk.file}.${name}`);
       node.learn?.forEach(learn);
       if (node.trust) addTrust(talk.who, node.trust);
       if (node.sats) { sats = Math.max(0, sats + node.sats); emit("sats", "", node.sats); }
@@ -158,21 +159,24 @@
     const optionKey = (who, node, i) => `took.${who}.${node}.${i}`;
     // What may be chosen now: hidden rows are left out, rows that need something are shown with `locked` saying what.
     const options = () => {
-      const node = files[talk.who].nodes[talk.node], out = [];
+      const node = files[talk.file].nodes[talk.node], out = [];
       (node.ask || []).forEach((row, i) => {
         if (!test(row.if) || row.as && !flags.has("voice." + row.as)) return;
-        if (row.once && flags.has(optionKey(talk.who, talk.node, i))) return;
+        if (row.once && flags.has(optionKey(talk.file, talk.node, i))) return;
         if (row.clear && !(flags.has("bad." + row.clear) && flags.has("fixed." + row.clear))) return;
         let locked = null;
         if (row.need && !flags.has("knows." + row.need)) locked = { note: row.need };
         else if (row.minTrust && trust[talk.who] < row.minTrust) locked = { trust: row.minTrust };
-        out.push({ i, text: row.t, voice: row.as || null, seen: flags.has(`seen.${talk.who}.${row.go}`), need: row.need || null, locked });
+        out.push({ i, text: row.t, voice: row.as || null, seen: flags.has(`seen.${talk.file}.${row.go}`), need: row.need || null, locked });
       });
       return out;
     };
 
     return {
       get talking() { return talk && talk.who; },
+      visiting: false,   // whoever only looks around is not PoWBoT: people say other things to them (js/story/visitor.js). Never saved.
+      get book() { return talk && talk.file; },   // which file the talk comes from: "kito", or "visitor.kito"
+      take(flag) { return flags.delete(flag); },
       get node() { return talk && talk.node; },
       get sats() { return sats; },
       // Ooga bucks: the market's play money, kept apart from his bitcoin. Won or lost with `addBucks`, never below nothing.
@@ -186,6 +190,10 @@
       goneBet(id) { const n = gone[id] || 0; if (n) { delete gone[id]; emit("bet", id); } return n; },
       // How well whoever sits at a table plays by now. It is part of the story, so that it isn't easy again after the page was closed.
       skillOf: id => strong[id], setSkill(id, v) { strong[id] = Math.round(v * 1000) / 1000; },
+      bottles,
+      bottleOut(i) { bottles.out.push(i); emit("bottle", "out"); },
+      takeBottle(i) { bottles.out = bottles.out.filter(v => v !== i); bottles.n++; emit("bottle", "taken", bottles.n); },
+      giveBottles(pays) { const n = bottles.n; bottles.n = 0; bucks += pays; emit("bottle", "given", n); emit("bucks", "", pays); },
       endBet(id, won) { if (!(id in bets)) return; delete bets[id]; live.delete(id); bucks += won; emit("bucks", "", won); },
       get count() { return onboarded(); },
       trust: id => trust[id] ?? 0,
@@ -194,10 +202,10 @@
       on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
       // Opens a conversation: returns its first node, or null when nobody is home.
       begin(who) {
-        const file = files[who];
+        const name = this.visiting && files["visitor." + who] ? "visitor." + who : who, file = files[name];
         const row = file?.start.find(r => test(r.if));
         if (!row) return null;
-        talk = { who, node: null, from: { flags: new Set(flags), trust: { ...trust }, sats } };
+        talk = { who, file: name, node: null, from: { flags: new Set(flags), trust: { ...trust }, sats } };
         return enter(row.go);
       },
       // The introduction told in one go, for whoever has played it before: everything Ziada gives and explains is there, as if it had
@@ -212,8 +220,8 @@
       options,
       // Takes option `i` of the current node.
       choose(i) {
-        const row = files[talk.who].nodes[talk.node].ask[i];
-        flags.add(optionKey(talk.who, talk.node, i));
+        const row = files[talk.file].nodes[talk.node].ask[i];
+        flags.add(optionKey(talk.file, talk.node, i));
         row.set?.forEach(setFlag);
         if (row.trust) addTrust(talk.who, row.trust);
         if (row.bad) openBlock(row.bad);
@@ -234,7 +242,7 @@
         enter("end");
       },
       save: () => ({ version: SAVE_VERSION, flags: [...flags], trust: { ...trust }, sats, bucks: Object.keys(bets).reduce((n, id) => live.has(id) ? n : n + bets[id], bucks), // a game isn't kept when the page closes: a bet on a board that nobody has touched is saved as still his, and any other as lost
-        gone: { ...gone, ...Object.fromEntries([...live].filter(id => bets[id]).map(id => [id, bets[id]])) }, strong: { ...strong } }),
+        gone: { ...gone, ...Object.fromEntries([...live].filter(id => bets[id]).map(id => [id, bets[id]])) }, strong: { ...strong }, bottles: { n: bottles.n, out: bottles.out } }),
       notes: () => Object.values(notes).filter(n => flags.has("knows." + n.id)),
       isNew: id => flags.has("new." + id),
       get newNotes() { let n = 0; for (const id in notes) if (flags.has("new." + id)) n++; return n; },
@@ -248,6 +256,7 @@
 
   // A save is the visitor's own file: take only what has the right shape.
   const few = (o, fits) => Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([k, v]) => /^[a-z]{1,20}$/.test(k) && typeof v === "number" && fits(v)).slice(0, 20));
+  const empties = b => ({ n: Number.isInteger(b?.n) && b.n > 0 && b.n < 100 ? b.n : 0, out: Array.isArray(b?.out) ? [...new Set(b.out.filter(v => Number.isInteger(v) && v >= 0 && v < 100))] : null });
   const readSave = text => {
     try {
       const s = JSON.parse(text);
@@ -255,7 +264,7 @@
       const trust = {};
       for (const id of TRADERS) if (Number.isInteger(s.trust?.[id])) trust[id] = clampTrust(s.trust[id]);
       return { flags: s.flags.filter(f => typeof f === "string").slice(0, 5000), trust, sats: Number.isInteger(s.sats) && s.sats >= 0 ? s.sats : SATS_START, bucks: Number.isSafeInteger(s.bucks) && s.bucks >= 0 ? s.bucks : 0,
-        gone: few(s.gone, v => Number.isSafeInteger(v) && v > 0), strong: few(s.strong, v => v >= 0 && v <= 1) };
+        gone: few(s.gone, v => Number.isSafeInteger(v) && v > 0), strong: few(s.strong, v => v >= 0 && v <= 1), bottles: empties(s.bottles) };
     } catch { return null; }
   };
 

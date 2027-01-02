@@ -4,10 +4,10 @@
   "use strict";
   const SK = window.SK = window.SK || {}, { abs, min, max, floor, hypot, random } = Math;
   // A joint every twelve metres. The two pairs of wheels of a bogie are so far from its middle. An engine so deep in the tunnel is heard no more.
-  const RAIL = 12, PAIR = [-0.95, 0.95], GONE = 21, BELL = [30.5, -57.5], ROLL = 0.45, KNOCK = 0.36; // as loud as in the piece Glenn picked (the studio's compare_train.py)
+  const RAIL = 12, PAIR = [-0.95, 0.95], GONE = 21, BELL = [30.5, -57.5], ROLL = 3.3, KNOCK = 2.3; // set against the whole market, not the engine alone: at 0.45 and 0.36 nobody heard it (Glenn, 2 Jan 2027; the studio's checks/train_heard.mjs)
   const out = q => q.s < SK.rail.LONG && q.s > -SK.rail.WEST;
   const create = scape => {
-    const run = scape.follow("loco-run", 10, 95), diesel = scape.follow("diesel", 7, 65), bell = scape.follow("crossing", 5, 60), wheels = scape.follow("wheels", 6, 60);
+    const run = scape.follow("loco-run", 12, 110), diesel = scape.follow("diesel", 7, 65), bell = scape.follow("crossing", 5, 60), wheels = scape.follow("wheels", 10, 100);
     const horn = { leave: scape.follow("horn-leave", 16, 170, true), come: scape.follow("horn-come", 16, 170, true), near: scape.follow("horn-near", 16, 170, true) };
     const seams = []; let phase = null, pull = 0, blown = false;
     bell.x = BELL[0]; bell.z = BELL[1];
@@ -27,8 +27,8 @@
         for (const k in horn) { horn[k].x = e.x; horn[k].z = e.z; horn[k].loud = phase === "call" ? 0.8 : 1; }
         pull += ((phase === "leave" ? 1 : phase === "arrive" ? 0.35 : 0) - pull) * 0.02;
         run.x = diesel.x = e.x; run.z = diesel.z = e.z;
-        run.loud = 2.3 * min(1, v / 3.5) * here; run.rate = 0.8 + 0.035 * v;
-        diesel.loud = (1.5 + 1.3 * pull) * here; diesel.rate = 1 + 0.42 * pull;
+        run.loud = 2.9 * min(1, v / 3.5) * here; run.rate = 0.8 + 0.035 * v;
+        diesel.loud = (1.5 + 2.4 * pull) * here; diesel.rate = 1 + 0.42 * pull;
         bell.loud = gate.ring ? 0.9 : 0;
         // The wheels roll under whatever part of the train is nearest, and grow with its speed. What is in a tunnel makes no sound.
         let best = 1e9; const list = now.cars;
@@ -37,12 +37,12 @@
           const dx = b.x - a.x, dz = b.z - a.z, u = min(1, max(0, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1))), px = a.x + dx * u, pz = a.z + dz * u, d = hypot(px - x, pz - z);
           if (d < best) { best = d; wheels.x = px; wheels.z = pz; }
         }
-        const fast = min(1, v / 8.5); wheels.loud = best < 1e9 ? ROLL * min(1, fast * 1.15) ** 1.2 : 0; wheels.rate = 0.72 + 0.3 * fast;
+        const fast = min(1, v / 8.5), brakes = phase === "arrive" ? 1.45 : 1; wheels.loud = best < 1e9 ? ROLL * brakes * min(1, fast * 1.3) ** 0.45 : 0; wheels.rate = 0.72 + 0.3 * fast;
         // Each pair of wheels knocks softly as it goes over a joint, but only those close by: the rolling carries the rest.
         let i = 0; for (const q of list) for (const b of q.axles) for (const a of PAIR) {
           const s = q.s + now.dir * (b + a), n = floor(s / RAIL), k = i++, was = seams[k]; seams[k] = n;
           if (was === undefined || abs(n - was) !== 1 || !v || !out(q)) continue;
-          const [ax, az] = SK.rail.at(s); if (hypot(ax - x, az - z) < 34) scape.once("clack", KNOCK * (0.3 + 0.7 * min(1, v / 6)) * (0.7 + 0.4 * random()), ax, az, 5, 34);
+          const [ax, az] = SK.rail.at(s); if (hypot(ax - x, az - z) < 34) scape.once("clack", KNOCK * (0.45 + 0.55 * min(1, v / 4)) * (0.7 + 0.4 * random()), ax, az, 7, 34);
         }
       }
     };

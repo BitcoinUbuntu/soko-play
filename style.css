@@ -67,7 +67,7 @@ a { color: var(--ink); font-weight: 700; text-decoration-thickness: 2px; text-un
 
 /* A game at a table: a card beside the board, and a button on every point */
 .table { position: fixed; inset: 0; }
-.at-table .place, .at-table .stickers { display: none; }
+.at-table .place, .at-table .stickers, .visiting .stickers, .visiting .journal { display: none; }
 .table[data-view="host"] .spots { visibility: hidden; } /* the camera is on whoever sits there, not on the board */
 .spot { position: absolute; left: 0; top: 0; padding: 0; border: 0; border-radius: 50%; background: none; touch-action: none; cursor: default; }
 .spot.free, .spot.own, .spot.picked { cursor: pointer; }

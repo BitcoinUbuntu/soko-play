@@ -247,6 +247,58 @@
   const SOFT_FS = SCENE_FS.replace("float lit = smoothstep(0.04, 0.09, facing) * sh;", "float lit = 0.42 + 0.58 * shadowed(vWorld, uLight);").replace("float g = vGlow > 1.5 ? uLamp : vGlow;", "float g = 0.0;")
     .replace("oColor = vec4(col, g * (vGlow > 3.5 ? 0.6 : vGlow > 2.5 ? 0.2 : vGlow > 1.5 ? 1.0 : 0.7));", "oColor = vec4(col, vGlow * smoothstep(0.05, 0.65, abs(dot(n, normalize(uEye - vWorld)))));");
   // Whoever is fading out: how much of them is there, for the last mixing of the two pictures.
+  // Dust hanging in the air: each cloudlet is an egg of thin stuff that the eye looks through, so it has no edge of its own. How much of it there is
+  // along the line of sight, as far as whatever stands behind it, is how much it hides. Laid over the finished page, or the pen would draw on top.
+  const HAZE_VS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec4 a0; layout(location=1) in vec4 a1; layout(location=2) in vec4 a2; layout(location=3) in vec4 a3;
+  uniform mat4 uViewProj; uniform vec3 uRight, uUp; uniform float uLamp; uniform vec4 uLights[${LIGHTS * 2}]; uniform int uLightCount;
+  out vec3 vAt; flat out vec3 vMid, vSize, vLamps; flat out vec4 vPaint; flat out vec4 vMore; flat out vec2 vYaw; flat out float vSeed;
+  void main() {
+    vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0; float R = max(a1.x, max(a1.y, a1.z)) * 1.25;
+    vMid = a0.xyz; vSize = a1.xyz; vYaw = vec2(sin(a1.w), cos(a1.w)); vSeed = a0.w; vMore = vec4(a2.w, a3.xyz);
+    vec3 lamps = vec3(0.0);
+    for (int i = 0; i < uLightCount; i++) { vec4 l = uLights[i * 2]; float d = distance(l.xyz, a0.xyz); if (d < l.w) lamps += uLights[i * 2 + 1].rgb * (1.0 - d / l.w) * 0.75; }
+    lamps = lamps / (1.0 + 0.42 * max(lamps.r, max(lamps.g, lamps.b)));
+    vPaint = vec4(sqrt(a2.rgb), a3.w * (1.0 - 0.6 * uLamp));   // by night less pale, or it is smoke
+    vLamps = lamps * 1.3 * uLamp * uLamp;
+    vAt = a0.xyz + (uRight * q.x + uUp * q.y) * R; gl_Position = uViewProj * vec4(vAt, 1.0);
+  }`;
+  const HAZE_FS = `#version 300 es
+  #define DEEP ${SK.math.PHONE ? 1 : 2}
+  precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DShadow;
+  in vec3 vAt; flat in vec3 vMid, vSize, vLamps; flat in vec4 vPaint; flat in vec4 vMore; flat in vec2 vYaw; flat in float vSeed; out vec4 o;
+  uniform sampler2DShadow uShadow; uniform mat4 uLightViewProj; uniform vec3 uSun, uShade; uniform float uShadowHalf;
+  uniform sampler2D uDepth; uniform vec2 uTexel; uniform vec3 uEye, uAhead; uniform float uNear, uFar, uDark, uFade, uPenWide;
+  // Slopes at the corners of a grid, smoothly joined: plain numbers at the corners showed the grid as blocky patches.
+  vec3 way(vec3 p) { uvec3 q = uvec3(ivec3(p)) * uvec3(1597334673u, 3812015801u, 2798796415u); uint n = q.x ^ q.y ^ q.z; n = (n ^ (n >> 15)) * 2246822519u; uvec3 v = uvec3(n, n * 3266489917u, n * 668265263u); return vec3((v ^ (v >> 13)) & 65535u) / 32767.5 - 1.0; }
+  float noise(vec3 x) { vec3 i = floor(x), f = x - i, k = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    #define C(a, b, c) dot(way(i + vec3(a, b, c)), f - vec3(a, b, c))
+    return 0.5 + 0.55 * mix(mix(mix(C(0, 0, 0), C(1, 0, 0), k.x), mix(C(0, 1, 0), C(1, 1, 0), k.x), k.y), mix(mix(C(0, 0, 1), C(1, 0, 1), k.x), mix(C(0, 1, 1), C(1, 1, 1), k.x), k.y), k.z); }
+  float metres(float z) { return 2.0 * uNear * uFar / (uFar + uNear - (z * 2.0 - 1.0) * (uFar - uNear)); }
+  void main() {
+    vec2 uv = gl_FragCoord.xy * uTexel, w = uTexel * uPenWide; vec3 ray = normalize(vAt - uEye);
+    float z = min(texture(uDepth, uv).r, min(min(texture(uDepth, uv + vec2(w.x, 0.0)).r, texture(uDepth, uv - vec2(w.x, 0.0)).r), min(texture(uDepth, uv + vec2(0.0, w.y)).r, texture(uDepth, uv - vec2(0.0, w.y)).r)));
+    float wall = metres(z) / dot(ray, uAhead);
+    vec3 p = uEye - vMid, e = vec3(vYaw.y * p.x - vYaw.x * p.z, p.y, vYaw.x * p.x + vYaw.y * p.z) / vSize, d = vec3(vYaw.y * ray.x - vYaw.x * ray.z, ray.y, vYaw.x * ray.x + vYaw.y * ray.z) / vSize;
+    float a = dot(d, d), b = dot(e, d), h = b * b - a * (dot(e, e) - 1.0); if (h <= 0.0) discard;
+    float mid = -b / a, half_ = sqrt(h) / a, from = max(-half_, -mid + 0.05), to = min(half_, wall - mid); if (to <= from) discard;
+    float much = (h / a * (to - from) - a * (to * to * to - from * from * from) / 3.0) / (vSize.x + vSize.z);
+    // It is never even: holes open in it, and it comes apart as it ages (vMore.y).
+    float n = 0.0; vec3 off = vec3(vSeed * 17.3, -vMore.y * 0.5, vSeed * 9.1), k = vec3(vMore.w, vMore.w * 1.3, vMore.w);
+    for (int i = 0; i < DEEP; i++) { vec3 x = (p + ray * (mid + mix(from, to, (float(i) + 0.5) / float(DEEP)))) * k + off; n += (noise(x) * 0.66 + noise(x * 2.1 + 5.0) * 0.34) / float(DEEP); }
+    float rim = 1.0 - h / a, eaten = 0.25 * rim * rim, holes = smoothstep(mix(0.20, 0.46, vMore.y) + eaten, mix(0.66, 0.84, vMore.y) + eaten, n);   // most of all at its rim, or it would show as a disc
+    float thick = 1.0 - exp(-much * vMore.x * mix(1.0, holes * 1.9, vMore.z));
+    if (thick < 0.004) discard;
+    // In the sun or not: looked up widely, on the ground below, so that it darkens as softly as it lies. Here and not in the vertex shader, where an AMD card loses the whole picture over it.
+    vec3 on = mix(uEye + ray * mid, vMid, 0.5), s = (uLightViewProj * vec4(on.x, max(on.y, 0.05), on.z, 1.0)).xyz * 0.5 + 0.5; float lit = 0.0, turn = fract(sin(dot(gl_FragCoord.xy, vec2(127.1, 311.7))) * 43758.5453) * 6.2832, blur = clamp(1.5 * vSize.x, 0.25, 0.75);
+    for (int i = 0; i < 16; i++) { float q = float(i) * 2.39996 + turn; lit += textureLod(uShadow, vec3(s.xy + vec2(cos(q), sin(q)) * sqrt((float(i) + 0.5) / 16.0) * blur / (2.0 * uShadowHalf), s.z - 0.05 / ${SHADOW_DEEP}.0), 0.0) / 16.0; }
+    lit = mix(0.38, 1.0, lit);   // what hangs in the air takes light from all round
+    vec3 base = mix(vPaint.rgb, vec3(1.0, 0.925, 0.815), vPaint.a * mix(0.35, 1.0, lit)); base *= base;
+    vec3 c = (base * mix(uShade, uSun, lit) * 1.02 + base * vLamps) * mix(0.90, 1.07, smoothstep(0.25, 0.75, n + clamp((p.y + ray.y * (mid + from)) / vSize.y, -1.0, 1.0) * 0.22));
+    vec2 v = uv - 0.5; c *= 1.0 - dot(v, v) * uDark; c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.10); c = mix(vec3(0.043, 0.027, 0.035), c, uFade);
+    o = vec4(c, thick);
+  }`;
   const VEIL_FS = `#version 300 es
   precision highp float; in vec2 vUv; flat in float vHere; out vec4 o; uniform sampler2D uSheet;
   void main() { if (vUv.x >= 0.0 && texture(uSheet, vUv).a < 0.5) discard; o = vec4(vHere); }`;
@@ -391,7 +443,7 @@
       for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; i < n; i++) { const name = gl.getActiveUniform(p, i).name.replace("[0]", ""); u[name] = gl.getUniformLocation(p, name); }
       return { p, u };
     };
-    let sky, smoothing, veils, lift, dust, scenes, shadows, bloom, print, sheetTexture, sheetSeen = -1, targets = null, shadowMap = null, lost = false;
+    let haze, sky, smoothing, veils, lift, dust, scenes, shadows, bloom, print, sheetTexture, sheetSeen = -1, targets = null, shadowMap = null, lost = false;
     let records = new Map(), pool = new Float32Array(STRIDE * 512), stream, empty;
     let width = 0, height = 0, scale = 1, quality = 1;
     const view = mat4.create(), proj = mat4.create(), viewProj = mat4.create(), unproject = mat4.create(), lightView = mat4.create(), lightProj = mat4.create(), lightViewProj = mat4.create();
@@ -401,6 +453,7 @@
     const setup = () => {
       scenes = [false, true].map(b => program(sceneVs(b), SCENE_FS)); dust = program(sceneVs(false), SOFT_FS); shadows = [false, true].map(b => program(shadowVs(b), SHADOW_FS)); bloom = program(QUAD_VS, BLOOM_FS); print = program(QUAD_VS, PRINT_FS); smoothing = program(QUAD_VS, SMOOTH_FS);
       veils = [false, true].map(b => program(sceneVs(b), VEIL_FS)); lift = program(QUAD_VS, LIFT_FS);
+      haze = program(HAZE_VS, HAZE_FS); haze.vao = gl.createVertexArray(); haze.vb = gl.createBuffer(); gl.bindVertexArray(haze.vao); gl.bindBuffer(gl.ARRAY_BUFFER, haze.vb); for (let l = 0; l < 4; l++) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 64, l * 16); gl.vertexAttribDivisor(l, 1); }
       stream = gl.createBuffer(); empty = gl.createVertexArray(); records = new Map(); targets = null; shadowMap = null; sheetSeen = -1; width = 0;
       sheetTexture = gl.createTexture();
       gl.bindVertexArray(empty); sky = SK.sky.create(gl, program, QUAD_VS);
@@ -686,6 +739,15 @@
         gl.useProgram(lift.p); unit(0, targets.under); unit(1, targets.veil); gl.uniform1i(lift.u.uFrom, 0); gl.uniform1i(lift.u.uVeil, 1);
         { const pen = Math.max(2, Math.round(Math.max(1, scale) * 1.6)); gl.uniform2f(lift.u.uStep, pen / width, pen / height); }
         gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND);
+      }
+      if (env.haze && env.haze.count) {
+        const H = env.haze, u = haze.u; gl.bindFramebuffer(gl.FRAMEBUFFER, targets.fp); gl.viewport(0, 0, width, height); gl.useProgram(haze.p);
+        unit(0, targets.depth); unit(1, shadowMap.t); gl.uniform1i(u.uDepth, 0); gl.uniform1i(u.uShadow, 1); gl.uniformMatrix4fv(u.uViewProj, false, viewProj); gl.uniformMatrix4fv(u.uLightViewProj, false, lightViewProj);
+        gl.uniform3f(u.uEye, e.x, e.y, e.z); gl.uniform3f(u.uRight, view[0], view[4], view[8]); gl.uniform3f(u.uUp, view[1], view[5], view[9]); gl.uniform3f(u.uAhead, -view[2], -view[6], -view[10]);
+        gl.uniform3fv(u.uSun, env.sun); gl.uniform3fv(u.uShade, env.shade); gl.uniform1f(u.uShadowHalf, half); gl.uniform1f(u.uLamp, env.lamp); gl.uniform4fv(u.uLights, lightData); gl.uniform1i(u.uLightCount, n);
+        gl.uniform2f(u.uTexel, 1 / width, 1 / height); gl.uniform1f(u.uNear, camera.near); gl.uniform1f(u.uFar, camera.far); gl.uniform1f(u.uDark, env.corners ?? 0.18); gl.uniform1f(u.uFade, camera.fade ?? 1); gl.uniform1f(u.uPenWide, pen[1]);
+        gl.bindVertexArray(haze.vao); gl.bindBuffer(gl.ARRAY_BUFFER, haze.vb); gl.bufferData(gl.ARRAY_BUFFER, H.data.subarray(0, H.count * 16), gl.STREAM_DRAW);
+        gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, H.count); gl.disable(gl.BLEND); gl.bindVertexArray(empty);
       }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(smoothing.p); unit(0, targets.page);
       gl.uniform1i(smoothing.u.uFrom, 0); gl.uniform2f(smoothing.u.uStep, 1 / width, 1 / height); gl.drawArrays(gl.TRIANGLES, 0, 3);
