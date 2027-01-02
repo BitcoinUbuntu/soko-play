@@ -133,9 +133,9 @@
     net(land, ROWS, COLS, net0, (x, y, z) => {
       const n = noise(x / 34 + 60, z / 34 + 60), r = Math.hypot(x, z), set = r > 215 ? blue : n > 0.6 ? green : gold; return set[Math.floor(noise(x / 40 + 90, z / 40 + 90) * set.length * 0.999)];
     }, 9);
-    // The mountain: forest at its foot, moor, bare rock, then snow whose edge runs down the gullies.
+    // The mountain: forest at its foot, moor, bare rock, then snow whose edge runs down the gullies. Its skirt dips under the hills well before it ends, or the edge comes up through them.
     const wood = hex("#6f8458"), moor = hex("#a08a6a"), rock = hex("#8d7484"), bare = hex("#7a6480"), snow = hex("#fdf6ea");
-    const big = G.raw(); net(big, 30, 132, (i, j) => { const t = TAU * j / 132, d = i < 6 ? 5.7 * i : 34 + 175 * Math.pow((i - 6) / 24, 1.4); return [PEAK.x + Math.cos(t) * d, rise(t, d) - 2, PEAK.z + Math.sin(t) * d]; }, (x, y, z) => {
+    const big = G.raw(); net(big, 30, 132, (i, j) => { const t = TAU * j / 132, d = i < 6 ? 5.7 * i : 34 + 175 * Math.pow((i - 6) / 24, 1.4); return [PEAK.x + Math.cos(t) * d, rise(t, d) - 2 - 10 * smooth(140, 172, d), PEAK.z + Math.sin(t) * d]; }, (x, y, z) => {
       const t = Math.atan2(z - PEAK.z, x - PEAK.x), tongue = noise(Math.cos(t) * 9 + 40, Math.sin(t) * 9 + 40), k = y / PEAK.h; return k > 0.84 - 0.36 * Math.pow(tongue, 1.4) ? snow : k > 0.56 ? bare : k > 0.36 ? rock : k > 0.2 ? moor : wood;
     }, 13);
     // Its older neighbour: worn down to teeth.
