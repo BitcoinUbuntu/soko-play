@@ -284,7 +284,7 @@
     ["curves", -44.5, 56, PI], ["condo", -29.5, 53.4, PI], ["narrow", -15.8, 56.8, PI], ["gallery", 19.5, 59, PI], ["arches", 39.5, 62.5, -PI * 0.955], ["arches", -40.6, -67, 0], ["eaves", 15.2, -72.5, 0],
     ["crown", 83, -24, -E], ["pyramid", 80, -3, -E], ["glass", 1.5, 82, PI], ["washing", 37, 84, PI], // the skyline: tall ones in a second row
     ["arches", -57, 55, E * 1.5], ["rising", 59, 60, -E * 1.5], // the two southern corners
-  ].map(([name, x, z, yaw]) => ({ at: [x, z], yaw, edge: true, home: ["crown", "pyramid", "glass"].includes(name) ? 5 : 4, things: [["flats-" + name, 0, 0, 0, 0]] })); // home: people live there (4) or work there (5), which says when its windows are lit
+  ].map(([name, x, z, yaw]) => ({ at: [x, z], yaw, edge: true, home: ["crown", "pyramid", "glass", "round"].includes(name) ? 5 : 4, things: [["flats-" + name, 0, 0, 0, 0]] })); // home: people live there (4) or work there (5), which says when its windows are lit
   PLACES.push(...FLATS);
   // How far each reaches from its place: left, right, behind, in front.
   const REACH = { eaves: [7, 8.3, 9.4, 1], gallery: [7.6, 7.6, 7.6, 0.3], long: [11.1, 11.1, 8.7, 2.8], curves: [5.1, 5.1, 8.8, 1.7], arches: [7.9, 7.9, 9, 1.9], condo: [9.1, 9.1, 9.2, 0.7], round: [6.5, 6.5, 10.1, 1.1], narrow: [4, 4, 10.1, 1.3], brick: [7.6, 6.9, 9.1, 0.4], screens: [8.1, 8.1, 8.1, 0.1], drum: [5.5, 5.5, 10.9, 0.1], rising: [6.2, 5.7, 8, 1.6], pyramid: [9.6, 9.3, 12.3, 0], crown: [9.5, 9.5, 13, 0], glass: [9.9, 9.9, 11.6, 0.6], washing: [6.4, 6.4, 10.4, 0.4] };
@@ -353,12 +353,24 @@
     }
     return out;
   };
+  // Windows that run along a whole floor, pane against pane: each pane gets corners of its own, and is a window. Its two triangles meet along their longest side.
+  const apart = g => {
+    const d = g.data, extra = [], index = g.index.slice(), found = new Map(); let n = d.length / F;
+    const at = i => [0, 1, 2].map(a => d[i * F + a]), key = i => at(i).map(v => Math.round(v * 200)).join(), far = (i, j) => { const p = at(i), q = at(j); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+    for (let t = 0; t < index.length; t += 3) {
+      const v = [...index.subarray(t, t + 3)]; if (!v.every(i => { const c = [6, 7, 8].map(a => Math.round(d[i * F + a] * 255)).join(); return GLASS.includes(c) || c === LAMP; })) continue;
+      const [i, j] = [[v[0], v[1]], [v[1], v[2]], [v[2], v[0]]].sort((a, b) => far(...b) - far(...a))[0], k = [key(i), key(j)].sort().join("|"); let b = found.get(k); if (!b) found.set(k, b = { all: [] });
+      v.forEach((i, c) => { extra.push(...d.subarray(i * F, i * F + F)); index[t + c] = n; b.all.push(n++); });
+    }
+    const data = new d.constructor(d.length + extra.length); data.set(d); data.set(extra, d.length); return [{ data, index }, [...found.values()]];
+  };
+  const LATE = 3; // so many windows of an office have somebody who works late: about half of them are lit at any time of the night (someone, in ink.js)
   const athome = (name, g, kind, rnd) => {
-    if (!windows.has(name)) windows.set(name, panes(g, !/church|mosque/.test(name))); // those two keep their lamps, so that the town is known by them at night
-    const data = g.data.slice(), all = windows.get(name), turn = all.map((_, i) => i); // the numbers are dealt out evenly, or one side gets all the early ones
+    if (!windows.has(name)) windows.set(name, name === "flats-round" ? apart(g) : [g, panes(g, !/church|mosque/.test(name))]); // those two keep their lamps, so that the town is known by them at night
+    const [{ data: from, index }, all] = windows.get(name), data = from.slice(), turn = all.map((_, i) => i); // the numbers are dealt out evenly, or one side gets all the early ones
     for (let i = turn.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [turn[i], turn[j]] = [turn[j], turn[i]]; }
-    for (const [i, w] of all.entries()) { const own = kind + (turn[i] + rnd()) / all.length * 0.98; for (const i of w.all) { if (data[i * F + 9]) data.set(PANE, i * F + 6); data[i * F + 9] = own; } }
-    return G.bounds(data, g.index);
+    for (const [i, w] of all.entries()) { const k = turn[i], own = kind + (kind < 5 ? (k + rnd()) / all.length * 0.98 : k < LATE ? (k + rnd()) / LATE * 0.045 : 0.06 + (k - LATE + rnd()) / (all.length - LATE) * 0.92); for (const i of w.all) { if (data[i * F + 9]) data.set(PANE, i * F + 6); data[i * F + 9] = own; } }
+    return G.bounds(data, index);
   };
 
   // The painted ads, posters and graffiti (world-art.js) are one picture, painted onto the shared sheet as soon as it is in. Until then the walls are bare.

@@ -11,13 +11,14 @@
   const { hex, TAU, mat4, clamp } = SK.math;
   const FLOATS = 14; // position 3, normal 3, colour 3, glow, ink, sway, uv 2
 
-  const SHEET_W = 4096, SHEET_H = 4608, GAP = 4;
+  // Phones get the sheet at half size (ink.js), so there it is painted at half size from the start: a whole one is larger than iPhones may allow a canvas to be.
+  const SHEET_W = 4096, SHEET_H = 5168, GAP = 4, FINE = SK.math.PHONE ? 0.5 : 1;
   let sheet = null, pen = null, shelfX = GAP, shelfY = GAP, shelfH = 0, sheetVersion = 0;
   const openSheet = () => {
     if (sheet) return;
     sheet = document.createElement("canvas");
-    sheet.width = SHEET_W; sheet.height = SHEET_H;
-    pen = sheet.getContext("2d");
+    sheet.width = SHEET_W * FINE; sheet.height = SHEET_H * FINE;
+    pen = sheet.getContext("2d"); pen.scale(FINE, FINE);
   };
   // Reserves w x h pixels and lets `draw(ctx, w, h)` paint them with its origin at the patch's corner.
   const paint = (w, h, draw) => {

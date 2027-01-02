@@ -86,7 +86,7 @@
       const signal = AbortSignal.timeout(REFRESH_MS);
       const visits = get("visit-videos.json", signal); visits.catch(() => {});
       const tracker = await get("tracker-data.json", signal);
-      counted = count(tracker) || counted; SK.tvs?.show();
+      counted = count(tracker) || counted; SK.tvs?.show(); SK.boards?.news(tracker);
       const known = new Set(all().map(c => c.post)), fresh = join(tracker, await visits).filter(c => !known.has(c.post));
       if (!fresh.length) return false;
       clips = fresh.concat(all()).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);

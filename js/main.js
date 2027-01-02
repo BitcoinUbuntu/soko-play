@@ -44,7 +44,7 @@
     if (what === "took") { if (!state.has("bottles.told")) { state.setFlag("bottles.told"); ui.toast("bottle", "An empty bottle", "Still good glass. You keep it."); } else ui.toast("bottle", `${n} bottle${s}`, n >= B.MOST ? "You can’t carry more." : ""); }
     else if (what === "paid") { audio.cue("trustUp"); ui.toast("bottle", `+${n * B.PAYS} Ooga bucks`, `Juma paid you for ${n} bottle${s}.`); }
   };
-  const bottles = SK.bottles.create({ root, world, bot, me, story: () => state, audio, told });
+  const bottles = SK.bottles.create({ root, world, bot, me, story: () => state, audio, told }), boards = SK.boards.create({ root });
   const visit = SK.visit.create({ root }), HIGH = bot.headY; let leaving = 0; // how long it still takes until the picture is dark and PoWBoT wakes up
   const cam = { position: vec(), target: vec(), fov: FOV, near: 0.12, far: 420, fade: 0 };
   const orbit = { yaw: world.spawn.yaw + Math.PI, pitch: 0.24, dist: 4.9 };
@@ -590,7 +590,7 @@
     elapsed += dt;
     if (leaving && (leaving -= dt) <= 0) { leaving = 0; wakes(); }
     if (state.visiting && bottles.busy) { const [x, z] = bottles.watch, d = damp(6, dt); orbit.yaw = turn(orbit.yaw + turn(Math.atan2(x - me.x, z - me.z) + Math.PI - orbit.yaw) * d); orbit.pitch += (0.25 - orbit.pitch) * d; }
-    readPad(); step(dt); bottles.update(dt, inView, elapsed, eye);
+    readPad(); step(dt); bottles.update(dt, inView, elapsed, eye); boards.update(eye);
     ground.x = me.x; ground.y = me.y; ground.z = me.z; ground.yaw = me.yaw; ground.speed = playing && !talkTo && !fly.on && !state.visiting ? me.speed : 0; ground.sand = world.sandAt(me.x, me.z) && !bot.air;
     // Where his wheels touch the ground. Wet, they kick up water and no dust.
     // Their places are those of the last picture, so what he has moved since is added.
@@ -604,7 +604,7 @@
     const passes = playing && state.visiting && hour < 0 && !frozen;
     if (passes) { if (!ui.busy || talkTo || games.on) day = SK.passing.along(day, dt); people.thin(SK.passing.about(day), shown); thinned = true; }
     else if (day !== target) day += clamp(target - day, -pace, pace);
-    SK.ink.daylight(day, env, playing && state.visiting);
+    SK.ink.daylight(day, env, playing && state.visiting); env.drift = playing && state.visiting && hour < 0;   // the sun moves by itself: its shadows melt from one to the next (js/ink.js)
     env.time = elapsed; if (ui.busy) spoke = elapsed; env.botX = me.x; env.botZ = me.z; env.shadowX = fly.on ? fly.x : talkTo || playing ? me.x : 0; env.shadowZ = fly.on ? fly.z : talkTo || playing ? me.z : 26;
     env.shadowHalf = talkTo ? 16 : 34; if (talkTo && sight) { env.shadowX = sight.look[0]; env.shadowZ = sight.look[2]; env.shadowHalf = 34; }
     world.setNight(SK.passing.night(day));
@@ -762,7 +762,7 @@
     let typed = "";
     addEventListener("keydown", e => { if (playing || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; typed = (typed + e.key.toLowerCase()).slice(-3); if (typed === "god") { query.set("look", "1"); location.search = query; } });
   }
-  if (DEBUG) window.__soko = { dust, puddles, bottles,
+  if (DEBUG) window.__soko = { dust, puddles, bottles, boards,
     frozen: false, cover, hooks, state: () => state, me, orbit, cam, env, world, people, ui, ink, audio, start, talk, find, update,
     setDay(v, runs) { day = v; frozen = !runs; if (v <= 1) { DAYS.fill(v); DUSK[0] = v; } }, day: () => day, at(...v) { over = v.length ? v : null; }, go(x, z, yaw = me.yaw) { me.x = x; me.z = z; me.yaw = yaw; orbit.yaw = turn(yaw + Math.PI); cut = true; },
     onboard(...ids) { for (const id of ids) state.setFlag("onboard." + id); settle(true); }, dream, showDream, draw() { SK.station.look(cam.position); ink.render(root, cam, env); aim(); games.label(ink.project); }, games

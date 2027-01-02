@@ -26,6 +26,7 @@ Then open http://127.0.0.1:8090. Any static file server will do.
 | `js/world-train.js` | the train that comes and goes, the crossing's poles and the passengers |
 | `js/ui.js`, `style.css` | conversations, the inventory, the journal, the phone, the video screens |
 | `js/videos.js`, `js/clips.js` | PoWBoT's public clips by country |
+| `js/boards.js` | the leaderboard and the PLACES board in the information centre, filled from PoWBoT's public numbers |
 | `js/audio.js` | the market's song, which grows as traders join, and the cues; `js/song.js` holds its score and where each note is in `recordings/song.flac`; `js/soundscape.js` places the market round you, from the recordings in `recordings/` |
 | `js/main.js` | the frame loop, walking, the camera, the save |
 

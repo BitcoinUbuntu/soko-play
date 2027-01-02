@@ -405,13 +405,16 @@
       }
       env.lightCount = n;
     };
+    const SWITCH = [0.45, 0.25]; // one switch for every string of coloured lights: on early in the dusk, off once it is light.
+    let lit = null, since = 9;   // They come on in a quick wave, from the gate to the station, in under two seconds
     const pop = t => { t = clamp(t); const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
     const takerIds = Object.keys(takers);
     const update = (dt, env) => {
       time += dt;
       env.fogNear = haze.near; env.fogFar = haze.far;
-      const k = night < 0 ? smooth(0.2, 0.8, env.lamp) : night, n = strings.length;
-      for (let i = 0; i < n; i++) { const s = strings[i], want = clamp(k * (n + 5) - (i * 7 % n), 0, 5) / 5; s.group.visible = !SK.math.PHONE || s.on > 0.05 || Math.abs(s.x - env.shadowX) + Math.abs(s.z - env.shadowZ) < 38; // on a phone, unlit and far off, a bulb is only a blot of ink
+      const k = night < 0 ? smooth(0.2, 0.8, env.lamp) : night, n = strings.length, on = k > SWITCH[env.day > 1 ? 1 : 0];
+      if (on !== lit) { since = lit === null ? 9 : 0; lit = on; } since += dt;
+      for (let i = 0; i < n; i++) { const s = strings[i], want = since > (45 - s.z) * 0.016 === on ? 1 : 0; s.group.visible = !SK.math.PHONE || s.on > 0.05 || Math.abs(s.x - env.shadowX) + Math.abs(s.z - env.shadowZ) < 38; // on a phone, unlit and far off, a bulb is only a blot of ink
         if (Math.abs(want - s.on) < 1e-3 && s.set) continue; s.on += (want - s.on) * (s.set ? damp(6, dt) : 1); s.set = true; for (let j = 0; j < s.list.length; j++) s.list[j].glow = s.on; }
       for (let i = 0; i < puffs.length; i++) { const p = puffs[i], t = (p.at + time * 0.16) % 1, s = !p.s.moves ? p.s : t < p.t || !p.born ? p.born = { ...p.s } : p.born, a = (p.t = t, s.size) * (t < 0.2 ? smooth(0, 0.2, t) * 0.62 : 0.62 + t * 0.95) * (1 - smooth(0.62, 1, t)); p.n.visible = a > 0.02; p.n.position.x = s.x + Math.sin(p.turn + t * 5) * 0.16 * t + t * t * 1.5 * env.wind; p.n.position.y = s.y + t * 3.6 * s.size; p.n.position.z = s.z + Math.cos(p.turn + t * 4) * 0.2 * t + t * t * 0.5; p.n.scale.x = p.n.scale.y = p.n.scale.z = a * 0.8; p.n.rotation.y = p.turn + t * 1.5; }
       for (let i = 0; i < portal.length; i++) portal[i].n.rotation.z = time * portal[i].rate;
