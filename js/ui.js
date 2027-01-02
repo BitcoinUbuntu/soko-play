@@ -5,7 +5,7 @@
 (() => {
   "use strict";
   const SK = window.SK = window.SK || {};
-  const SVG = "http://www.w3.org/2000/svg", PREFS_KEY = "soko.settings", VERSION = "0.1";   // VERSION stands on the title page: a step up with each big update
+  const SVG = "http://www.w3.org/2000/svg", PREFS_KEY = "soko.settings", VERSION = "0.2";   // VERSION stands on the title page: a step up with each big update
   const TYPE_CPS = 62, WAKE_MS = 2850, PICK_MS = 620, SLIP_MS = 3600, TRUST_MS = 1900, TOAST_MS = 5200, PLACE_MS = 2800, GAIN_MS = 700, STOW_MS = 520, MEET_MS = 1100, SEAT_MS = 540, TRANSCRIPT_MAX = 400, SEND_MS = 1300, LATEST = 3, STICK_R = 46;
   const BURST = [90, 103, 82, 96, 86, 104, 84, 92, 101, 83, 98, 87, 104, 81, 94, 88, 100]; // how far each point of the burst reaches
 
@@ -61,7 +61,7 @@
     script: "M3 4h18v12h-9l-5 5v-5H3zM7 8.500h10M7 12h6", horn: "M3 9h5l9-5v16l-9-5H3zM8 15l1.500 6h3L11 15.800M20 9v6", storm: "M6 14a4.500 4.500 0 0 1 .5-9 6 6 0 0 1 11 1.500A4 4 0 0 1 18 14M12 11l-3 5h5l-3 6", wave: "M2 12h4l2-7 4 14 3-10 2 3h5",
     bag: "M5 9h14l1 12H4zM8 12V7a4 4 0 0 1 8 0v5", book: "M4 4h11a3 3 0 0 1 3 3v14H7a3 3 0 0 1-3-3zM18 7h2v14M8 9h6M8 13h6", gear: "M10 2h4l.6 3 2.6 1.4L20 5.200l2 3.500-2.300 2.100v2.500L22 15.300l-2 3.500-2.800-1.200L14.600 19l-.6 3h-4l-.6-3-2.600-1.400L4 18.800l-2-3.500 2.300-2V10.800L2 8.700l2-3.500 2.800 1.200L9.400 5zM12 8.500a3.500 3.500 0 1 0 .01 0z",
     lock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2.500", unlock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 7.800-1.200M12 15v2.500", close: "M5 5l14 14M19 5L5 19", tick: "M4 13l5.500 5.500L20 6", play: "M7 4l13 8-13 8z",
-    out: "M10 5H4v15h15v-6M14 3h7v7M21 3L11 13", bolt: "M14 2L4 14h7l-2 8L20 9h-7z", key: "M8 7a5 5 0 1 0 .01 0zM13 12h9v5M18 12v4M8 11v2", paper: "M5 3h10l4 4v14H5zM15 3v4h4M8 11h8M8 15h8", photo: "M3 7h5l2-3h4l2 3h5v13H3zM12 9.500a4 4 0 1 0 .01 0z",
+    out: "M10 5H4v15h15v-6M14 3h7v7M21 3L11 13", bottle: "M10 2.500h4v5l2.500 3.500v10.500h-9V11L10 7.500zM7.500 13.500h9M7.500 17.500h9", bolt: "M14 2L4 14h7l-2 8L20 9h-7z", key: "M8 7a5 5 0 1 0 .01 0zM13 12h9v5M18 12v4M8 11v2", paper: "M5 3h10l4 4v14H5zM15 3v4h4M8 11h8M8 15h8", photo: "M3 7h5l2-3h4l2 3h5v13H3zM12 9.500a4 4 0 1 0 .01 0z",
     mail: "M3 5h18v14H3zM3 6l9 7 9-7", person: "M12 3a4.500 4.500 0 1 0 .01 0zM3.500 21c.5-6 4-8 8.500-8s8 2 8.500 8z", back: "M11 4l-8 8 8 8v-5h10V9H11z", film: "M3 4h18v16H3zM8 4v16M16 4v16M3 9h5M3 15h5M16 9h5M16 15h5", down: "M5 9l7 7 7-7", next: "M7 4l10 8-10 8z", sound: "M3 9h4l6-5v16l-6-5H3zM17 8q3 4 0 8", eye: "M2 12q10-13 20 0q-10 13-20 0zM12 9a3 3 0 1 0 .01 0z", coin: "M12 2.500a9.500 9.500 0 1 0 .01 0zM9.500 7.500h4q2.500 0 2.500 2.200t-2.500 2.300h-4h4.500q2.600 0 2.600 2.300t-2.600 2.300h-4.500zM11 5.500v2M11 16.500v2"
   };
 
@@ -205,7 +205,7 @@
       placeBox.hidden = false;
       placeTimer = setTimeout(() => { placeBox.hidden = true; }, PLACE_MS);
     };
-    const TOAST_ICON = { note: "book", bad: "close", fixed: "key", cleared: "tick", onboard: "coin", open: "coin", trust: "person", save: "tick" };
+    const TOAST_ICON = { bottle: "bottle", note: "book", bad: "close", fixed: "key", cleared: "tick", onboard: "coin", open: "coin", trust: "person", save: "tick" };
     const toast = (kind, title, text) => {
       const same = [...toasts.children].find(t => t.dataset.title === title);
       if (same) return;
@@ -216,7 +216,7 @@
       while (toasts.childElementCount > 3) toasts.firstChild.remove();
     };
     const noteTitle = id => SK.story.notes[id]?.title || id;
-    const nameOf = id => WHO[id]?.name || id;
+    const nameOf = id => id === "you" && state.visiting ? "You" : WHO[id]?.name || id;
 
     // What the story just did, as [kind, title, text]; shown in the transcript during a talk, as a toast outside one.
     const news = (type, id, n) => {
@@ -304,7 +304,8 @@
       }
       // In a big window they come nearer, for the tail to reach.
       // In a picture of its own, such as Chisomo with a parcel, the face may stand further right: there the words give way to it.
-      const near = p.x + Math.max(122, beside() + 36) - b.x0, x = near > 0 && aims.scene ? Math.min(near, innerWidth - 24 - b.w - b.x0) : Math.min(0, near), y = m - b.h >= 44 ? Math.max(0, m - b.h - 70) : m - b.h >= 8 ? Math.max(-18, m - b.h - 44) : Math.max(0, Math.min(48, level)), high = 78 - b.y0;
+      // So they do before a visitor, who stands nearer: the face is larger.
+      const near = p.x + Math.max(122, beside() * (aims.close ? 1.4 : 1) + 36) - b.x0, x = near > 0 && (aims.scene || aims.close) ? Math.min(near, innerWidth - 24 - b.w - b.x0) : Math.min(0, near), y = m - b.h >= 44 ? Math.max(0, m - b.h - 70) : m - b.h >= 8 ? Math.max(-18, m - b.h - 44) : Math.max(0, Math.min(48, level)), high = 78 - b.y0;
       const now = hides(b, b.x0 + x, b.y0 + y); if (!now) return [x, y];
       if (m - high - b.h >= 26 && hides(b, b.x0 + x, 78) < now) return [x, high];
       // Or up only as far as it takes, with the mouth still beside the words.
@@ -364,7 +365,7 @@
     const aim = p => {
       // The picture has gone from whoever spoke last to somebody else: their words go with it.
       if (T && p.who && p.who !== aims.who) for (const [el, b] of drawn) if (b.to === "mouth" && b.who !== p.who && el.classList.contains("past")) { drawn.delete(el); el.remove(); }
-      aims.who = p.who; aims.scene = p.scene; aims.others = p.others || []; Object.assign(aims.lips, p.lips);
+      aims.who = p.who; aims.scene = p.scene; aims.close = p.close; aims.others = p.others || []; Object.assign(aims.lips, p.lips);
       for (const k of ["mouth", "his"]) { aims[k].x = p[k].x; aims[k].y = p[k].y; aims[k].on = p[k].on; aims[k].gap = p[k].gap; }
       aims.rest = p.rest?.on ? { x: p.rest.x, y: p.rest.y, gap: p.his.gap } : null;
       if (!T || T.dream) return;
@@ -571,7 +572,7 @@
       if (T.lines[T.i][0] === "+" || T.lines[T.i][0] === "-") return hand(...T.lines[T.i++]);
       if (T.meet && T.meet === T.lines[T.i][0]) return meet(T.meet, nextLine);
       const dreamt = mind.on;
-      mind.show(T.who === "ziada" ? state.node : null, T.i + 1);
+      mind.show(state.book === "ziada" ? state.node : null, T.i + 1);
       // The eyes open on her face, with nothing in front of it until it is sharp, or until somebody presses on.
       if (dreamt && !mind.on && !calm()) return pause(nextLine, WAKE_MS);
       const [who, text, mood] = T.lines[T.i++];
@@ -625,7 +626,7 @@
       T.mode = "wait";
       setFoot(node.phone ? "Look at the phone" : node.go && node.go !== "end" ? "Continue" : "Leave the conversation");
     };
-    const goesTo = i => SK.story.files[T.who]?.nodes[state.node]?.ask?.[i]?.go;
+    const goesTo = i => SK.story.files[state.book]?.nodes[state.node]?.ask?.[i]?.go;
     const isAct = text => /^\[.*\]$/.test(text);
     const ask = () => {
       const rows = state.options();
@@ -650,7 +651,7 @@
       T.choices.replaceChildren(...T.rows.map(r => r.b));
       if (!T.dream) {
         for (const r of T.rows) if (r.face) balloon(r.b, "round", r.text, { face: r.face });
-        tip("ask", "Pick one. A wrong answer costs trust, and you can always come back and put it right.");
+        if (!state.visiting) tip("ask", "Pick one. A wrong answer costs trust, and you can always come back and put it right.");
         if (T.tip) T.choices.prepend(T.tip);
       }
       layout();
@@ -739,7 +740,7 @@
     // Whose panel this is. Until PoWBoT's eyes are on, nobody else is there: it is dreaming.
     const DREAM = { name: "PoWBoT", role: "", ink: "#120c10" };
     const heading = () => {
-      const p = T.who === "ziada" && SK.mind.dreams(state.node) ? DREAM : WHO[T.who] || { name: T.who, role: "" };
+      const p = state.book === "ziada" && SK.mind.dreams(state.node) ? DREAM : WHO[T.who] || { name: T.who, role: "" };
       if (T.whose === p) return;
       if (T.dream && p !== DREAM) T.said.replaceChildren();
       T.whose = p; T.dream = p === DREAM;
@@ -754,9 +755,10 @@
       if (T) finish();
       const trader = SK.story.TRADERS.includes(who);
       T = { who, done, news: [], moods: {}, rows: [], lines: [], typing: null, part: null, mode: "line", echo: null, dream: false, title: "", tip: null };
-      T.pips = trader ? pips(state.trust(who)) : h("span");
+      const trust = trader && !state.visiting; // they don't know a visitor
+      T.pips = trust ? pips(state.trust(who)) : h("span");
       T.id = h("div.id");
-      T.name = h("div.nameplate", null, T.id, trader && h("div.trust", null, h("span", { "aria-hidden": "true" }, "Trust"), T.pips));
+      T.name = h("div.nameplate", null, T.id, trust && h("div.trust", null, h("span", { "aria-hidden": "true" }, "Trust"), T.pips));
       T.said = h("div.said", { "aria-hidden": "true" });
       T.heads = h("div.heads", { "aria-hidden": "true" });
       T.choices = h("div.choices", { role: "group", "aria-label": "What you can say", tabindex: "-1" });
@@ -953,6 +955,7 @@
       return () => { seen?.disconnect(); for (const c of [...waits.keys()]) stop(c); };
     };
     const notebook = (which = page) => {
+      if (state.visiting) return; // the journal is PoWBoT's
       if (cover) return;
       page = PAGES[which] ? which : "notes";
       count(0);
@@ -969,10 +972,11 @@
     document.body.append(h("i.paper", { "aria-hidden": "true" })); // its paper, fetched with the game
     const bag = () => {
       if (cover) return;
-      const rows = state.items(), n = state.bucks;
+      const rows = state.visiting ? [] : state.items(), n = state.bucks; // a visitor has a purse and bottles of their own, and none of his things
       const bucks = n > 0 && h("article.item.bucks", null, h("img", { src: "art/bag/ooga-bucks.webp", alt: "A pile of banknotes, each with a caveman, two bananas and the number 1" }), h("div", null, h("strong", null, sats(n)), h("h4", null, n === 1 ? "Ooga buck" : "Ooga bucks"), h("p", null, "Good for bananas. Not for bitcoin.")));
-      openModal("bag", "Inventory", [h("header", null, h("h2", null, letters("Inventory")), h("p.purse", null, icon("coin"), h("b", null, sats(state.sats)), " sats")),
-        h("div.sheet", { tabindex: "0" }, rows.length || bucks ? h("div.shelf", null, bucks, rows.map(i => h("article.item", null, SK.items.art(i.id), h("h4", null, i.name), h("p", null, i.text), h("p.from", null, `${i.kept ? "Kept by" : "From"} ${nameOf(i.from)}`)))) : h("p.count", null, "Your hands are empty."))]);
+      const empties = state.bottles.n, glass = empties > 0 && h("article.item", null, SK.items.art("bottles"), h("h4", null, empties === 1 ? "An empty bottle" : `${empties} empty bottles`), h("p", null, "Empty, and still good glass."));
+      openModal("bag", "Inventory", [h("header", null, h("h2", null, letters("Inventory")), !state.visiting && h("p.purse", null, icon("coin"), h("b", null, sats(state.sats)), " sats")),
+        h("div.sheet", { tabindex: "0" }, rows.length || bucks || glass ? h("div.shelf", null, bucks, glass, rows.map(i => h("article.item", null, SK.items.art(i.id), h("h4", null, i.name), h("p", null, i.text), h("p.from", null, `${i.kept ? "Kept by" : "From"} ${nameOf(i.from)}`)))) : h("p.count", null, "Your hands are empty."))]);
     };
 
     // ---- Stall screens ----
@@ -1076,17 +1080,18 @@
       h("p", null, "Walk around, talk to the traders, and find out what happened."), controls())]);
     // Whoever has played the introduction to its end may skip it from then on.
     const played = () => { if (!prefs.intro) { prefs.intro = true; savePrefs(); } };
-    const title = ({ onStart, onSkip, onContinue, hasSave }) => {
+    const title = ({ onStart, onSkip, onLook, onContinue, hasSave }) => {
       setTimeout(mind.build, 600);
       const go = fn => { cover = null; coverBox.hidden = true; coverBox.replaceChildren(); guard(); for (const k of ["sound", "music"]) call("setVolume", k, prefs[k]); fn?.(); };
       const acts = h("nav.ways.acts", { "aria-label": "Menu" }), item = (label, fn) => h("button.option", { onclick: fn }, h("span", null, label)), start = (label, fn) => h("button.start", { onclick: fn }, h("span", null, label));
       const skip = () => prefs.intro ? item("Skip the introduction", () => go(onSkip)) : "";
+      const look = () => item("Just look around", () => go(onLook)); // no story, no PoWBoT: a visitor
       const again = () => {
         acts.replaceChildren(h("p.warn", null, "Starting again replaces your saved story."), start("Keep my story", main), item("Start again", () => go(onStart)), skip());
         acts.querySelector("button").focus();
       };
       const main = () => {
-        acts.replaceChildren(...(hasSave ? [start("Continue the story", () => go(onContinue)), item("Start again", again)] : [start("Enter the market", () => go(onStart)), skip()]), item("How to play", howTo), item("Settings", settings), item("About", credits));
+        acts.replaceChildren(...(hasSave ? [start("Continue the story", () => go(onContinue)), look(), item("Start again", again)] : [start("Enter the market", () => go(onStart)), look(), skip()]), item("How to play", howTo), item("Settings", settings), item("About", credits));
         acts.querySelector("button").focus({ preventScroll: true });
       };
       cover = { go: () => acts.querySelector("button").click() };
@@ -1112,7 +1117,7 @@
     };
     // The way out of any talk, at any moment. A goodbye that is on offer is simply said; anywhere else he walks off, and the
     // talk starts from the top next time. His phone waits behind the question. Waking up on the bench is no talk to leave.
-    const canLeave = () => T && !T.dream && state.has("story.awake");
+    const canLeave = () => T && !T.dream && (state.has("story.awake") || state.visiting);
     const leaveTalk = () => {
       if (!canLeave()) return settings();
       const k = T.mode === "ask" ? T.rows.findIndex(r => !r.locked && (r.i < 0 || r.text.startsWith("[") && goesTo(r.i) === "end")) : -1;
@@ -1219,7 +1224,7 @@
       talk, notebook: which => modal?.kind === "notebook" && !which ? closeModal() : notebook(which), bag, videos, title, played, prompt, toast, stickers, place, settings, stick, press,
       close: closeModal,
       // A new game or a loaded one: the same page over another story state.
-      setState(next) { if (T) finish(); state = next; listen(); },
+      setState(next) { if (T) finish(); state = next; listen(); root.classList.toggle("visiting", state.visiting); },
       get busy() { return !!(T || modal || cover || table); },
       // Somebody sits down to a game, or gets up: { press } takes the keys meanwhile.
       atTable(t) { table = t; root.classList.toggle("at-table", !!t); prompt(null); guard(); },

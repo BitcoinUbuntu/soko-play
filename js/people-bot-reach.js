@@ -72,7 +72,7 @@
       } else if (d === "waves then" && r) { const k = smooth(0, 0.5, t); wave(a, about(t + 0.45)); A.mix(b, HALF, a, k); o.set(b); }
       return wide;
     };
-    return { S, steer, chest, moved, SIZE: 1.2 / 11.3, set(does) { S.does = does; S.t = 0; bot.steer = does ? steer : null; }, update(dt) { if (S.does) S.t += dt; } };
+    return { S, steer, chest, moved, aim, REST, SIZE: 1.2 / 11.3, set(does) { S.does = does; S.t = 0; bot.steer = does ? steer : null; }, update(dt) { if (S.does) S.t += dt; } };
   };
   SK.botReach = { create };
 })();

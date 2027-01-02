@@ -82,7 +82,8 @@ const phoneScreens = p => {
 const OUTCOMES = { paid: "If PoWBoT pays", refused: "If PoWBoT refuses", good: "After a safe choice", poor: "After an unsafe choice", done: "When the phone is put away" };
 
 const TABS = ["ziada", "njeri", "vusi", "adjoa", "sunday", "graca", "mulenga", "speciose", "kito", "chiso", "professor"];
-for (const id in story.files) if (!TABS.includes(id)) { console.warn(`warning: story file "${id}" is new; it is added at the end`); TABS.push(id); }
+for (const id in story.files) if (!TABS.includes(id) && !id.startsWith("visitor.")) { // what visitors hear (js/story/visitor.js) is not part of the script
+  console.warn(`warning: story file "${id}" is new; it is added at the end`); TABS.push(id); }
 const NAMES = { ...Object.fromEntries(Object.entries(WHO).map(([k, v]) => [k, v.name])), professor: "the Professor", you: "PoWBoT" };
 
 const records = [], words = {};
@@ -183,7 +184,7 @@ const part = (id, name, later) => { for (const m of Object.values(G[id])) if (m.
 section("Three Cards, in the quiet corner"); part("shark", "Three cards", false);
 section("Lucky and his winners: written, and not in the game until the figures are"); part("shark", "Three cards", true);
 section("The bet at every honest table");
-{ const T = G.table, all = t => t.replaceAll("{foe}", "[the winner]"); moment("", "What the card says about the bet", `Everybody puts in the same, and the winner takes the pot. ${Object.entries(BETS).map(([id, [bet, seats]]) => `${G[id].board.name}: ${bet} each, pot ${bet * seats}`).join(". ")}.`, [T.offer, G.spar.board.offer, T.won, T.lost, T.even, T.gaveUp, `Buttons: ${[T.put, T.play, T.againFor, T.giveUp].join(" · ")}`].map(t => ["*", all(t)])); }
+{ const T = G.table, all = t => t.replaceAll("{foe}", "[the winner]"); moment("", "What the card says about the bet", `Every game is friendly or for a wager. For a wager everybody puts in the same, and the winner takes the pot. ${Object.entries(BETS).map(([id, [bet, seats]]) => `${G[id].board.name}: ${bet} each, pot ${bet * seats}`).join(". ")}.`, [T.offer, G.spar.board.offer, T.offerFree, ...G.spar.board.gameFree, T.won, T.lost, T.even, T.gaveUp, `Buttons: ${[T.free, T.put, T.giveUp, T.clear].join(" · ")}`].map(t => ["*", all(t)])); }
 for (const [id, title] of [["achi", "Achi, under the baobab"], ["mora", "Morabaraba, under the baobab"], ["yote", "Yoté, under the baobab"], ["spar", "Spar, at the honest card table"]]) { section(title + (G.people[id].story ? "" : " (who sits here is not chosen yet)")); part(id, G[id].board.name, false); }
 const gamePeople = { [file]: { name: "The game tables", role: "The card shark, his three winners, and the people at the honest tables. In our test copy of the game.", ink: "#5b3a8c" }, ...Object.fromEntries(Object.entries(G.people).map(([id, p]) => [id, { name: p.name, role: p.role || "", ink: p.ink }])) };
 Object.assign(records[0].people, gamePeople); records[0].tabs.push(file); records.push(...games);

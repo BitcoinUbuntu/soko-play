@@ -98,7 +98,7 @@
   // ---- What every table says ----
   const table = {
     how: "How to play", start: "Let's play", resume: "Back to the game", leave: "Leave", you: "You", bucks: "Ooga bucks", sats: "Sats", bye: "{who} says",
-    bet: "Bet", pot: "Pot", have: "You have", offer: "You each put in {bet} Ooga bucks. The winner takes the pot.", put: "Put in {bet}", againFor: "Play again for {bet}", giveUp: "Give up your {bet}", first: "Lucky, with his three cards, gives newcomers their first Ooga bucks.",
+    bet: "Wager", pot: "Pot", have: "You have", offer: "Play a friendly game, or for a wager: you each put in {bet} Ooga bucks, and the winner takes the pot.", offerFree: "Play a friendly game. A wager is {bet} Ooga bucks each.", free: "Friendly game", put: "Wager {bet}", giveUp: "Give up your {bet}", clear: "Start over", noBet: "Friendly game, no wager",
     won: "You take the pot: {pot} Ooga bucks!", lost: "{foe} takes the pot.", even: "You get your {bet} back.", gaveUp: "You gave up, so {foe} takes the pot.", closed: "You closed the last game before the end, so {foe} took the pot.", thinks: "{foe} is thinking.", foeFirst: "{foe} lost, so {foe} goes first.", youFirst: "You lost, so you go first.", where: "Now pick where it goes.",
     board: "The board", empty: "empty", canTake: "you can take it", canGo: "you can go here", held: "picked up", canMove: "you can move it"
   };
@@ -110,13 +110,13 @@
       "You have four red bottle tops, and I have four blue ones.",
       "We take turns to put them down on the points.",
       "When all eight are down, slide one along a line to the empty point.",
-      "Three of yours in a row, in any direction, and you win the pot: {pot} Ooga bucks.",
+      "Three of yours in a row, in any direction, and you win.",
       "Whoever loses goes first in the next game."
     ] },
     again: { at: "Hello again", when: "Every time you come back. One of these, in turn.", one: [[["achi", "You came back! And you are on time."]], [["achi", "There you are. I kept your place."]], [["achi", "Good. Nobody else here is brave today."]]] },
     win: { at: "You win", when: "One of these, in turn.", one: [[["achi", "I saw that one move too late."]], [["achi", "Well played. I shall say that the sun was in my eyes."]], [["achi", "My own teacher never beat me like that."]]] },
     lose: { at: "You lose", when: "One of these, in turn.", one: [[["achi", "I lost for a whole year before I won. Play again."]], [["achi", "Look at the middle point first. I always do."]], [["achi", "Play again, or only sit. The shade is free."]]] },
-    short: { at: "You don't have enough for the bet", when: "Before a game. Nobody lends, so there is no game.", say: [["achi", "Not enough Ooga bucks? Then we can't play today. Come back when you have {bet}."]] },
+    friendly: { at: "Before a game", when: "Friendly or for a wager: you choose. Without enough Ooga bucks it is always friendly.", say: [["achi", "A friendly game is a good game. Nobody gives me marks either."]] },
     draw: { at: "Nobody wins", when: "The same board has come three times.", say: [["achi", "Nobody wins? Then we both played well."]] },
     away: { at: "You leave in the middle of a game", say: [["achi", "Go well. I shall not touch your bottle tops."]] },
     bye: { at: "Goodbye", when: "You leave after a game.", say: [["achi", "Go well. Class is over for today."]] },
@@ -137,12 +137,12 @@
       "First we take turns to put them down. Then we move one at a time, along a line to the next point.",
       "Three in a row, and you take one of my cows. My own threes are safe while I have other cows.",
       "With only three cows left, yours may fly to any free point.",
-      "Leave me with two cows, or with no move, and you win the pot: {pot} Ooga bucks."
+      "Leave me with two cows, or with no move, and you win."
     ] },
     again: { at: "Hello again", when: "Every time you come back. One of these, in turn.", one: [[["mora", "You came back! So did my cows."]], [["mora", "There you are. The shop says that my pump comes today."]], [["mora", "Sit down. I have been thinking about your cows."]]] },
     win: { at: "You win", when: "One of these, in turn.", one: [[["mora", "I came with twelve cows, and I am walking home."]], [["mora", "You play like somebody who has owned cows."]], [["mora", "Well played. Please don't tell my daughter."]]] },
     lose: { at: "You lose", when: "One of these, in turn.", one: [[["mora", "Your cows will be happy with me."]], [["mora", "You watched your own cows. Watch mine as well."]], [["mora", "Another game? Your cows already know the way."]]] },
-    short: { at: "You don't have enough for the bet", when: "Before a game. Nobody lends, so there is no game.", say: [["mora", "I don't lend cows, and I don't lend Ooga bucks. Come back when you have {bet}."]] },
+    friendly: { at: "Before a game", when: "Friendly or for a wager: you choose. Without enough Ooga bucks it is always friendly.", say: [["mora", "We can play for nothing, as friends. My cows will never know."]] },
     draw: { at: "Nobody wins", say: [["mora", "Nobody wins. The cows are tired, and so am I."]] },
     away: { at: "You leave in the middle of a game", say: [["mora", "Go well. I will look after your cows. Truly."]] },
     bye: { at: "Goodbye", when: "You leave after a game.", say: [["mora", "Go well. Come back with more cows."]] },
@@ -163,12 +163,12 @@
       "On your turn, put a bead in an empty hole, or move one a step: up, down, left or right.",
       "Or jump over one of my beads into the empty hole behind it.",
       "A jump takes two: the bead you jumped, and any other red one you like.",
-      "Take all my beads, and you win the pot: {pot} Ooga bucks. After six turns each with nothing put down or taken, whoever has more left wins."
+      "Take all my beads, and you win. After six turns each with nothing put down or taken, whoever has more left wins."
     ] },
     again: { at: "Hello again", when: "Every time you come back. One of these, in turn.", one: [[["yote", "You came back! I have smoothed the sand."]], [["yote", "There you are. My eyes needed a rest from this necklace."]], [["yote", "Sit down. We bet only what nobody will miss."]]] },
     win: { at: "You win", when: "One of these, in turn.", one: [[["yote", "You took them two at a time. Well played."]], [["yote", "You waited, and then you jumped. That is the whole game."]], [["yote", "I was nine when I lost my best bead at this. I still look for it."]]] },
     lose: { at: "You lose", when: "One of these, in turn.", one: [[["yote", "Look behind every bead. If the hole is empty, I can jump."]], [["yote", "Keep some beads in your hand. I can't jump over those."]], [["yote", "Sit as long as you like. I have a necklace to finish."]]] },
-    short: { at: "You don't have enough for the bet", when: "Before a game. Nobody lends, so there is no game.", say: [["yote", "Not enough Ooga bucks? Then keep what you have. Come back with {bet}, and we will play."]] },
+    friendly: { at: "Before a game", when: "Friendly or for a wager: you choose. Without enough Ooga bucks it is always friendly.", say: [["yote", "We can play as friends. The beads don't mind."]] },
     draw: { at: "Nobody wins", when: "Six turns each with nothing put down or taken, and both have the same number left.", say: [["yote", "The same for both of us? Then the sand wins."]] },
     away: { at: "You leave in the middle of a game", say: [["yote", "Go well. I will keep the wind off the sand."]] },
     bye: { at: "Goodbye", when: "You leave after a game.", say: [["yote", "Go well. If you find an old bead, show it to me."]] },
@@ -191,12 +191,12 @@
       "Play the same suit if you have it. A card of another suit can't win.",
       "The highest card of that suit wins the round and starts the next one.",
       "Only round five scores: one point, two with a 7, three with a 6.",
-      "So keep a good card for the end. First to {goal} points wins the pot: {pot} Ooga bucks."
+      "So keep a good card for the end. First to {goal} points wins the game."
     ] },
     again: { at: "Hello again", when: "Every time you come back. One of these, in turn.", one: [[["spar", "Good, now we are four again."]], [["spar-left", "There you are. We kept your chair."]], [["spar-right", "Sit down! We were only talking about you."]], [["spar-right", "No work yet today. So, cards!"], ["spar", "He says that on working days too."]]] },
     win: { at: "You win the game", when: "One of these, in turn.", one: [[["spar", "You kept the right card for the end."]], [["spar", "Well won. Open the envelope, and see that we were honest."]], [["spar-right", "Who taught you? Don't bring that person here."]], [["spar-left", "I counted every card, and you still won."]]] },
     lose: { at: "You lose the game", when: "One of these, in turn.", one: [[["spar", "Next time, keep one good card until round five."]], [["spar-left", "Stay and play, or only watch. We like company."]], [["spar", "Was it bad luck? Open the envelope and see."]], [["spar-right", "Don't be sad. I lose more than anybody here."]]] },
-    short: { at: "You don't have enough for the bet", when: "Before a game. Nobody lends, so there is no game.", say: [["spar", "Here everybody puts in their own {bet}. Come back when you have it, and we will deal you in."]] },
+    friendly: { at: "Before a game", when: "Friendly or for a wager: you choose. Without enough Ooga bucks it is always friendly.", say: [["spar", "A friendly game? Good. We deal the same cards."]] },
     checked: { at: "You open the envelope", when: "The slip and the cards match, as they always do.", say: [["spar", "You checked. Good. I always count twice."]] },
     away: { at: "You leave in the middle of a game", say: [["spar", "We will wait. Nobody will look at your cards."]] },
     bye: { at: "Goodbye", when: "You leave after a game.", say: [["spar", "Go well. We always need a fourth."]] },
@@ -208,7 +208,8 @@
       starts: "{who} starts.", plays: "Only {suit}s can win. {who} plays.", takes: ["You take round {n}: the {card} is the {best} {suit}.", "{who} takes round {n}: the {card} is the {best} {suit}."], best: ["highest", "only"],
       wins: ["You win the last round with the {card}, the {best} {suit}: {points}.", "{who} wins the last round with the {card}, the {best} {suit}: {points}."], points: ["", "one point", "two points", "three points"],
       game: ["That is {score}, and you win the game. You take the pot: {pot} Ooga bucks!", "That is {score}, and {who} wins the game and the pot."],
-      offer: "The four of you each put in {bet} Ooga bucks. The winner takes the pot.", closed: "You closed the last game before the end, so the others kept the pot.",
+      gameFree: ["That is {score}, and you win the game!", "That is {score}, and {who} wins the game."],
+      offer: "Play a friendly game, or for a wager: all four put in {bet} Ooga bucks, and the winner takes the pot.", closed: "You closed the last game before the end, so the others kept the pot.",
       next: "Next hand", open: "Open envelope", back: "Back to the table", slip: "What the slip says", hung: "The envelope has hung here in full view since the deal.", fits: "Every card that was played is on the slip. Nobody changed the deal.", differs: "The slip and the cards do not match!"
     }
   };
@@ -234,6 +235,8 @@
       [["shark", "Again! How do you do it?"], ["*", "He doubles your money."]],
       [["shark", "Three out of three! You are too good for play money, my friend."], ["*", "He doubles your money."]]
     ] },
+    visitor: { at: "He stops, for a visitor", when: "After the three wins, for somebody who only looks around. He doesn't ask a visitor for bitcoin.", say: [["shark", "Keep it, my friend! Now go and tell everybody how easy it was. People always believe a visitor."]] },
+    visitorBack: { at: "The visitor comes back", when: "Every time after that.", say: [["shark", "My friend with the sharp eyes! Did you tell everybody how easy it was?"]] },
     real: { at: "He asks for real money", say: [["shark", "Now let's play for real money. Put down {stake} sats, and I double it."]] },
     bend: { at: "The bent corner", when: "Before the second throw for bitcoin. Afterwards the bend is on a black card.", say: [["*", "Lucky looks away, and the woman with the shopping bends a corner of the red card."], ["auntie", "Shh, my dear. Now you will know it."]] },
     lose: { at: "You lose bitcoin", say: [["shark", "Ah, so close!"], ["*", "Your {stake} sats are his."]] },

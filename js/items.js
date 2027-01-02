@@ -12,7 +12,9 @@
   const BIRD = (x, y, k, r = 0) => G(`translate(${x} ${y}) rotate(${r}) scale(${k})`, P("M-16 4Q-6-12 8-6Q12-14 22-9L14-3Q12 12-4 12Q-14 12-25 18Z", "#ffc93d", 'stroke-width="4"'), P("M-6 1Q-2-14-15-21Q9-19 7 3Z", "#ffe48a", 'stroke-width="4"'));
   const TOMATO = (x, y, r, turn = 0) => C(x, y, r, "#e8452c", 'stroke-width="5"') + G(`translate(${x} ${y - r * .55}) rotate(${turn}) scale(${r / 27})`, P("M0-10L4-2L15-4L8 4L13 13L1 8L-9 14L-7 4L-15-3L-4-2Z", "#2f9e4f", 'stroke-width="3.5"')) + SHINE(`M${x - r * .74} ${y + 2}Q${x - r * .76} ${y - r * .4} ${x - r * .42} ${y - r * .66}L${x - r * .3} ${y - r * .46}Q${x - r * .52} ${y - r * .26} ${x - r * .5} ${y + 2}Z`);
   const THREAD = y => P(`M73 ${y + 13}L127 ${y - 3}V${y + 6}L73 ${y + 22}Z`, "#ffcf5c", 'stroke-width="4"');
+  const BOTTLE = (x, y, turn, glass, label) => G(`translate(${x} ${y}) rotate(${turn})`, P("M-11-82H11V-46Q26-34 26-14V66Q26 78 14 78H-14Q-26 78-26 66V-14Q-26-34-11-46Z", glass), SHADE("M8-46Q26-34 26-14V66Q26 78 14 78H4Q12 70 12 56V-14Q12-32 2-44V-78H11V-50Z"), P("M-26-4H26V40H-26Z", label, 'stroke-width="5"'), L("M-26 10H26M-26 26H26", 3.5), P("M-14-88H14V-76H-14Z", glass, 'stroke-width="5"'), SHINE("M-17-12Q-16-26-8-34L-3-28Q-9-22-9-8H-17Z"));
   const ART = {
+    bottles: G("translate(0 6)", BOTTLE(52, 104, -11, "#9a5628", "#f2b340"), BOTTLE(150, 104, 11, "#a9d3da", "#e85a3c"), BOTTLE(101, 108, 0, "#3f9a5c", "#f6ead2")),
     // Seen from a little above, so that the three sides of its head show.
     screw: G("rotate(24 100 100) translate(0 -4)",
       P("M82 74H122V156L102 196L82 156Z", "#d98c1f"), SHADE("M108 74H122V156L102 196L106 156Z"), G("translate(2 12)", THREAD(74), THREAD(95), THREAD(116), THREAD(137)), L("M86 168L114 161", 4),

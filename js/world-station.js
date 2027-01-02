@@ -30,7 +30,7 @@
 
   // ---- what stands there --------------------------------------------------------------------------------------------------
   // How far north the back walls of the shops reach along x.
-  const wall = x => x < -21 ? -45.97 : x < -14 ? -46.67 : x < -5 ? -47.19 : x < 5 ? -47.79 : x < 12.6 ? -47.69 : -46.9;
+  const wall = x => x < -21 ? -45.97 : x < -14 ? -46.67 : x < -5 ? -47.19 : x < 5 ? -47.65 : x < 12.6 ? -47.69 : x < 32.5 || x > 40.3 ? -46.9 : -47.39;
   const things = (x, z, yaw, list, ...solid) => ({ at: [x, z], yaw, things: list.map(([name, a = 0, b = 0, h = 0, deg = 0, swap]) => [name, a, b, h, deg, swap]), solid });
   // Something with its back to the shops, so far (deep) from its middle to its back.
   const back = (name, x, deep, wide, h = 0) => things(x, wall(x) - deep - 0.02, PI, [[name, 0, 0, h]], ...(h > 0.8 ? [] : [[0, 0, wide, deep]]));
@@ -47,8 +47,7 @@
       stall("driedfish", -17.1, -56.3, -0.04, [-0.3, 0.72, "wrap"], [0, 0.05, 1.6, 0.85], [-1.95, -0.3, 0.28, 0.25]),
       with_(stall("bags", -12.7, -56.1, 0.05, [-0.2, 0.74, "cap"], [0, 0, 1.4, 0.85]), { folk: [[-0.3, -1.5, 0.15, "browse"]] }),
       stall("sukuma", -8.4, -56.2, -0.05, [-0.2, 0.74, "scarf"], [0, 0.05, 1.6, 0.85], [1.95, -0.3, 0.25, 0.25], [-1.95, -0.2, 0.25, 0.25]),
-      // Along the foot of the platform: one more stall, then sheets on the ground.
-      stall("kitchen", -0.6, -49.3, PI, [0.2, 0.78, "scarf"], [0, 0.05, 1.8, 0.9], [2.3, -0.1, 0.55, 0.4]),
+      // Along the foot of the platform, past the hotel: sheets on the ground.
       with_(stall("spicemat", 6.7, -49.9, PI + 0.05, [0, 0.9, "wrap"], [0.2, 0.15, 1.5, 0.9]), { lift: mat }),
       with_(stall("melonmat", 10.6, -49.85, PI - 0.05, [0.1, 0.9, "cap"], [0, 0.1, 1.05, 0.95], [1.75, 0.1, 0.4, 0.45]), { lift: mat, folk: [[0.2, -1.5, 0, "browse"]] }),
       with_(stall("sandals", 13.2, -49.35, PI + 0.04, [0.2, 0.92, "cap"], [0, 0.15, 1.05, 0.95]), { lift: mat }),
@@ -59,14 +58,14 @@
       // The laundry's back yard: clean things on the wall, bundles below, somebody ironing.
       things(19.6, wall(19.6) - 0.06, PI, [["clean-clothes", 0, 0, 1.3]]), back("washing-bundles", 19.6, 0.36, 1.36), things(19.2, -48.9, PI - 0.1, [["ironing-table"]], [0, 0, 0.7, 0.4]),
       // What hangs or leans on the bare backs of the shops.
-      things(-19.9, wall(-19.9) - 0.24, PI, [["air-cooler", 0, 0, 3.6]]), things(10.2, wall(10.2) - 0.24, PI, [["air-cooler", 0, 0, 3.7]]), things(36.6, -47.14, PI, [["air-cooler", 0, 0, 3.4]]),
-      back("ladder", -16.0, 0.39, 0.23), back("bougainvillea", -6.2, 0.23, 0.2), back("oil-drum", -5.4, 0.32, 0.3), things(1.95, wall(2) - 0.05, PI, [["painted-boards", 0, 0, 1.5]]), back("bin", 14.4, 0.42, 0.3),
-      // Joinery against the hotel's wall.
-      back("new-door", 33.0, 0.2, 0.5), back("planks-leaning", 34.1, 0.18, 0.25), things(34.1, -48.9, PI + 0.15, [["trestles"]], [0, 0, 0.85, 0.35]),
+      things(-19.9, wall(-19.9) - 0.24, PI, [["air-cooler", 0, 0, 3.6]]), things(10.2, wall(10.2) - 0.24, PI, [["air-cooler", 0, 0, 3.7]]),
+      back("ladder", -16.0, 0.39, 0.23), back("bougainvillea", -6.2, 0.23, 0.2), back("oil-drum", -12.6, 0.32, 0.3), things(37.23, wall(37) - 0.05, PI, [["painted-boards", 0, 0, 1.5]]), back("bin", 14.4, 0.42, 0.3),
+      // Joinery against the toy shop's wall, clear of its back door.
+      back("new-door", 33.9, 0.2, 0.5), back("planks-leaning", 36.05, 0.18, 0.25), things(35.4, -49.2, PI + 0.15, [["trestles"]], [0, 0, 0.85, 0.35]),
       // Somewhere to sit across the road: ice cream, two tables, table football.
       { ...things(35.4, -52.6, 0.5 + PI, [["ice-cream-cart"]], [0, 0, 0.62, 0.62]), seller: [0.1, 0.95, "cap"], folk: [[0.1, -1.4, 0, "browse", true]] },
       table(39.6, -52.1, 0.3, [["plastic-chair", 20], ["plastic-chair-pink", 140], ["plastic-chair-mint", 255]]), table(42.9, -51.6, 1.1, [["plastic-chair-mint", 10], ["plastic-chair", 120], ["plastic-chair-pink", 235]]),
-      { ...things(44.1, -56.1, 0.1, [["table-football"]], [0, 0, 0.72, 0.6]), folk: [[0, -0.95, 0, "stand", true], [0.05, 0.98, PI, "stand", true]] }, back("cable-reels", 39.95, 0.36, 0.36),
+      { ...things(44.1, -56.1, 0.1, [["table-football"]], [0, 0, 0.72, 0.6]), folk: [[0, -0.95, 0, "stand", true], [0.05, 0.98, PI, "stand", true]] }, back("cable-reels", 39.75, 0.36, 0.36),
       // The west end: cold drinks and music by the fence.
       things(-24.2, -52.2, E, [["ice-chest"]], [0, 0, 0.72, 0.35]), things(-24.2, -50.7, E + 0.2, [["loudspeaker"]], [0, 0, 0.28, 0.3]), things(-24.1, -53.6, E, [["drinks-crates"]], [0, 0, 0.5, 0.25]),
       // At the foot of the platform: post and papers; the day's words at the ramp.
@@ -86,10 +85,10 @@
       { ...things(7.0, -53.38, 0, [["paintings"]], [0, 0, 1.38, 0.14]), seller: [1.75, 0.0, "cap"] }, things(10.6, -53.5, -0.15, [["easel"]], [0, 0, 0.6, 0.5]),
       { ...things(13.6, -53.62, 0, [["silversmith-tools", 0, 0, 0.004], ["silver-crosses", -0.1, 0.48]], [0, 0.05, 1.0, 0.5]), seller: [1.3, 0.15, "cap"] },
       { ...things(-2.75, -53.5, 0, [["papers-hung", 0, 0.03, 0.72], ["paper-piles", 0, -0.32]], [0, -0.3, 1.0, 0.16]), seller: [-1.45, -0.2, "cap"] },
-      // Milk by the stairs for whoever gets off; at the platform's end what somebody is sending home by train; more for the joiner.
-      { ...things(3.35, -48.55, PI, [["milk-tank"], ["milk-churns", -0.98, 0.1]], [0, 0, 0.66, 0.66], [-0.98, 0.1, 0.34, 0.34]), seller: [0.95, 0.1, "wrap"] },
+      // Milk beside the hotel, for whoever gets off; at the platform's end what somebody is sending home by train; more for the joiner.
+      { ...things(-6.4, -48.15, PI, [["milk-tank"], ["milk-churns", -0.96, -0.12]], [0, 0, 0.66, 0.66], [-0.96, -0.12, 0.34, 0.34]), seller: [0.95, 0.1, "wrap"] },
       things(-5.15, -56.3, -E, [["carved-bed"]], [0, 0, 0.75, 0.67]), things(-5.15, -54.6, 0.1, [["cocoa-crate"], ["cocoa-crate", 0.06, -0.62, 0, 8]], [0, -0.3, 0.44, 0.6]),
-      back("pipes", 35.2, 0.25, 0.2), things(35.35, -47.7, PI, [["paint-tins"]], [0, 0, 0.67, 0.1]),
+      back("pipes", 32.85, 0.25, 0.2), things(35.5, -48.3, PI, [["paint-tins"]], [0, 0, 0.67, 0.1]),
       things(-25.12, -52.0, E, [["blackboard-menu", 0, 0, 0.7]])
     ];
   };
