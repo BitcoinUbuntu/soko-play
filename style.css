@@ -685,6 +685,7 @@ input[type="range"]::-moz-range-thumb { box-sizing: border-box; width: 24px; hei
 .controls dt { padding: .2em .5em; border: 2.5px solid var(--ink); border-radius: 4px; background: var(--white); font-weight: 800; font-size: .88rem; white-space: nowrap; }
 .controls dd { white-space: nowrap; font-size: .95rem; font-weight: 700; }
 .reset p { margin-bottom: 10px; font-weight: 700; }
+.reset.out { margin-top: 12px; } /* clear of the close button on a phone */
 
 /* The title: the live market is the picture. On the left, over the dusk, the painted name, one big way in and a few quiet words. */
 .cover { --edge: clamp(26px, 5vw, 96px); --name: min(47vw, 80vh, 860px); position: fixed; z-index: 15; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: clamp(14px, 3.6vh, 40px); padding: calc(var(--t) + 20px) calc(var(--r) + var(--edge)) calc(var(--b) + clamp(56px, 10vh, 92px) + 46px) calc(var(--l) + var(--edge)); color: var(--white); font-family: "Sign", var(--font); font-weight: 800; pointer-events: none; }

@@ -150,7 +150,7 @@
 
     const live = h("div.sr", { "aria-live": "polite", "aria-atomic": "true" });
     const stickerRow = h("div.stickers", { role: "img" });
-    const bagButton = () => h("button.tool", { onclick: () => bag(), "aria-label": "Inventory", title: "Inventory (I)" }, icon("bag"));
+    const bagButton = () => h("button.tool", { onclick: () => bag(), "aria-label": "Inventory", title: "Inventory (I or Tab)" }, icon("bag"));
     const gear = title => h("button.tool.gear", { onclick: () => settings(), "aria-label": "Settings", title }, icon("gear"));
     const promptBox = h("button.prompt", { hidden: true, onclick: () => promptAct?.() });
     const placeBox = h("div.place", { hidden: true });
@@ -1055,7 +1055,7 @@
     // ---- Settings ----
     const controls = () => h("dl.controls", null, coarse.matches
       ? [["Left thumb", "Walk"], ["Drag the view", "Look around"], ["Tap a name", "Talk"]].map(([k, v]) => h("div", null, h("dt", null, k), h("dd", null, v)))
-      : [["W A S D", "Walk"], ["Shift", "Hurry"], ["Space", "Hop, continue"], ["Drag", "Look around"], ["E", "Talk, continue"], ["I", "Inventory"], ["J", "Journal"], ["M", "Music on or off"], ["1 to 9", "Choose"], ["Esc", "Leave a talk, back, settings"]].map(([k, v]) => h("div", null, h("dt", null, k), h("dd", null, v))));
+      : [["W A S D", "Walk"], ["Shift", "Hurry"], ["Space", "Hop, continue"], ["Drag", "Look around"], ["E", "Talk, continue"], ["I or Tab", "Inventory"], ["J", "Journal"], ["M", "Music on or off"], ["1 to 9", "Choose"], ["Esc", "Leave a talk, back, settings"]].map(([k, v]) => h("div", null, h("dt", null, k), h("dd", null, v))));
     const settings = () => {
       const size = h("div.seg", { role: "group", "aria-label": "Text size" }, ["Small", "Medium", "Large"].map((t, i) => h("button", { "aria-pressed": prefs.text === i, onclick: () => { prefs.text = i; applyPrefs(); savePrefs(); [...size.children].forEach((b, j) => b.setAttribute("aria-pressed", j === i)); } }, t)));
       const move = h("button.switch", { role: "switch", "aria-checked": calm(), "aria-label": "Reduced motion", onclick: () => { prefs.calm = !calm(); move.setAttribute("aria-checked", prefs.calm); applyPrefs(); savePrefs(); call("onMotion", prefs.calm); } }, h("i"));
@@ -1063,8 +1063,12 @@
       const reset = h("div.reset"), idle = () => reset.replaceChildren(button("Erase the saved story", sure, ".red"));
       const sure = () => { reset.replaceChildren(h("p", null, "Every note, sticker and bit of trust goes, for good. Erase it?"), h("div.pair", null, button("Keep it", idle), button("Erase", () => { closeModal(); call("onReset"); }, ".red"))); reset.querySelector("button").focus(); };
       idle();
+      // Back to the title. It asks first only when something would be lost by it.
+      const out = h("div.reset.out"), lost = () => !state.visiting && !state.has("story.awake") ? "The introduction starts again from the beginning." : [T && `Your talk with ${nameOf(T.who)} starts again from the beginning. Anything you were given, paid or learned in it is undone.`, state.atStake && `You have ${sats(state.atStake)} Ooga bucks on a game that isn’t finished. They are lost if you go.`].filter(Boolean).join(" ");
+      const leave = () => { closeModal(); call("onMenu"); }, menu = () => out.replaceChildren(button("Main menu", () => { const t = lost(); if (!t) return leave(); out.replaceChildren(h("p", null, t), h("div.pair", null, button("Stay", () => { menu(); out.querySelector("button").focus(); }), button("Main menu", leave, ".red"))); out.querySelector("button").focus(); }, ".wide"));
+      if (!cover) menu();
       const row = (t, c) => h("div.row", null, h("span", null, t), c);
-      openModal("settings", "Settings", [h("header", null, h("h2", null, letters("Settings"))), h("div.sheet", null, row("Text size", size), row("Reduced motion", move), row("Sound", volume("sound", "Sound volume")), row("Music", volume("music", "Music volume")), h("h3", null, "Controls"), controls(), h("h3", null, "Your story"), h("p", null, "It saves itself in this browser as you go."), reset)]);
+      openModal("settings", "Settings", [h("header", null, h("h2", null, letters("Settings"))), h("div.sheet", null, !cover && out, row("Text size", size), row("Reduced motion", move), row("Sound", volume("sound", "Sound volume")), row("Music", volume("music", "Music volume")), h("h3", null, "Controls"), controls(), h("h3", null, "Your story"), h("p", null, "It saves itself in this browser as you go."), reset)]);
     };
 
     // ---- Title cover ----
@@ -1152,7 +1156,7 @@
       const take = verb => { e.preventDefault(); if (!e.repeat || verb === "up" || verb === "down") press(verb); };
       if (k === "Escape") return take("back");
       if (k === "j" || k === "J") return take("notebook");
-      if (k === "i" || k === "I") return take("bag");
+      if (k === "i" || k === "I" || k === "Tab" && !e.shiftKey && !cover && (modal ? modal.kind === "bag" : !table)) return take("bag"); // in the other menus and at the game tables Tab goes from button to button
       if ((k === "r" || k === "R") && (T || modal?.kind === "script")) return take("script");
       if ((k === "m" || k === "M") && !e.repeat && !modal && !cover) return setMusic(prefs.music > 0 ? 0 : loud);
       if (table && !modal) { // at a game: js/games-table.js

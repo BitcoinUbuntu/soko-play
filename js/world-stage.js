@@ -10,7 +10,8 @@
   // s: where the floor is (js/world.js). Gives the set, the painted wall (it holds light of its own) and where the strings of bulbs are tied.
   const stage = (s, P) => {
     const k = M(), b = M(), h = s.h, W = s.x1 - s.x0, r = random(61), roofY = z => h + TOP + (z - Z_MID) * SLOPE;
-    const flat = (m, pts, z, color, ink = false) => { let a = 0; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; }); m.face({ points: (a > 0 ? pts : [...pts].reverse()).map(([x, y]) => [x, y, z]), color, ink }); };
+    const flat = (m, pts, z, color, ink = false) => { let a = 0; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; }); const way = a > 0 ? [...pts] : [...pts].reverse(), bend = ([p, q, r]) => (q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0]); for (let i = 0; i < way.length && bend(way) <= 0; i++) way.push(way.shift()); // the first corner decides which way it faces
+      m.face({ points: way.map(([x, y]) => [x, y, z]), color, ink }); };
     const disc = (m, x, y, R, z, color, n = 14, ink = false, squash = 1) => flat(m, Array.from({ length: n }, (_, i) => [x + Math.cos(TAU * i / n) * R, y + Math.sin(TAU * i / n) * R * squash]), z, color, ink);
     const lens = (x, z, half, wide, color, y = 0.0035) => { const n = 6, e = []; for (let i = 0; i <= n; i++) { const t = i / n * 2 - 1; e.push([x + wide * (1 - t * t) * (1 + 0.25 * Math.sin(i * 2.3)), z + half * t]); } for (let i = n - 1; i > 0; i--) { const t = i / n * 2 - 1; e.push([x - wide * (1 - t * t), z + half * t]); } k.face({ points: e.map(([a, c]) => [a, h + y, c]).reverse(), color, ink: false }); };
 
@@ -54,7 +55,8 @@
 
     // ---- the steps: treads on a closed case, every riser another colour ------------------------------------------------------
     const five = 5, run = (s.x0 - s.foot) / five, sw = s.s1 - s.s0, sm = (s.s0 + s.s1) / 2;
-    const tread = (x, y, z, i) => { const e = [], x0 = x - run / 2 - 0.033, L = 0.30 + (i % 3) * 0.06; for (let j = 0; j <= 10; j++) { const t = j / 10 * 2 - 1; e.push([x0 + Math.pow(1 - t * t, 0.7) * 0.15 * (1 + 0.18 * Math.sin(j * 2.1 + i)), z + t * L]); } k.face({ points: [[x0, z + L], ...e.slice(1, -1).reverse(), [x0, z - L]].map(([a, c]) => [a, y + 0.003, c]), color: "#d2935a", ink: false }); };
+    // The worn patch of a step stays on its own half: two that cross where the boards meet tangle the ink. Its long straight edge comes first, because the first corner decides which way it faces.
+    const tread = (x, y, z, i) => { const e = [], x0 = x - run / 2 - 0.033, L = Math.min(0.30 + (i % 3) * 0.06, Math.abs(z - sm) - 0.025); for (let j = 0; j <= 10; j++) { const t = j / 10 * 2 - 1; e.push([x0 + Math.pow(1 - t * t, 0.7) * 0.15 * (1 + 0.18 * Math.sin(j * 2.1 + i)), z + t * L]); } k.face({ points: [[x0, z - L], [x0, z + L], ...e.slice(1, -1).reverse()].map(([a, c]) => [a, y + 0.003, c]), color: "#d2935a", ink: false }); };
     for (let i = 0; i < five; i++) {
       const y = h * (i + 1) / five, x = s.foot + (i + 0.5) * run; k.box({ size: [run, y - 0.05, sw - 0.05], at: [x, (y - 0.05) / 2, sm], color: PLUM });
       k.box({ size: [run + 0.035, 0.05, (sw + 0.03) / 2 - 0.004], at: [x - 0.0175, y - 0.025, sm - (sw + 0.03) / 4], color: tone[i % 5] }); tread(x, y, sm - 0.42 + r() * 0.2, i); k.box({ size: [run + 0.035, 0.05, (sw + 0.03) / 2 - 0.004], at: [x - 0.0175, y - 0.025, sm + (sw + 0.03) / 4], color: tone[(i + 2) % 5] }); tread(x, y, sm + 0.40 - r() * 0.2, i);

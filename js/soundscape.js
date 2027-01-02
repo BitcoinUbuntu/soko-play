@@ -24,6 +24,8 @@
     ["sizzle", 40.2, 7.2, 0.9, 2.5, 16], ["drums", -40, 42.4, 0.65, 4, 34, "day"], ["water", -44.1, -31.3, 0.7, 2, 14], ["pump", 44, -66.5, 0.65, 3, 22, "pumping"], ["radio", 44.6, -13.9, 0.7, 3, 18], ["broom", -9, 36.5, 0.8, 2.5, 13, "day"], ["broom", 11, -31, 0.7, 2.5, 13, "day"],
     // Three who cook where they stand: dough in oil, cashews in a dry pan, meat on sticks.
     ["sizzle", -31.2, 25.8, 1.1, 2.5, 18], ["sizzle", 30.4, -35.4, 0.9, 2.5, 15], ["sizzle", -17.6, 8.5, 1.2, 2.5, 15],
+    // Maize over coals, Adjoa's three pots, and the noodle stall's, where it is quiet.
+    ["coals", -13.9, -5.8, 0.45, 2.5, 15], ["boil", -30.4, 1.2, 1.2, 2.5, 15], ["boil", 42.3, -48.9, 0.5, 2.5, 15],
     // The rank, the animals, the birds in the tree, and single crickets here and there in the dark.
     ["idle", 30.2, 35.6, 0.45, 3, 26], ["idle", 22.5, 38.6, 0.25, 3, 20, "day"], ["poultry", -41.5, 26.4, 0.55, 3, 22, "day"],
     ["birds", 0, -1, 0.9, 8, 44, "day"], ["cricket", -30, 32, 0.7, 2.5, 20, "night"], ["cricket", 32, -30, 0.7, 2.5, 20, "night"], ["cricket", 3, -7, 0.7, 2.5, 20, "night"], ["cricket", -12, 14, 0.7, 2.5, 20, "night"], ["cricket", 14, 30, 0.7, 2.5, 20, "night"], ["cricket", -33, -12, 0.7, 2.5, 20, "night"], ["cricket", -14, -34, 0.7, 2.5, 20, "night"], ["cricket", 37, 18, 0.7, 2.5, 20, "night"]
