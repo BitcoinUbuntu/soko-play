@@ -19,7 +19,7 @@
     blink: { closed: -1, bi: -1, bo: 0 }
   };
   const eyeArt = (c, f, l, eyeball) => {
-    const skin = f.skin, age = f.age || 0, e = f.eye || {}, lash = e.lash || 0, w = (e.w || 15.5) * 1.24, t = (e.tilt ?? 1) * 1.1, k = e.open || 1, s = l.slant || 0, line = mix(skin, INK, 0.90);
+    const skin = f.skin, age = f.age || 0, e = f.eye || {}, EX = 41 + (e.x || 0), EY = 148 + (e.y || 0), lash = e.lash || 0, w = (e.w || 15.5) * 1.24, t = (e.tilt ?? 1) * 1.1, k = e.open || 1, s = l.slant || 0, line = mix(skin, INK, 0.90);
     for (const m of [-1, 1]) {
       c.save(); c.scale(m, 1);
       const lift = l.raise && m > 0 ? l.raise : 0, xi = EX - w, xo = EX + w, up = EY + ((l.up || 0) * 1.34 + (lift ? 3 : 0)) * k, lo = EY - (l.lo || 0) * 1.28 * k, yi = EY - t * 0.6, yo = EY + t;
@@ -45,18 +45,21 @@
         if (f.lid) brush(c, [[xi + 2, up - s - 1, 0.6], [EX - 4, up + 5, 5], [EX + 8, up + 4.5, 5], [xo + 2, yo + 7, 0.8]], f.lid);
       }
       if (age > 0.45 || l.cheek) brush(c, [[EX - 9, EY - 20.5, 0.8], [EX + 2, EY - 23.5, 2.2], [EX + 13, EY - 20, 0.8]], mix(skin, INK, 0.38));
+      if (f.crow) for (const [y, d] of [[3, 5], [-3, -1]]) brush(c, [[xo + 5, EY + y, 0.7], [xo + 11, EY + y + d, 2.0], [xo + 15, EY + y + d * 1.9, 0.6]], mix(skin, INK, 0.42));
       // The brow: one bold cut shape.
       const b = f.brow || {}, th = (b.thick || 4.8) * 1.85, by = EY + 30 + ((b.y || 16) - 16) * 0.6, arch = (b.arch ?? 2.4) * 1.1, x0 = (b.in || 16) + 2, x1 = b.out || 62, hi = l.bi + lift * 0.45, ho = l.bo + lift;
       brush(c, [[x0, by - 1 + hi, th * 0.80], [x0 + 12, by + arch * 0.6 + hi * 0.7 + ho * 0.3, th], [x0 + 28, by + arch + hi * 0.2 + ho * 0.8, th * 0.86], [x1, by - 3.5 + ho, th * 0.24]], b.color || "#1d1220");
       c.restore();
     }
+    if (f.lines) for (const [y, w] of [[196, 26], [203, 19]]) brush(c, [[-w, y - 2, 0.6], [0, y, 1.9], [w, y - 2, 0.6]], mix(skin, INK, 0.34));
     if (f.mark) f.mark(c);
   };
   // One flat of shade down the side away from the light, and a line under the tip. The nose runs through two paintings.
   const noseArt = (c, f) => {
-    const skin = f.skin, n = f.nose?.w || 1;
+    const skin = f.skin, n = f.nose?.w || 1, q = f.nose?.y || 0; c.save(); c.translate(0, q);
     blob(c, [[3, 126], [8 * n, 112], [15 * n, 103], [14 * n, 95], [4, 92], [-5, 93], [2, 101], [3, 112]], mix(skin, "#3a1020", 0.20));
     brush(c, [[-13 * n, 103, 1.0], [-14.5 * n, 97, 3.0], [-7 * n, 93.6, 2.4], [0, 91, 3.4], [7 * n, 93.6, 2.4], [14.5 * n, 97, 3.0], [13 * n, 103, 1.0]], mix(skin, INK, 0.74));
+    c.restore();
   };
   const foldArt = (c, f, k = 0) => {
     const a = f.age || 0;
@@ -75,7 +78,7 @@
     talkB: { w: 11.5, c: 0, o: 11, round: 1 }
   };
   const mouthArt = (c, f, l) => {
-    const skin = f.skin, y = 60, w = l.w * (f.mouthW || 1) * 1.22, lip = f.lip || {}, full = lip.full || 1, o = (l.o || 0) * 1.25, cy = y + l.c * 1.15, s = l.s || 0, top = y + o * 0.30, bot = y - o * 0.72, line = mix(skin, INK, 0.86);
+    const skin = f.skin, y = 60 + (f.mouthY || 0), w = l.w * (f.mouthW || 1) * 1.22, lip = f.lip || {}, full = lip.full || 1, o = (l.o || 0) * 1.25, cy = y + l.c * 1.15, s = l.s || 0, top = y + o * 0.30, bot = y - o * 0.72, line = mix(skin, INK, 0.86);
     foldArt(c, f, l.fold || 0);
     // A beard is cut to leave room for whatever the mouth is doing.
     if (f.beardArt) { c.save(); c.scale(Math.max(1, (w + 7) / 30), 1); f.beardArt(c, l, { w, cy, top, bot, full }); c.restore(); }

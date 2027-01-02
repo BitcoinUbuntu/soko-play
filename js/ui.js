@@ -1229,6 +1229,8 @@
       close: closeModal,
       // A new game or a loaded one: the same page over another story state.
       setState(next) { if (T) finish(); state = next; listen(); root.classList.toggle("visiting", state.visiting); },
+      // Nothing of the last round stays on the page: for the title, when it comes back.
+      clear() { closeModal(); finish(); mind.finish(); log.replaceChildren(); toasts.replaceChildren(); clearTimeout(placeTimer); placeBox.hidden = true; prompt(null); },
       get busy() { return !!(T || modal || cover || table); },
       // Somebody sits down to a game, or gets up: { press } takes the keys meanwhile.
       atTable(t) { table = t; root.classList.toggle("at-table", !!t); prompt(null); guard(); },

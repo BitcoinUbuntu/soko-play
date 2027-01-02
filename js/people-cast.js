@@ -39,7 +39,7 @@
       borrowed: { size: 1 },
       stops: [[1.9, 0.9], [0.2, 2.4]],
       holds: { R: "driver", L: "radio" }, tools: { R: "driver", L: "radio" },
-      place: [0, 0, -1.15], rests: { R: [-0.12, 0.940, 0.46, 0, 0.3, 0], L: [0.115, 0.943, 0.43, 0, 0.25, 0] },
+      table: [[-0.242, 0.979, 0.378], [-0.517, 0.082, 0.852], [0.24, -0.942, 0.236], "relax", 0.69], place: [0, 0, -1.15], rests: { R: [-0.12, 0.940, 0.46, 0, 0.3, 0], L: [0.115, 0.943, 0.43, 0, 0.25, 0] },
       // Each tool's own frame, where it was modelled: its middle, z along it, y up when it lies down.
       lie: {
         R: [0.7179, -0.6961, 0.0133, 0, 0.5009, 0.53, 0.6842, 0, -0.4833, -0.4846, 0.7291, 0, -0.4769, 0.8378, 0.1941, 1],
@@ -49,9 +49,9 @@
       put(r) { r.set(1, 0.165, -0.309, 0.342, 0.372, 0.095, 0.924, -0.834, 0.437, 0.337, "radio", 1.07); r.set(-1, 0.180, -0.255, 0.373, 0.014, -0.302, 0.953, -0.440, -0.843, -0.310, "driver", 0.44); },
       ways: { put: [[0.10, 0.10, -0.28], [0.10, 0.10, -0.28]], chin: [[0.30, -0.02, 0.12], [0.23, -0.17, 0.23]], crossed: [[0.14, 0.01, 0.13], [0.27, 0.30, 0.08]] },
       poses: {
-        hang(r) { r.set(1, 0.281, -0.460, 0.070, 0.02, -0.97, 0.25, -0.94, -0.10, -0.32, "ease", 0.65); r.set(-1, 0.331, -0.462, 0.055, 0, -0.98, 0.21, -0.96, -0.06, -0.29, "ease", 0.70); },
-        crossed(r) { r.set(1, -0.066, -0.232, 0.267, -0.934, 0.184, -0.192, -0.063, -0.345, -0.905, "fold", 7.8); r.set(-1, -0.020, -0.155, 0.349, -1.039, 0.218, -0.324, 0.259, -0.317, -0.848, "fold", 4.82); },
-        chin(r) { r.set(1, 0.031, 0.036, 0.220, -0.156, 0.891, -0.097, -0.335, -0.312, -0.898, "chin", 0.99); r.set(-1, -0.140, -0.181, 0.221, -1.434, -0.123, -0.008, -0.184, 0.857, -0.459, "rest", 2.47); },
+        hang(r) { r.set(1, 0.281, -0.460, 0.070, 0.02, -0.97, 0.25, -0.94, -0.10, -0.32, "ease", 0.65); if (r.beside?.()) r.rest(); else r.set(-1, 0.331, -0.462, 0.055, 0, -0.98, 0.21, -0.96, -0.06, -0.29, "ease", 0.70); },
+        crossed(r) { r.set(1, -0.044, -0.265, 0.264, -0.98, 0.087, 0.278, 0.04, -0.411, -0.683, "fold", 7.33); r.set(-1, -0.021, -0.155, 0.34, -1.132, 0.264, -0.35, 0.416, -0.204, -0.851, "fold", 5.65); },
+        chin(r) { r.set(1, 0.035, 0.034, 0.219, -0.443, 1.008, -0.14, -0.459, -0.464, -1.306, "chin", 0.33); r.set(-1, -0.116, -0.161, 0.259, -1.451, -0.15, 0.062, -0.262, 1.268, -0.666, "rest", 2.3); },
         wave(r, t) { r.set(-1, 0.42, 0.122, 0.204, 0.08 + Math.sin(t * 9) * 0.34, 1, 0.05, 0.05, -0.06, 1, "wave", 0.15); r.set(1, 0.281, -0.460, 0.070, 0.02, -0.97, 0.25, -0.94, -0.10, -0.32, "ease", 0.65); }
       },
       work(r, t) {
@@ -92,7 +92,7 @@
       poses: {
         hang(r) { r.plant(1, SK.bao.KNEE[0]); r.plant(-1, SK.bao.KNEE[1]); },
         hip(r) { r.pose("hang"); }, hips(r) { r.pose("hang"); },
-        crossed(r) { r.set(1, -0.054, -0.207, 0.275, -0.957, 0.174, -0.16, 0.015, -0.258, -0.962, "fold", 7); r.set(-1, -0.041, -0.128, 0.369, -0.983, 0.19, -0.281, 0.106, -0.251, -0.952, "fold", 5.98); },
+        crossed(r) { r.set(1, -0.047, -0.203, 0.238, -1.014, 0.174, -0.16, -0.022, -0.258, -0.784, "fold", 9.3); r.set(-1, -0.042, -0.084, 0.349, -1.18, 0.313, -0.3, 0.106, -0.194, -0.973, "fold", 5.85); },
         open(r, t) { const b = Math.sin(t * 4.2) * 0.018; r.set(1, 0.265, -0.165 + b, 0.330, 0.32, 0.26, 0.9, -0.15, 0.97, -0.22, "open", 0.6); r.plant(-1, SK.bao.KNEE[1]); },
         both(r, t) { const b = Math.sin(t * 4.0) * 0.016; for (const m of [1, -1]) r.set(m, 0.260, -0.175 + b * m, 0.330, 0.35, 0.20, 0.9, -0.2, 0.95, -0.2, "open", 0.7); },
         // Fingers in his beard.
@@ -108,17 +108,17 @@
       borrowed: { size: 1 },
       trot: { long: 0.15 }, // a skirt makes for shorter steps
       holds: { R: "tomato", L: "rag" }, tools: { R: "tomato", L: "rag" },
-      place: [0, 0, -1.15], stoop: 0.35, rests: { R: [-0.113, 0.955, 0.403, 0, 2.348, 0], L: [0.133, 0.946, 0.423, 0, 0.666, 0] },
-      over: { R: [0, 0.028, 0, -0.007, 0.032, 0.778], L: [0, 0.037, 0, 0.313, -0.25, 0.376] }, // how the hand comes down there
+      table: [[-0.197, 0.998, 0.351], [-0.283, -0.135, 0.95], [0.075, -0.99, -0.119], "rest", 0.42], place: [0, 0, -1.15], stoop: 0.35, rests: { R: [-0.113, 0.955, 0.403, 0, 2.348, 0], L: [0.133, 0.946, 0.423, 0, 0.666, 0] },
+      over: { R: [0.002, 0.042, -0.01, -0.677, -1.024, 0.952, -0.193], L: [0.023, 0.03, -0.003, -2.682, 2.624, 0.221, -0.545] }, // how the hand comes down there
       lie: {
         R: [-0.2397, -0.3227, -0.9157, 0, 0.9053, -0.4149, -0.0908, 0, -0.3507, -0.8507, 0.3916, 0, -0.4648, 0.8418, 0.1392, 1],
         L: [0.0139, 0.2946, 0.9555, 0, -0.8495, -0.5006, 0.1667, 0, 0.5275, -0.814, 0.2433, 0, 0.4699, 0.8445, 0.1399, 1]
       },
-      ways: { work: [[0.04, 0.08, -0.04], [0.04, 0.08, -0.04]], put: [[0.14, 0.17, -0.22], [0.10, 0.15, -0.28]], chin: [[0.24, -0.12, 0.10], [0.23, -0.17, 0.32]], crossed: [[0.14, 0.01, 0.13], [0.27, 0.30, 0.08]] },
+      ways: { work: [[0.04, 0.08, -0.04], [0.04, 0.08, -0.04]], put: [[0.14, 0.17, -0.22], [0.10, 0.15, -0.28]], chin: [[0.24, -0.12, 0.10], [0.23, -0.17, 0.32]], crossed: [[0.14, 0.01, 0.13], [0.20, 0.22, 0.14]] },
       poses: {
         hang(r) { r.idle(1); r.idle(-1); },
-        crossed(r) { r.set(1, -0.065, -0.234, 0.267, -0.942, 0.176, -0.238, -0.069, -0.344, -0.908, "fold", 7.83); r.set(-1, -0.02, -0.155, 0.35, -1.043, 0.26, -0.336, 0.253, -0.303, -0.749, "fold", 4.87); },
-        chin(r) { r.set(1, 0.033, 0.037, 0.223, -0.156, 0.874, -0.081, -0.333, -0.285, -0.901, "chin", 0.99); r.set(-1, -0.138, -0.183, 0.22, -1.434, -0.126, -0.01, -0.189, 0.833, -0.476, "rest", 2.48); }
+        crossed(r) { r.set(1, -0.076, -0.255, 0.278, -1.109, -0.131, -0.141, -0.073, -0.33, -1.03, "fold", 8.43); r.set(-1, -0.022, -0.136, 0.327, -1.069, 0.263, -0.336, 0.239, -0.254, -0.729, "fold", 5.09); },
+        chin(r) { r.set(1, 0.033, 0.031, 0.221, -0.256, 0.871, 0.012, -0.3, -0.273, -0.83, "chin", 0.9); r.set(-1, -0.116, -0.173, 0.257, -1.519, -0.161, 0.048, -0.016, 0.83, -0.511, "rest", 2.82); }
       },
       work(r, t) {
         // Rubbed for four seconds, then up into the light and turned, while the cloth waits below.
@@ -139,10 +139,11 @@
       // The tongs' own frame, where they were modelled: middle of the tongs, z to the tips.
       lie: [-0.394, 0.4556, 0.7983, 0, -0.7403, 0.3575, -0.5694, 0, -0.5448, -0.8153, 0.1964, 0, -0.5947, 0.8269, 0.1831, 1],
       put(r) { r.set(-1, 0.54, -0.434, 0.412, 0.17, -0.005, 0.985, -0.033, -0.999, 0.012, "tongs", 1.529); BORROWED.hip({ set: (m, ...v) => m > 0 && r.set(m, ...v) }); },
+      ways: { crossed: [[0.1, -0.08, 0.06], [0, 0.07, 0.03]] },
       poses: {
         hang(r) { r.set(1, 0.286, -0.460, 0.072, 0.02, -0.97, 0.25, -0.94, -0.10, -0.32, "ease", 0.65); r.set(-1, 0.310, -0.463, 0.056, 0, -0.98, 0.21, -0.96, -0.06, -0.29, "ease", 0.70); },
 // These two were settled on his own skin with `settle` in tools/poses/sheet.js.
-        crossed(r) { r.set(1, -0.058, -0.209, 0.249, -1.037, 0.177, -0.204, 0.018, -0.205, -0.928, "fold", 8.28); r.set(-1, -0.034, -0.127, 0.33, -0.92, 0.236, -0.244, 0.251, -0.269, -0.939, "fold", 5.38); },
+        crossed(r) { r.set(1, -0.064, -0.242, 0.245, -0.981, 0.082, -0.035, -0.016, -0.143, -1.187, "fold", 8.37); r.set(-1, -0.046, -0.098, 0.34, -0.88, 0.297, -0.232, 0.224, -0.306, -0.967, "fold", 6.26); },
         chin(r) { r.set(1, 0.054, 0.034, 0.2, -0.086, 0.911, -0.072, -0.394, -0.268, -0.904, "chin", 0.29); r.set(-1, -0.072, -0.259, 0.244, -0.943, 0.077, -0.033, -0.036, 0.912, -0.194, "rest", 1.39); },
         wave(r, t) { r.set(-1, 0.42, 0.122, 0.204, 0.08 + Math.sin(t * 9) * 0.34, 1, 0.05, 0.05, -0.06, 1, "wave", 0.15); r.set(1, 0.286, -0.460, 0.072, 0.02, -0.97, 0.25, -0.94, -0.10, -0.32, "ease", 0.65); }
       },
@@ -163,13 +164,15 @@
       borrowed: { size: 1 },
       trot: { long: 0.15 }, // a skirt makes for shorter steps
       holds: { R: "spoon" }, tools: { R: "spoon" },
+      table: [0.02, -0.30, 0.235, -0.90, -0.10, 0.15, -0.1, -0.1, -0.97, "rest", 1.2], // her stove is hot: this hand lies on her apron
       place: [0, 0, -1.15], stoop: 0.4, rests: { R: [-0.157, 1.007, 0.505, 1.422, 2.02, 2.015] },
       // The spoon is left standing in the pot, against its rim.
       lie: {
         R: [-0.072, -0.9906, 0.1164, 0, 0.9211, -0.1107, -0.3731, 0, 0.3825, 0.0802, 0.9204, 0, -0.4687, 0.8182, 0.1459, 1]
       },
-      ways: { chin: [[0.34, -0.10, 0.05], [0.24, -0.10, 0.20]], count: [[0.32, 0.02, 0.20], [0.24, 0.03, 0.08]], put: [[0, 0, 0], [0.10, 0.10, -0.12]] }, // up and back off the table before the hands go down
+      ways: { heart: [[0.20, 0.17, 0.15], [-0.05, -0.13, 0.19]], chin: [[0.34, -0.10, 0.05], [0.24, -0.10, 0.20]], count: [[0.32, 0.02, 0.20], [0.24, 0.03, 0.08]], put: [[0, 0, 0], [0.10, 0.10, -0.12]] }, // up and back off the table before the hands go down
       poses: {
+        heart(r) { r.set(1, 0.029, -0.155, 0.229, -0.793, 0.312, 0.044, -0.121, -0.05, -0.674, "flat", 0.08); r.set(-1, 0.110, -0.320, 0.245, -1.174, -0.356, 0.053, -0.133, -0.044, -0.973, "rest", 1.68); },
         hang(r) { r.idle(1); r.idle(-1); },
         crossed(r) { r.pose("hips"); },
         chin(r) { r.set(1, 0.027, 0.036, 0.224, -0.185, 0.933, -0.002, -0.341, -0.301, -0.881, "chin", 0.96); r.idle(-1); }
@@ -188,8 +191,8 @@
       tall: 1.77, stall: "sunday", face: { skin: "#7d4a2f" }, body: { ch: 1.02 },
       borrowed: { size: 1 },
       holds: { R: "brush", L: "clippers" }, tools: { R: "brush", L: "clippers" },
-      place: [0, 0, -1.15], stoop: 0.3, rests: { R: [-0.152, 0.940, 0.486, 0, 0.638, 0], L: [0.09, 0.946, 0.399, 0, 0.205, 0] },
-      over: { R: [0, 0.018, 0, -0.017, 0.061, 0.767], L: [0, 0.043, 0, 0.578, 0.044, 0.776] }, // how the hand comes down there
+      table: [[-0.136, 0.999, 0.34], [0.276, 0.013, 0.961], [0.069, -0.998, -0.006], "relax", 0.03], place: [0, 0, -1.15], stoop: 0.3, rests: { R: [-0.152, 0.940, 0.486, 0, 0.638, 0], L: [0.09, 0.946, 0.399, 0, 0.205, 0] },
+      over: { R: [0.031, 0.038, -0.012, 2.444, -1.689, 0.713, 0.622], L: [0.046, 0.013, -0.009, -0.232, -0.681, 0.848, -0.406] }, // how the hand comes down there
       lie: {
         R: [-0.72, -0.6464, 0.2526, 0, 0.1509, -0.5012, -0.8521, 0, 0.6774, -0.5753, 0.4584, 0, -0.5303, 0.8779, 0.161, 1],
         L: [-0.0728, 0.3846, 0.9202, 0, -0.984, -0.1782, -0.0033, 0, 0.1628, -0.9057, 0.3914, 0, 0.5406, 0.8453, 0.1486, 1]
@@ -197,7 +200,7 @@
       ways: { work: [[0.04, 0.08, -0.04], [0.04, 0.08, -0.04]], put: [[0.15, 0.15, -0.20], [0.10, 0.12, -0.28]] }, // up and back off the table before the hands go down
       poses: {
         hang(r) { r.idle(1); r.idle(-1); },
-        crossed(r) { r.set(1, -0.058, -0.209, 0.249, -1.037, 0.177, -0.204, 0.018, -0.205, -0.928, "fold", 8.28); r.set(-1, -0.034, -0.127, 0.33, -0.92, 0.236, -0.244, 0.251, -0.269, -0.939, "fold", 5.38); },
+        crossed(r) { r.set(1, -0.016, -0.2, 0.268, -0.768, 0.079, -0.154, 0.182, -0.239, -0.647, "fold", 8.28); r.set(-1, -0.046, -0.111, 0.274, -0.835, 0.15, -0.429, 0.325, -0.314, -1.135, "fold", 7.75); },
         chin(r) { r.set(1, 0.059, 0.033, 0.201, -0.068, 0.914, -0.069, -0.374, -0.259, -0.893, "chin", 0.25); r.idle(-1); }
       },
       work(r, t) {
@@ -214,8 +217,8 @@
       borrowed: { size: 1 },
       trot: { long: 0.15 }, // a skirt makes for shorter steps
       holds: { R: "chalk", L: "piece" }, tools: { R: "chalk", L: "piece" },
-      place: [0, 0, -1.15], stoop: 0.3, rests: { R: [-0.132, 0.932, 0.491, 0, 1.231, 0], L: [0.122, 1.080, 0.517, 0, -PI / 2, 0] },
-      over: { R: [0, 0.019, 0, -0.008, 0.013, 0.789], L: [0, 0.035, 0, 0.103, -0.1, 0.806] }, // how the hand comes down there
+      table: [[-0.244, 0.966, 0.35], [-0.442, 0.067, 0.894], [-0.114, -0.993, 0.019], "relax", 0.05], place: [0, 0, -1.15], stoop: 0.3, rests: { R: [-0.132, 0.932, 0.491, 0, 1.231, 0], L: [0.122, 1.080, 0.517, 0, -PI / 2, 0] },
+      over: { R: [0.079, 0.019, -0.076, -0.46, -0.137, 1.917, -0.126], L: [0.009, 0.009, -0.004, -1.324, -1.603, 2.534, 0.223] }, // how the hand comes down there
       lie: {
         R: [-0.8437, -0.3094, -0.4387, 0, 0.5365, -0.5157, -0.668, 0, -0.0196, -0.7989, 0.6011, 0, -0.4674, 0.8739, 0.1766, 1],
         L: [-0.4239, 0.5964, 0.6815, 0, -0.8125, -0.583, 0.0046, 0, 0.4001, -0.5518, 0.7318, 0, 0.4766, 0.86, 0.1459, 1]
@@ -223,7 +226,7 @@
       ways: { work: [[0.04, 0.08, -0.04], [0.04, 0.08, -0.04]], put: [[-0.12, 0.24, -0.08], [0.10, 0.10, -0.28]], chin: [[0.30, -0.02, 0.12], [0.23, -0.17, 0.23]], crossed: [[0.14, 0.01, 0.13], [0.27, 0.30, 0.08]] },
       poses: {
         hang(r) { r.idle(1); r.idle(-1); },
-        crossed(r) { r.set(1, -0.061, -0.238, 0.267, -0.921, 0.132, -0.176, -0.053, -0.321, -0.934, "fold", 7.53); r.set(-1, -0.02, -0.15, 0.347, -1.026, 0.234, -0.309, 0.263, -0.319, -0.817, "fold", 4.8); },
+        crossed(r) { r.set(1, -0.053, -0.255, 0.268, -1.003, -0.071, -0.027, -0.037, -0.457, -0.812, "fold", 6.77); r.set(-1, -0.044, -0.128, 0.336, -1.281, 0.312, -0.352, 0.263, -0.267, -0.589, "fold", 4.31); },
         chin(r) { r.set(1, 0.022, 0.032, 0.227, -0.156, 0.883, -0.014, -0.361, -0.278, -0.898, "chin", 1.13); r.set(-1, -0.112, -0.193, 0.225, -1.439, -0.198, -0.051, -0.159, 0.931, -0.49, "rest", 3.86); }
       },
       work(r, t) {
@@ -240,16 +243,16 @@
       tall: 1.8, stall: "mulenga", face: { skin: "#4f3022" }, body: { ch: 0.93 },
       borrowed: { size: 1 },
       holds: { R: "iron", L: "board" }, tools: { R: "iron", L: "board" },
-      place: [0, 0, -1.15], stoop: 0.4, rests: { R: [-0.179, 0.942, 0.447, 0, 0.885, 0], L: [0.106, 0.936, 0.5, 0, 0.608, 0] },
-      over: { R: [0, 0.021, 0, 0.008, -0.046, 1.019], L: [0, 0.05, 0, 0.628, -0.44, 0.336] }, // how the hand comes down there
+      table: [[-0.236, 0.983, 0.379], [-0.324, 0.088, 0.942], [-0.035, -0.996, 0.081], "rest", 0.1], place: [0, 0, -1.15], turned: 0.5 /* seconds in which his left palm turns up before it reaches for the board: a wrist can't do that down there */, stoop: 0.4, rests: { R: [-0.179, 0.942, 0.447, 0, 0.885, 0], L: [0.106, 0.936, 0.5, 0, 0.608, 0] },
+      over: { R: [0.008, 0.014, -0.001, -1.893, 0.603, 1.12, -1.267], L: [0.068, 0.093, -0.021, -0.001, 1.653, 0.325, -0.102] }, // how the hand comes down there
       lie: {
         R: [-0.7313, -0.6346, 0.2501, 0, 0.0891, -0.4524, -0.8874, 0, 0.6762, -0.6267, 0.3874, 0, -0.5383, 0.9027, 0.1646, 1],
         L: [-0.2279, 0.1253, 0.9656, 0, -0.7496, -0.6555, -0.0919, 0, 0.6214, -0.7448, 0.2434, 0, 0.5483, 0.8931, 0.1412, 1]
       },
-      ways: { work: [[0.04, 0.08, -0.04], [0.04, 0.08, -0.04]], put: [[0.12, 0.18, -0.26], [0.10, 0.12, -0.28]] }, // up and back off the table before the hands go down
+      ways: { work: [[0.04, 0.08, -0.04], [0.04, 0.08, -0.04]], put: [[0.06, 0.09, -0.10], [0.06, 0.09, -0.10]] }, // up and back off the table before the hands go down
       poses: {
         hang(r) { r.idle(1); r.idle(-1); },
-        crossed(r) { r.set(1, -0.058, -0.209, 0.249, -1.037, 0.177, -0.204, 0.018, -0.205, -0.928, "fold", 8.28); r.set(-1, -0.034, -0.127, 0.33, -0.92, 0.236, -0.244, 0.251, -0.269, -0.939, "fold", 5.38); },
+        crossed(r) { r.set(1, -0.076, -0.214, 0.232, -1.196, 0.104, -0.099, 0.059, -0.228, -1.077, "fold", 9.69); r.set(-1, -0.022, -0.102, 0.355, -0.658, 0.171, -0.179, 0.179, -0.199, -0.892, "fold", 5.45); },
         chin(r) { r.set(1, 0.054, 0.034, 0.2, -0.086, 0.911, -0.072, -0.394, -0.268, -0.904, "chin", 0.29); r.set(-1, -0.072, -0.259, 0.244, -0.943, 0.077, -0.033, -0.036, 0.912, -0.194, "rest", 1.39); }
       },
       work(r, t) {
@@ -267,17 +270,17 @@
       borrowed: { size: 1 },
       trot: { long: 0.16 }, // a skirt makes for shorter steps
       holds: { R: "bean" }, tools: { R: "bean" },
-      place: [0, 0, -1.15], stoop: 0.4, rests: { R: [0.003, 1.036, 0.498, 0, 2.085, 0] },
-      over: { R: [0, 0.022, 0, -0.028, -0.025, 0.799] }, // how the hand comes down there
+      table: [[-0.145, 1.058, 0.342], [-0.066, 0.206, 0.976], [0.181, -0.96, 0.214], "relax", -0.12], place: [0, 0, -1.15], stoop: 0.4, rests: { R: [0.003, 1.036, 0.498, 0, 2.085, 0] },
+      over: { R: [0.016, 0.005, -0.003, 0.575, 2.318, 2.056, -0.734] }, // how the hand comes down there
       lie: {
         R: [-0.9528, -0.0464, -0.3002, 0, 0.1731, -0.8951, -0.4109, 0, -0.2496, -0.4435, 0.8608, 0, -0.5027, 0.9516, 0.1902, 1]
       },
-      ways: { work: [[0.08, 0.13, -0.30], [0.04, 0.10, -0.08]], put: [[0.12, 0.18, -0.26], [0.10, 0.22, -0.28]], chin: [[0.30, -0.02, 0.12], [0.23, -0.17, 0.32]], crossed: [[0.14, 0.01, 0.13], [0.27, 0.30, 0.08]] },
+      ways: { work: [[0.08, 0.13, -0.30], [0.04, 0.10, -0.08]], put: [[0.12, 0.18, -0.26], [0.10, 0.22, -0.28]], chin: [[0.14, 0.03, 0.02], [-0.06, -0.13, 0.33]], crossed: [[0.14, 0.01, 0.13], [0.27, 0.30, 0.08]] },
       poses: {
         hang(r) { r.idle(1); r.idle(-1); },
-        crossed(r) { r.set(1, -0.066, -0.238, 0.262, -0.96, 0.139, -0.213, -0.009, -0.327, -0.845, "fold", 7.76); r.set(-1, -0.019, -0.146, 0.356, -1.045, 0.236, -0.262, 0.257, -0.3, -0.829, "fold", 5.16); },
+        crossed(r) { r.set(1, -0.062, -0.232, 0.202, -0.734, 0.195, 0.223, 0.258, -0.374, -0.372, "fold", 12.43); r.set(-1, -0.003, -0.105, 0.397, -1.36, 0.189, -0.183, 0.081, -0.472, -1.772, "fold", 5.8); },
         heart(r) { r.set(1, 0.050, -0.160, 0.245, -0.92, 0.36, 0.02, -0.02, 0, -1, "flat", 1.8); r.idle(-1); },
-        chin(r) { r.set(1, 0.027, 0.029, 0.215, -0.307, 0.83, -0.047, -0.34, -0.238, -0.865, "chin", 1.12); r.set(-1, -0.096, -0.189, 0.216, -1.291, -0.297, 0.104, -0.11, 0.769, -0.404, "rest", 3.8); }
+        chin(r) { r.set(1, 0.033, 0.023, 0.218, -0.358, 0.51, -0.053, -0.321, -0.327, -1.373, "chin", 1.82); r.set(-1, -0.1, -0.205, 0.224, -0.965, -0.073, -0.081, -0.081, 0.696, -0.61, "rest", 4.07); }
       },
       work(r, t) {
         // Down for a bean, over to the cup, let go, and back for the next.
@@ -338,7 +341,8 @@
   };
   // The same for borrowed bodies, and fewer of them. Here a hand's place is measured from between the shoulders, in shares of
   // the arm (0.52 is an arm's length). Poses where flesh meets flesh are worked loose by tools/poses, never by eye.
-  const down = (r, m) => r.low2 ? r.plant(m, r.low2.hands[m > 0 ? 0 : 1]) : r.sits ? r.plant(m, (r.knees || SK.bao.KNEE)[m > 0 ? 0 : 1]) : r.low?.[m > 0 ? "L" : "R"] ? r.snug(m, ...r.low[m > 0 ? "L" : "R"]) : r.set(m, 0.300, -0.495, m > 0 ? 0.045 : 0.070, 0.04, -1, 0.20, -1, 0, -0.30, "relax", 0.5);
+  // At a work table the right hand lies on the table top (`table` in the cast): hanging, the arm went through it.
+  const down = (r, m) => m < 0 && r.beside?.() ? r.rest() : r.low2 ? r.plant(m, r.low2.hands[m > 0 ? 0 : 1]) : r.sits ? r.lap(m) : r.low?.[m > 0 ? "L" : "R"] ? r.snug(m, ...r.low[m > 0 ? "L" : "R"]) : r.set(m, 0.300, -0.495, m > 0 ? 0.045 : 0.070, 0.04, -1, 0.20, -1, 0, -0.30, "relax", 0.5);
   const BORROWED = {
     hang(r) { down(r, 1); down(r, -1); },
     hip(r) { r.set(1, 0.215, -0.335, 0.045, -0.50, -0.66, 0.50, -0.86, 0.12, -0.50, "rest", 2.4); down(r, -1); },
@@ -357,7 +361,7 @@
   const SAME = { hips: "hip", there: "point", fist: "point", explain: "both", shrug: "both", droop: "hang", clasp: "hang" };
   for (const name in SAME) BORROWED[name] = BORROWED[SAME[name]];
   // The way in and out, where the straight way would cut through an arm: left hand, then right.
-  const VIA = { crossed: [[0.24, -0.12, 0.13], [0.24, 0.24, 0.08]], chin: [[0.22, -0.09, -0.06], [0.14, -0.16, 0.19]], count: [[0.21, -0.06, 0.12], [0.24, 0.03, 0.08]], work: [[0.21, -0.15, -0.09], [0.22, 0.24, 0.07]], heart: [[0.10, -0.08, 0.06], [0, 0, 0]] };
+  const VIA = { table: [[0, 0, 0], [0, 0.16, 0]], crossed: [[0.24, -0.12, 0.13], [0.24, 0.24, 0.08]], chin: [[0.22, -0.09, -0.06], [0.14, -0.16, 0.19]], count: [[0.21, -0.06, 0.12], [0.24, 0.03, 0.08]], work: [[0.21, -0.15, -0.09], [0.22, 0.24, 0.07]], heart: [[0.10, -0.08, 0.06], [0, 0, 0]] };
   // Which gestures suit each mood when the words come.
   const SAYS = { neutral: ["open", "explain", "count"], happy: ["both", "open", "heart"], busy: ["open", "there"], wary: ["crossed", "point", "hips"], angry: ["point", "fist", "there"], sad: ["heart", "droop", "open"], thinking: ["chin", "count", "chin"], laugh: ["both", "heart"], proud: ["heart", "hips", "both"] };
   const STAND = { wary: "crossed", angry: "hips", sad: "droop", thinking: "chin", proud: "hips" };
@@ -487,11 +491,16 @@
     });
     const r = {
       sits: !!sits, knees: s.knees, low: s.low, idle: m => down(r, m), wide: (s.wideArm || 0) + ((s.body?.hp || 1) - 1) * 0.10, rise: 0, at: "", gx: 0, gp: 0, gazing: false, lock: false, turn: null,
-      set(m, x, y, z, fx, fy, fz, px, py, pz, shape, out) { if (r.lock && m < 0) return; const a = arm[m > 0 ? 0 : 1], w = a.want; w[0] = x * m; w[1] = y; w[2] = z; w[3] = fx * m; w[4] = fy; w[5] = fz; w[6] = px * m; w[7] = py; w[8] = pz; w[9] = out; a.shape = shape; a.key = r.at; a.sure = 0; a.snug = 0; },
+      set(m, x, y, z, fx, fy, fz, px, py, pz, shape, out) { if (r.lock && m < 0) return; const a = arm[m > 0 ? 0 : 1], w = a.want; const up = s.above ?? s.talks; if (up !== undefined && !r.rests && r.sits && z > 0.2) y = Math.max(y, up); w[0] = x * m; w[1] = y; w[2] = z; w[3] = fx * m; w[4] = fy; w[5] = fz; w[6] = px * m; w[7] = py; w[8] = pz; w[9] = out; a.shape = shape; a.key = r.at; a.sure = 0; a.snug = 0; },
       snug(m, ...v) { r.set(m, ...v); arm[m > 0 ? 0 : 1].snug = 1; }, // the same, for a hand fitted to touch the clothes
+      // `table`: wrist, fingers, palm, shape and elbow of a hand laid on the work table, from where they work, turned the way they work. Or numbers as in BORROWED, for a hand kept in front.
+      beside: () => { if (!s.table || r.low2 || walk >= 0.05) return false; const o = SK.math.turn(root.rotation.y - (place.yaw || 0)); /* not with their back to it */ return o < (!engaged && r.spin > 0.6 ? -0.05 : 0.4) /* nor while they turn round to go for a walk: the hand was left behind */ && o > s.place[2] - 0.3 && Math.abs(root.position.x - place.x) + Math.abs(root.position.z - place.z) < 0.12; },
+      rest() { if (!Array.isArray(s.table[0])) { r.set(-1, ...s.table); return; } const [p, f, q, shape, out] = s.table, e = (place.yaw || 0) + s.place[2] - root.rotation.y, c = Math.cos(e), k = Math.sin(e), R = v => [v[0] * c + v[2] * k, v[1], v[2] * c - v[0] * k], at = r.at, up = 0.075 * smooth(0.02, 0.35, Math.abs(SK.math.turn(root.rotation.y - (place.yaw || 0)))) /* off the table while they turn */, q0 = R(p), dx = place.x - root.position.x, dz = place.z - root.position.z, cy = Math.cos(root.rotation.y), ky = Math.sin(root.rotation.y); q0[0] += dx * cy - dz * ky; q0[1] += up; q0[2] += dx * ky + dz * cy; /* the table stays where it is, wherever exactly they stand */ r.at = "table"; r.plant(-1, [q0, R(f), R(q), shape, out]); r.at = at; arm[1].sure = 1; },
       gaze(x, p) { r.gx = x; r.gp = p; r.gazing = true; },
-      after: null, lies: null, sink: 0, bow: 0, twist: 0, // how much further forward the work bends them, and turns their right shoulder in
+      after: null, lies: null, spin: 0, sink: 0, bow: 0, twist: 0, // how much further forward the work bends them, and turns their right shoulder in
       // A hand set on something real, whatever the chest is doing: wrist, fingers and palm in metres from where they stand (x to their left).
+      // Seated, a hand at rest: on the knee, or on the table for who has `above` (how high, in shares of an arm, a hand that talks must stay to clear the top).
+      lap(m) { const at = r.at; if (s.above !== undefined) { r.at = "table"; r.rests = true; } r.plant(m, (r.knees || SK.bao.KNEE)[m > 0 ? 0 : 1]); r.at = at; r.rests = false; },
       plant(m, [p, f, q, shape, out], tips) { const v = flesh.ask(m > 0 ? 0 : 1, p, f, q, tips); r.set(m, v[0] * m, v[1], v[2], v[3] * m, v[4], v[5], v[6] * m, v[7], v[8], shape, out); },
       touch(m, p, f, q, shape, out) { r.plant(m, [p, f, q, shape, out], true); arm[m > 0 ? 0 : 1].sure = 1; }, // the same for the tips of thumb and first finger, and with no lag once there
       // What a hand holds, set where it is wanted: its middle, the way it points (z) and its upper side (y), in metres from where
@@ -503,7 +512,7 @@
         r.plant(m, [go([w[0] - L[12], w[1] - L[13], w[2] - L[14]]).map((v, n) => v + p[n]), go([k[0] - w[0], k[1] - w[1], k[2] - w[2]]), go(flesh.arms[i].palm), shape, out]);
       },
       // Each tool held just above the place where it lies, `over` metres up unless the cast says otherwise.
-      setDown() { r.bow = s.stoop ?? 0.2; for (const a of kit.tools) { const k = a.m > 0 ? "L" : "R", [x, y, z, rx, ry, rz] = s.rests[k], M = mat4.compose(mat4.create(), { x, y, z }, { x: rx, y: ry, z: rz }, { x: 1, y: 1, z: 1 }), o = s.over?.[k] || [0, 0.004, 0]; r.wield(a.m, [x + o[0], y + o[1], z + o[2]], [M[8], M[9], M[10]], [M[4] + (o[3] || 0), M[5], M[6] + (o[4] || 0)], a.held, o[5] ?? 0.8); } },
+      setDown() { r.bow = s.stoop ?? 0.2; for (const a of kit.tools) { const k = a.m > 0 ? "L" : "R", [x, y, z, rx, ry, rz] = s.rests[k], M = mat4.compose(mat4.create(), { x, y, z }, { x: rx, y: ry, z: rz }, { x: 1, y: 1, z: 1 }), o = s.over?.[k] || [0, 0.004, 0]; r.wield(a.m, [x + o[0], y + o[1], z + o[2]], [M[8], M[9] + (o[6] || 0), M[10]], [M[4] + (o[3] || 0), M[5], M[6] + (o[4] || 0)], a.held, o[5] ?? 0.8); } },
       pinch: m => flesh?.own ? flesh.pinch(m > 0 ? 0 : 1) : null, fist: m => flesh?.own ? flesh.fist(m > 0 ? 0 : 1) : null,
       // The left hand goes down into the bag, comes up with the hat by its brim, and sets it on the head.
       putOn(t) {
@@ -567,12 +576,12 @@
     if (flesh) arm.forEach(a => { a.goal = new Float32Array(10); a.last = new Float32Array(10); a.since = 9; a.was = a.from = null; });
     const route = k => s.ways?.[k] || VIA[k]; // somebody's own way in and out of a pose, or everybody's
     const glide = (a, i, dt) => {
-      a.firm = a.sure ? Math.min(1, a.firm + dt / 0.8) : 0; if (own) flesh.arms[a.m > 0 ? 0 : 1].close = a.close = a.snug ? Math.min(1, a.close + dt / 0.5) : Math.max(0, a.close - dt / 0.35);
-      const n = a.now, w = a.want, k = damp(8.5 + 90 * a.firm * a.firm * a.firm, dt);
-      if (a.key !== a.was) { a.from = route(a.was)?.[i]; a.was = a.key; a.last.set(a.goal); a.since = 0; } a.goal.set(w); a.since += dt; if (!i && don?.calm > 0) don.calm -= dt;
-      const away = a.from && a.since < 0.22, v = away ? a.from : route(a.key)?.[i], to = away ? a.last : w, d = Math.hypot(n[0] - w[0], n[1] - w[1], n[2] - w[2]), q = !v ? 0 : away ? 1 : smooth(0.05, 0.20, d) * (1 - smooth(0.40, 0.75, a.since));
+      if (a.key === "table" && Math.abs(a.want[0] - a.goal[0]) + Math.abs(a.want[1] - a.goal[1]) + Math.abs(a.want[2] - a.goal[2]) > 0.08) a.firm = 0; /* put down somewhere else: the hand goes there, it does not jump */ a.firm = a.sure ? Math.min(1, a.firm + dt / 0.8) : 0; if (own) flesh.arms[a.m > 0 ? 0 : 1].close = a.close = a.snug ? Math.min(1, a.close + dt / 0.5) : Math.max(0, a.close - dt / 0.35);
+      const n = a.now, w = a.want, k = damp((a.onto && a.since < 0.5 ? 7.4 : 8.5) + 90 * a.firm * a.firm * a.firm, dt);
+      if (a.key !== a.was) { a.from = route(a.was)?.[i]; a.onto = a.was === "table" || a.key === "table"; a.was = a.key; a.last.set(a.goal); a.since = 0; } a.goal.set(w); a.since += dt; if (!i && don?.calm > 0) don.calm -= dt;
+      const away = a.from && a.since < 0.22, v = away ? a.from : route(a.key)?.[i], to = away ? a.last : w, d = Math.hypot(n[0] - w[0], n[1] - w[1], n[2] - w[2]), q = !v ? 0 : away ? 1 : a.key === "table" ? smooth(0.02, 0.12, Math.hypot(n[0] - w[0], n[2] - w[2])) /* down only once it is over its place */ : smooth(0.05, 0.20, d) * (kit?.going > 0 && !s.turned ? 1 - smooth(0.70, 1.05, a.since) /* to a tool on the table: over it first, then down */ : 1 - smooth(0.40, 0.75, a.since));
       const calm = s.slow ? 1.5 : don?.t >= 2.8 || don?.t >= 0 && don.t < 0.6 || don?.calm > 0 ? 2.4 : 0, cap = calm ? Math.min(1, calm * dt / Math.max(1e-6, k * Math.hypot(to[0] - n[0], to[1] - n[1], to[2] - n[2]))) : 1; // an old man's hands don't dart, nor does a hand that has just let go of a hat
-      for (let j = 0; j < 10; j++) n[j] += (to[j] + (j < 3 && v ? v[j] * q * (j ? 1 : a.m) : 0) - n[j]) * k * cap;
+      for (let j = 0; j < 10; j++) n[j] += (to[j] + (j < 3 && v ? (j === 1 && a.onto ? Math.max(0.05, v[1]) /* never down through the table, and no higher than it takes from there */ : v[j]) * q * (j ? 1 : a.m) : 0) - n[j]) * k * cap;
     };
     const lips = s.lips || MOUTH_FOR, face = (n, set, k) => { const v = set[k] || set[first0(set)]; n.uvShift[0] = v[0]; n.uvShift[1] = v[1]; };
     // Flesh against cloth: how far out a point must be scaled from the body's middle to clear it by `room`. 1 is clear.
@@ -675,6 +684,7 @@
       update(dt, t, eyeD, bot, d = 0) {
         if (own && Math.abs(me.x - root.position.x) + Math.abs(me.z - root.position.z) > 3) unseen = true;
         me.x = root.position.x; me.z = root.position.z;
+        r.spin = dt > 0 ? SK.math.turn(root.rotation.y - (r.faced ?? root.rotation.y)) / dt : 0; r.faced = root.rotation.y; // how fast they turn round
         show(d);
         // Only a small figure till now, or set down somewhere else: a second goes by before anybody looks, so the hands are already where they belong.
         if (unseen && (detail > 0 || talking)) { unseen = false; for (let i = 0; i < 10; i++) me.update(0.1, t, eyeD, bot, d); }
@@ -709,7 +719,7 @@
         const at = s.seated && !sits || Math.abs(me.x - place.x) + Math.abs(me.z - place.z) < 6;
         const busy = kit ? !kit.down && !kit.going : at && !engaged && !look && !talking && mood === "neutral", stance = busy ? null : gesture || said;
         if (don?.t >= 0) { r.leans = 0.45 * smooth(0.15, 0.9, don.t) * (1 - smooth(1.4, 2.2, don.t)); r.pose(s.rest, t); r.leans = 0; r.lock = true; if (don.t < 2.8) r.putOn(don.t); r.lock = false; }
-        else if (kit?.going) { r.pose("hang", t); r.at = "put"; if (s.put) s.put(r, t); else r.setDown(); }
+        else if (kit?.going) { r.pose("hang", t); r.at = "put"; if (s.put) s.put(r, t); else if (kit.going > 0 && kit.t < (s.turned || 0)) { r.at = "work"; s.work(r, t); } else r.setDown(); }
         else if (busy && walk < 0.05) { r.at = "work"; s.work(r, t + place.x + 60); /* everybody at their own point in the work, and never before its beginning */ }
         else { r.pose(s.keep ? s.rest : STAND[mood] || s.rest || "hang", t); r.lock = !!s.keep; if (stance || s.keep && STAND[mood]) r.pose(stance || STAND[mood], t); r.lock = false; }
         if (r.low2 && !stance && !busy) { r.at = "lap"; down(r, 1); down(r, -1); } // sitting, hands on the knees

@@ -92,6 +92,8 @@
       // The nearest one he can take from here, or -1.
       near() { if (!state) settle(); let b = -1, d = NEAR; if (S.does) return b; for (const i of state.bottles.out) { const q = Math.hypot(SPOTS[i][0] - me.x, SPOTS[i][1] - me.z); if (q < d) { d = q; b = i; } } return b; },
       get full() { return state.bottles.n >= MOST; },
+      // Whatever he was doing with one is over at once. Bottles that Juma hasn't paid for are still his.
+      stop() { S.does = ""; S.pay = false; S.hand = null; if (bot.steer === steer) bot.steer = null; fly.n = null; for (const n of [...held, ...mine, cash, bill]) n.visible = false; },
       take(i) {
         if (S.does || this.full || !state.bottles.out.includes(i)) return false;
         if (state.visiting) { const n = mine[i % 3]; mine.forEach(m => m.visible = false); Object.assign(fly, { t: 0, n, from: [SPOTS[i][0], world.groundAt(...SPOTS[i]), SPOTS[i][1]] }); n.visible = true; state.takeBottle(i); shown(); audio.cue("tap"); told("took", state.bottles.n); return true; }
@@ -113,8 +115,8 @@
         if (fly.n) { fly.t += dt; const k = smooth(0, 0.42, fly.t); carry(fly.n, fly.from, pocket(), k, 0.12); if (k >= 1) { fly.n.visible = false; fly.n = null; } }
         if (!S.does) { bill.visible = false; return; }
         // Juma starts to count so that the notes are ready when the last one is in.
-        if (S.does !== "picks" && !S.pay && !juma.busy && (S.does === "paid" || S.left * ROUND - Math.max(0, S.t) < 2.15 + 0.45 * Math.min(3, state.bottles.n))) { S.pay = true; const n = state.bottles.n, [gx, gz] = S.spot, y = Math.atan2(kx - gx, kz - gz) + 0.10, f = [Math.sin(y), Math.cos(y)], X = -PAID[0] * SIZE, D = -PAID[1] * SIZE + 0.07 + CLOSER, wx = gx + f[0] * D - f[1] * X - kx, wz = gz + f[1] * D + f[0] * X - kz, s = Math.sin(JUMA.yaw), c = Math.cos(JUMA.yaw);
-            juma.pays({ n: Math.min(3, n), give: [wx * c - wz * s, NOTE - JUMA.up, wx * s + wz * c], low: 0.42, given: P => { const m = state.bottles.n; S.from3 = P ? into(juma.who.node.world, P) : null; S.hand = P ? inChest(P) : PAID.slice(); S.hold = 0; A.track(o2, TAKE, S.t); fist(o2, V); S.gap = S.hand.map((v, i) => +((v - V[i]) * SIZE).toFixed(3)); state.giveBottles(m * PAYS); told("paid", m); } }); }
+        if (S.does !== "picks" && !S.pay && !juma.busy && (S.does === "paid" || S.left * ROUND - Math.max(0, S.t) < 2.15 + 0.45 * Math.min(3, state.bottles.n))) { S.pay = true; const his = state, n = state.bottles.n, [gx, gz] = S.spot, y = Math.atan2(kx - gx, kz - gz) + 0.10, f = [Math.sin(y), Math.cos(y)], X = -PAID[0] * SIZE, D = -PAID[1] * SIZE + 0.07 + CLOSER, wx = gx + f[0] * D - f[1] * X - kx, wz = gz + f[1] * D + f[0] * X - kz, s = Math.sin(JUMA.yaw), c = Math.cos(JUMA.yaw);
+            juma.pays({ n: Math.min(3, n), give: [wx * c - wz * s, NOTE - JUMA.up, wx * s + wz * c], low: 0.42, given: P => { if (state !== his) return; const m = state.bottles.n; S.from3 = P ? into(juma.who.node.world, P) : null; S.hand = P ? inChest(P) : PAID.slice(); S.hold = 0; A.track(o2, TAKE, S.t); fist(o2, V); S.gap = S.hand.map((v, i) => +((v - V[i]) * SIZE).toFixed(3)); state.giveBottles(m * PAYS); told("paid", m); } }); }
         if (S.does === "paid") {
           const was = S.t; S.t += dt; const t = S.t, k = smooth(0, 0.5, S.turn += dt); me.yaw = S.from[2] + turn(S.to[2] - S.from[2]) * k; if (S.turn < 0.6) { me.x = S.from[0] + (S.to[0] - S.from[0]) * k; me.z = S.from[1] + (S.to[1] - S.from[1]) * k; }
           if (t >= HAS && !S.hand) S.t = Math.min(t, HAS); // Juma is still counting: the hand waits for the notes

@@ -32,7 +32,7 @@
   const { bot, cast } = people;
 
   const read = () => { try { const t = localStorage.getItem(SAVE_KEY); return t && SK.story.readSave(t); } catch { return null; } };
-  const write = () => { if (LOOK) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(state.save())); } catch { /* Private windows play without a save. */ } };
+  const write = () => { if (LOOK || !playing) return; /* the title has an empty story of its own */ try { localStorage.setItem(SAVE_KEY, JSON.stringify(state.save())); } catch { /* Private windows play without a save. */ } };
   let state = SK.story.create(), playing = false, over = null;
 
   const way = { x: 0, v: 0, stuck: 0 };   // his speed as a weight on a spring, and how much something is in the way
@@ -171,7 +171,7 @@
     onVideo: on => { video = on; audio.setVolume("music", on ? 0 : ui.prefs.music); },
     setVolume: (kind, v) => audio.setVolume(kind, v),
     onReset() { playing = false; if (!LOOK) games.forget(); /* or it is written once more as the page goes */ if (!LOOK) try { localStorage.removeItem(SAVE_KEY); } catch { /* Nothing was kept. */ } location.reload(); },
-    onMenu() { if (talkTo) state.walkOff(); write(); playing = false; query.delete("look"); if (LOOK) location.search = query; else location.reload(); }, // as if he had closed the page and come back
+    onMenu() { if (LOOK) { query.delete("look"); location.search = query; } else toTitle(); },
     onMotion: calm => { env.wind = calm ? 0.25 : 1; }
   };
   let shot = "close", sayTill = 0;
@@ -211,7 +211,7 @@
     await ui.talk(id, first);
     near = null;
     if (state.visiting && state.take("visit.wake")) { leaving = 1.3; held.clear(); ui.prompt(null); return; }
-    if (!woken && state.has("story.awake")) { ui.played(); setOut(); }
+    if (!woken && playing && state.has("story.awake")) { ui.played(); setOut(); }
     said.x = me.x; said.z = me.z;
   };
     const actions = [];
@@ -685,6 +685,21 @@
     if (wake) { talk("ziada"); cut = true; }
     else if (skip) { setOut(); write(); }
   };
+  // Back to the title, with nothing loaded again: what goes on is ended as if the page had been closed, and the market stands there as on the first picture.
+  const toTitle = () => {
+    if (talkTo) state.walkOff();
+    ui.clear(); games.fresh(); bottles.stop(); write(); playing = false; free(); steered = false; held.clear(); near = null; leaving = 0; said.id = null; me.speed = way.x = way.v = moving = 0;
+    state = SK.story.create(); become(false); listen(); ui.clear();
+    dusk = newday = false; hour = -1; settle(true); orbit.dist = 4.9; opening();
+    cut = true; cam.fade = 0; hail = 2.2;
+  };
+  // The title. Whoever has only looked round has no story yet, and keeps what they won.
+  const opening = () => {
+    day = DUSK[0];
+    const begun = !!read()?.flags.includes("story.awake");
+    if (begun) ui.played();
+    ui.title({ onStart: () => start(begun), onSkip: () => start(begun, true), onLook: lookRound, onContinue: () => start(false), hasSave: begun });
+  };
   let steers = false, steered = false, signs = () => {}, stride = 0;
   const locked = () => document.pointerLockElement === canvas, free = () => { const on = locked(); fly.steer = false; fly.ex = fly.ey = 0; if (on) document.exitPointerLock(); signs(); };
   const lock = () => { document.activeElement?.blur(); fly.steer = true; signs(); try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* It steers without. */ } };
@@ -755,10 +770,7 @@
   bot.node.position.x = me.x; bot.node.position.z = me.z;
   if (LOOK) lookAbout();
   else {
-    day = DUSK[0];
-    const kept = read(), begun = !!kept?.flags.includes("story.awake"); // who has only looked round has no story yet, and keeps what they won
-    if (kept?.flags.includes("story.awake")) ui.played();
-    ui.title({ onStart: () => start(begun), onSkip: () => start(begun, true), onLook: lookRound, onContinue: () => start(false), hasSave: begun });
+    opening();
     // Typing `god` on the title goes straight to looking about.
     let typed = "";
     addEventListener("keydown", e => { if (playing || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; typed = (typed + e.key.toLowerCase()).slice(-3); if (typed === "god") { query.set("look", "1"); location.search = query; } });

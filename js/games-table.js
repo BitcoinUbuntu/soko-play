@@ -260,17 +260,24 @@
     const hosts = SK.gamePeople.create({ root, bot });
     let at = null, last = null, since = 9;
     const leave = () => { if (!at) return; at.close(); at = null; since = 0; still(null); ui.atTable(null); };
-    const tables = {}; for (const id in GAMES) if (SK.games.places.some(p => p.game === id)) /* not every game stands in the market yet */ tables[id] = table(id, { root, ui, hear, done: leave, story, host: hosts.at[id] });
-    tables.shark = SK.sharkTable({ root, ui, hear, done: leave, bench, talk, story, tally: tallies.shark ||= {}, keep, host: hosts.at.shark });
-    tables.spar = SK.sparTable({ root, ui, hear, done: leave, bench, talk, story, tally: tallies.spar ||= {}, keep, host: hosts.at.spar });
-    const list = Object.keys(tables);
-    const box = SK.ui.h("div.tables", null, list.map(id => tables[id].box));
+    const tables = {}, all = root; let list, box;
+    // Every table with a board that nobody has touched. Also when the title comes back: a game isn't kept then, as when the page is closed.
+    const lay = () => {
+      const root = node(); add(all, root);
+      for (const id in GAMES) if (SK.games.places.some(p => p.game === id)) /* not every game stands in the market yet */ tables[id] = table(id, { root, ui, hear, done: leave, story, host: hosts.at[id] });
+      tables.shark = SK.sharkTable({ root, ui, hear, done: leave, bench, talk, story, tally: tallies.shark ||= {}, keep, host: hosts.at.shark });
+      tables.spar = SK.sparTable({ root, ui, hear, done: leave, bench, talk, story, tally: tallies.spar ||= {}, keep, host: hosts.at.spar });
+      list = Object.keys(tables); box ||= SK.ui.h("div.tables"); box.replaceChildren(...list.map(id => tables[id].box)); last = null;
+      return root;
+    };
+    let laid = lay();
     return {
       box, list, tables, leave, get fov() { return at?.fov || FOV; }, names: Object.fromEntries(list.map(id => [id, GAMES[id]?.name || tables[id].name])), seat: (id = "achi") => tables[id].seat, middle: id => tables[id].middle,
       open(id = "achi") { at = last = tables[id]; since = 0; ui.atTable({ press: at.press }); at.open(); },
       hosts,
       update(dt, eye) { since += dt; hosts.update(dt, eye, at); if (at) still({ x: at.middle[0], z: at.middle[1] }); for (const id of list) tables[id].update(dt, eye); },
       frame(eye, look) { at.frame(eye, look); }, label(project) { at?.label(project); },
+      fresh() { leave(); all.children.splice(all.children.indexOf(laid), 1); laid = lay(); },
       forget() { try { localStorage.removeItem(KEY); } catch { /* Nothing was kept. */ } },
       get on() { return !!at; }, get shot() { return at?.shot || ""; }, // a new shot is one short move of the camera
       // He stands right where the camera passes: out of the picture while it goes down to the board and comes back.
