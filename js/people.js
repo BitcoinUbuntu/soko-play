@@ -20,6 +20,7 @@
     { const p = placeOf("other"), q = placeOf("professor"); if (!world.stalls?.other) { p.x = q.x + 1.7; p.z = q.z - 0.4; p.y = q.y; } cast.other = SK.bot.createOther(p); add(root, cast.other.node); }
     for (const id in SK.cast.CAST) { cast[id] = SK.cast.person(id, SK.cast.CAST[id], placeOf(id)); add(root, cast[id].node); }
     if (cast.kito) { const h = cast.kito.home, n = SK.bao.one.node; n.position.x = h.x; n.position.y = h.y; n.position.z = h.z; n.rotation.y = h.yaw + SK.cast.CAST.kito.place[2]; add(root, n); }
+    crowd.minds(Object.values(cast).map(c => c.node).filter(Boolean)); // walkers go round them
     // Chisomo runs errands: short legs of a walk round home, with stops to look about. If somebody else has put him down
     // away from home (the finale does) he stays exactly where he was put.
     const kid = cast.chiso, TROT = SK.cast.CAST.chiso.trot.speed, home = { x: kid.x, z: kid.z }, run = { x: kid.x, z: kid.z, wait: 3, speed: 0, n: 0, px: kid.x, pz: kid.z };
