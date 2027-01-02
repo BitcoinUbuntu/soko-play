@@ -250,6 +250,7 @@
     const holdsSoon = (q, name, u) => q.keys.some(([s, w], i) => w === name && s <= u + 0.33 && !(q.keys[i + 1]?.[0] <= u));
     // `score`: { keys: [[second, { L, R, gaze: [side, down], bow, sink, twist }]], things: [{ of, keys: [[second, "L" | "R" | "" | [x, y, z, turns...]]], in: [offset in the hand] }], long, stays }
     const load = (c, S) => (r, t, talks) => {
+      if (c.laying) return; // the tool in hand is laid down first
       const u = S.t, K = S.keys, k = c.headY / 1.52, D = SK.move.drift, both = S.things.some(q => q.keys.some(v => v[1] === "LR")); // two hands under one thing move as one
       for (const [name, m] of [["L", 1], ["R", -1]]) {
         const [a, b, w] = span(K, name, u); if (!a || !a[1][name] && (!b || !b[1][name])) continue; const A = a[1][name], Z = b ? b[1][name] : A; if (!A && w < 0.35 || A && !Z && w > 0.65) continue;
@@ -268,13 +269,13 @@
     const hangs = (c, q, u) => {
       let at = "", since = 0, from = ""; for (const [s, w] of q.keys) if (s <= u) { from = at; at = w; since = s; } const both = at === "LR", hand = both || at === "L" || at === "R";
       q.held.visible = hand; if (q.laid) q.laid.visible = Array.isArray(at);
-      if (both) { const a = palm(c, 1, q.far, 0).p, b = palm(c, -1, q.far, 0).p, o = q.between || [0, 0, 0]; euler(q.held.matrix, (a[0] + b[0]) / 2 + o[0], (a[1] + b[1]) / 2 + o[1], (a[2] + b[2]) / 2 + o[2], 0, 0, 0, q.size || 1); } // level, between two hands
+      if (both) { const a = palm(c, 1, q.far, 0).p, b = palm(c, -1, q.far, 0).p, o = q.between || [0, 0, 0]; euler(q.held.matrix, (a[0] + b[0]) / 2 + o[0], (a[1] + b[1]) / 2 + o[1], (a[2] + b[2]) / 2 + o[2], 0, 0, 0, q.size || 1); (q.was ||= mat4.create()).set(q.held.matrix); } // level, between two hands
       else if (hand) { const m = at === "L" ? 1 : -1, P = palm(c, m, q.far, q.off), w = q.edge && !q.edge.grip ? swing(c, m, P, q.edge) : 0, o = w ? [q.in[0], q.in[1] + q.edge.long * Math.sin(w), q.in[2] - q.edge.long * (1 - Math.cos(w)), -w, 0, 0] : q.lies && m > 0 ? q.lies : q.in || [0, 0, 0]; put(M1, P); M1[15] = 1; M1[3] = M1[7] = M1[11] = 0; euler(M2, (o[0] || 0) * m, o[1] || 0, o[2] || 0, o[3] || 0, (o[4] || 0) * m, (o[5] || 0) * m, q.size || 1); mat4.mul(q.held.matrix, M1, M2); (q.was ||= mat4.create()).set(q.held.matrix); const k = (u - since) / SETTLE; if (Array.isArray(from) && k < 1 && spot(c, q, q.was)) slid(q, M1, q.was, smooth(0, 1, k), q.size || 1); }
       else if (Array.isArray(at)) { const [x, y, z, a = 0, b = 0, d = 0] = at, p = q.laid.position, n = q.laid.rotation; p.x = x; p.y = y; p.z = z; n.x = a; n.y = b; n.z = d; settles(c, q, (u - since) / SETTLE); }
     };
     const stop = c => { const S = on.get(c); if (!S) return; on.delete(c); if (c.load === S.load) c.load = S.before; for (const q of S.things) { q.held.visible = false; const i = c.body.children.indexOf(q.held); if (i >= 0) c.body.children.splice(i, 1); let at = ""; for (const [, w] of q.keys) at = w; if (q.laid && !Array.isArray(at)) q.laid.visible = false; } };
     const play = (c, score) => {
-      stop(c); const S = { t: 0, looks: score.looks, keys: score.keys, long: score.long ?? Math.max(...score.keys.map(k => k[0])) + 0.6, stays: score.stays, calls: score.calls, before: c.load, things: (score.things || []).map(q => {
+      stop(c); const S = { t: 0, looks: score.looks, keys: score.keys, long: score.long ?? Math.max(...score.keys.map(k => k[0])) + 0.6, stays: score.stays, calls: score.calls, rests: score.rests /* too big for a pocket: it stays in the hand, held like this, till the picture changes */, before: c.load, things: (score.things || []).map(q => {
         const g = typeof q.of === "object" ? q.of : shape(q.of), held = node({ geometry: g, matrix: mat4.create(), visible: false }), lies = q.keys.some(k => Array.isArray(k[1])), laid = lies ? node({ geometry: g, visible: false, scale: { x: q.size || 1, y: q.size || 1, z: q.size || 1 } }) : null; add(c.body, held); if (laid) { add(root, laid); laid.of = q.of; left.push(laid); } const edge = edgeOf(c, q); return { ...q, in: q.in || edge?.in, edge, held, laid }; }) };
       for (const q of S.things) if (q.keys[0][0] === 0 && typeof q.keys[0][1] === "string") for (const h of q.keys[0][1]) { const a = c.flesh?.arms[h === "L" ? 0 : 1]; if (a) a.fresh = true; }
       S.load = load(c, S); c.load = S.load; c.settle?.(); on.set(c, S); return S;
@@ -284,16 +285,16 @@
 
       // The talk goes on: whatever they still hold goes back where it came from, and the hands go down.
       away(c, to = "pocket") {
-        const S = on.get(c); if (!S || !S.stays) return; if (S.things.some(q => q.keys.some(v => v[1] === "LR"))) { stop(c); return; } S.stays = false; const t = S.t, had = {}; let any = false;
+        const S = on.get(c); if (!S || !S.stays || S.rested) return; if (S.things.some(q => q.keys.some(v => v[1] === "LR"))) { stop(c); return; } S.stays = false; const t = S.t, had = {}, all = S.things.map(q => q.keys.filter(([s]) => s <= t)); let any = false;
         for (const q of S.things) { let a = ""; for (const [s, w] of q.keys) if (s <= t) a = w; q.keys = q.keys.filter(([s]) => s <= t); if (a === "L" || a === "R" || a === "LR") { for (const h of a) had[h] = true; any = true; q.keys.push([t + 0.62, ""]); } }
-        const now = {}; for (const n of ["L", "R", "gaze", "bow", "sink", "twist"]) { let v; for (const [s, w] of S.keys) if (s <= t && n in w) v = w[n]; if (v !== undefined && v !== null) now[n] = v; } S.keys = S.keys.filter(([s]) => s <= t); const go = {}, end = {}; for (const n in now) { go[n] = n === "L" || n === "R" ? had[n] ? to : null : n === "gaze" ? [0, 0.12] : 0; end[n] = n === "L" || n === "R" ? null : n === "gaze" ? [0, 0] : 0; }
+        const now = {}; for (const n of ["L", "R", "gaze", "bow", "sink", "twist"]) { let v; for (const [s, w] of S.keys) if (s <= t && n in w) v = w[n]; if (v !== undefined && v !== null) now[n] = v; } if (S.rests && any) { S.keys = [...S.keys.filter(([s]) => s <= t), [t, now], [t + 0.7, { ...("L" in now && { L: null }), ...("R" in now && { R: null }), gaze: [0, 0], bow: 0, sink: 0, twist: 0, ...S.rests }]]; S.things.forEach((q, i) => q.keys = all[i]); S.stays = S.rested = true; return; } S.keys = S.keys.filter(([s]) => s <= t); const go = {}, end = {}; for (const n in now) { go[n] = n === "L" || n === "R" ? had[n] ? to : null : n === "gaze" ? [0, 0.12] : 0; end[n] = n === "L" || n === "R" ? null : n === "gaze" ? [0, 0] : 0; }
         S.keys.push([t, now], [t + (any ? 0.58 : 0.45), go]); if (any) S.keys.push([t + 0.66, go], [t + 1.15, end]); S.long = t + (any ? 1.3 : 0.6);
       },
       each(f) { for (const c of [...on.keys()]) f(c); }, gone(of) { for (const n of left) if (n.of === of) n.visible = false; }, // somebody has picked it up
       get busy() { return on.size; }, get lying() { return left.length; }, does: c => on.get(c),
       // Everything put away again: at the end of the talk, or before it starts afresh.
       clear() { for (const c of [...on.keys()]) stop(c); for (const n of left) { n.visible = false; const i = root.children.indexOf(n); if (i >= 0) root.children.splice(i, 1); } left.length = 0; },
-      update(dt) { for (const [c, S] of on) { S.t += dt; if (S.t > S.long && !S.stays) stop(c); } }
+      update(dt) { for (const [c, S] of on) { if (c.laying) continue; S.t += dt; if (S.t > S.long && !S.stays) stop(c); } }
     };
   };
   // A thing that lies flat (y up) stood against a wall: `yaw` is the way the wall faces.

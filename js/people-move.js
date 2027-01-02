@@ -41,14 +41,17 @@
   const arm = (p, a, to, lower, pole, twist) => {
     const m = a.m, J = SK.joints, st = a.joints || (a.joints = J.arms()); back(D, Tt, to[0] - S[0], to[1] - S[1], to[2] - S[2]); back(E, Tt, pole[0], pole[1], pole[2]); D[0] *= m; E[0] *= m; trunk.wide = a.wide; trunk.top = top(p.torso.geometry); trunk.k = p.torso.scale.x; trunk.m = m;
     // No hand flies: faster than people move, it comes after. Only at a cut, where somebody is all at once somewhere else, it is there too.
-    { const o = st.went || (st.went = [D[0], D[1], D[2]]); const x = D[0] - o[0], y = D[1] - o[1], z = D[2] - o[2], far = Math.sqrt(x * x + y * y + z * z), most = (p.gently ? 2.6 : 5) * p.dt; if (far > most && far < 0.80) { const k = most / far; D[0] = o[0] + x * k; D[1] = o[1] + y * k; D[2] = o[2] + z * k; } }
+    { const o = st.went || (st.went = [D[0], D[1], D[2]]); const x = D[0] - o[0], y = D[1] - o[1], z = D[2] - o[2], far = Math.sqrt(x * x + y * y + z * z), most = (p.gently ? 2.6 : 5) * p.dt; if (far > most && far < 0.80) { const k = most / far; D[0] = o[0] + x * k; D[1] = o[1] + y * k; D[2] = o[2] + z * k; } if (far >= 0.80) st.px = st.pz = 0; }
+    // How far the clothes push it out (px, pz) is kept from one picture to the next, and is no part of that speed: a hand on a hip trembled. It comes back in only where it has room.
+    const w = st.want, moved = span(D[0] - w[0], D[1] - w[1], D[2] - w[2]), bx = D[0], bz = D[2], px = st.px, pz = st.pz; w[0] = D[0]; w[1] = D[1]; w[2] = D[2]; D[0] += px; D[2] += pz; let free = 0;
     for (let go = 0; go < 6; go++) {
       J.arm(st, D, UPPER, lower, E, go ? 0 : p.dt, null, null, girth); const { u, f } = st; if (go === 5) break;
       // Fingers that would end up in the body take the whole hand out with them.
-      const t = lower + 0.065, x = trunk.wide + u[0] * UPPER + f[0] * t, y = SHOULDER + u[1] * UPPER + f[1] * t, z = u[2] * UPPER + f[2] * t, v = inside(x, y, z) + 0.002; if (v <= 0) break;
+      const t = lower + 0.065, x = trunk.wide + u[0] * UPPER + f[0] * t, y = SHOULDER + u[1] * UPPER + f[1] * t, z = u[2] * UPPER + f[2] * t, v = inside(x, y, z) + 0.002; free = -0.005 - v; if (v <= 0) break;
       const k = v * 1.3 / Math.max(0.05, Math.sqrt(x * x + z * z)); D[0] += clamp(x * k, -0.08, 0.08); D[2] += clamp(z * k, -0.08, 0.08);
     }
-    const { u, f } = st; for (let i = 0; i < 3; i++) st.went[i] = u[i] * UPPER + f[i] * lower;
+    { const x = D[0] - bx, z = D[2] - bz; const far = span(x - px, z - pz); if (far > 2e-4) { const k = st.begun && moved < 0.3 ? Math.max(damp(20, p.dt), 1 - 0.004 / far) : 1; st.px = px + (x - px) * k; st.pz = pz + (z - pz) * k; D[0] = bx + st.px; D[2] = bz + st.pz; J.arm(st, D, UPPER, lower, E, 0, null, null, girth); } else if (free > 0 && (px || pz)) { const l = span(px, pz), k = Math.max(0, l - Math.min(free, moved + 0.06 * p.dt)) / l; st.px *= k; st.pz *= k; } }
+    const { u, f } = st; for (let i = 0; i < 3; i++) st.went[i] = u[i] * UPPER + f[i] * lower; st.went[0] -= D[0] - bx; st.went[2] -= D[2] - bz;
     // As `limb` turns them, from the two directions that are known by now.
     by(E, Tt, m * u[0], u[1], u[2]); by(D, Tt, m * f[0], f[1], f[2]); const ux = E[0], uy = E[1], uz = E[2]; let X = D[1] * uz - D[2] * uy, Y = D[2] * ux - D[0] * uz, Z = D[0] * uy - D[1] * ux; const l = 1 / (span(X, Y, Z) || 1); X *= l; Y *= l; Z *= l;
     U[0] = X; U[1] = Y; U[2] = Z; U[3] = -ux; U[4] = -uy; U[5] = -uz; U[6] = Z * uy - Y * uz; U[7] = X * uz - Z * ux; U[8] = Y * ux - X * uy; take(a.up.rotation, U);

@@ -64,7 +64,7 @@
   const much = w => w < 0.35 ? w * 3 : 1.05 + (w - 0.35) * 0.5;
   const square = (x, y, z) => { const k = x * tx + y * ty + z * tz; bx = x - k * tx; by = y - k * ty; bz = z - k * tz; const l = span(bx, by, bz); if (l < 1e-4) return false; bx /= l; by /= l; bz /= l; return true; };
   // What is remembered of one arm. All of it is named at once: the browser is quicker with records of one shape.
-  const arms = () => ({ begun: false, fresh: false, u: [0, 0, 0], f: [0, 0, 0], d: [0, 0, 0], was: [0, 0, 0], now: [0, 0, 0], at: [0, 0, 0, 0, 0, 0], room: 0, looked: 0, to: 0, c: 0, step: 9, turn: 9, sup: 0, wx: 0, wy: 0, sup0: 0, wx0: 0, wy0: 0, hand: false, off: 0, short: 0, loose: 0, looseRoll: 0, went: null, end: null, most: 0, cuts: 0 });
+  const arms = () => ({ begun: false, fresh: false, u: [0, 0, 0], f: [0, 0, 0], d: [0, 0, 0], was: [0, 0, 0], now: [0, 0, 0], at: [0, 0, 0, 0, 0, 0], room: 0, looked: 0, to: 0, c: 0, step: 9, turn: 9, sup: 0, wx: 0, wy: 0, sup0: 0, wx0: 0, wy0: 0, hand: false, off: 0, short: 0, loose: 0, looseRoll: 0, went: null, end: null, most: 0, cuts: 0, px: 0, pz: 0, want: [0, 0, 0] });
 
   // The arm of `st` (from `arms`): from a shoulder to a hand at `d`, upper arm `a` and forearm `b` long, its elbow towards `pole`. `g` and `q`, for who has wrists: where the
   // fingers point and the palm faces; both are changed if a wrist can't. `cloth(ux, uy, uz, fx, fy, fz)`, if given: metres of that arm inside the body. dt 0: the same moment again.

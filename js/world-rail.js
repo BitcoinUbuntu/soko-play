@@ -12,8 +12,9 @@
   const BEND = 60, R = 130, ARC = 44, CLIMB = 1.2;
   const LONG = BEND + ARC;
   // In the west: from x = -CORNER on, stretches of line, each so long and turning so much a metre (left is plus). No tighter than 1 / 60, or the bogies
-  // turn further than they are made for. WEST is how far along the tunnel's mouth is, RISE how high.
-  const CORNER = 36, TURNS = [[65, 1 / 60], [20, 0], [36, -1 / 80], [90, 0]], WEST = CORNER + 65 + 20 + 34, RISE = 2.6;
+  // turn further than they are made for. WEST is how far along the tunnel's mouth is, RISE how high. The last piece is long enough
+  // for the whole train: past its end the cars would have no place to be, and the game would stop.
+  const CORNER = 36, TURNS = [[65, 1 / 60], [20, 0], [36, -1 / 80], [400, 0]], WEST = CORNER + 65 + 20 + 34, RISE = 2.6;
   const west = u => {
     let x = -CORNER, z = Z, a = 0, l = u; if (u <= 0) return [x - u, z, 0, 0];
     for (const [n, k] of TURNS) { const m = Math.min(l, n), b = a + m * k; if (k) { x -= (Math.sin(b) - Math.sin(a)) / k; z += (Math.cos(a) - Math.cos(b)) / k; } else { x -= Math.cos(a) * m; z += Math.sin(a) * m; } a = b; l -= m; if (l <= 0) break; }
