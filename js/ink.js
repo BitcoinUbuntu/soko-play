@@ -18,8 +18,13 @@
     { at: 0.45, sun: [1.08, 1.04, 0.94], shade: [0.54, 0.50, 0.72], top: [0.05, 0.57, 0.68], low: [0.99, 0.90, 0.66], disc: [1.00, 0.97, 0.78], fog: [0.86, 0.88, 0.76], el: 0.95, az: 0.25, lamp: 0, stars: 0 },
     { at: 0.68, sun: [1.10, 0.91, 0.66], shade: [0.52, 0.39, 0.62], top: [0.16, 0.42, 0.62], low: [1.00, 0.68, 0.30], disc: [1.00, 0.84, 0.42], fog: [1.00, 0.72, 0.42], el: 0.42, az: -0.65, lamp: 0.25, stars: 0 },
     { at: 0.84, sun: [1.02, 0.60, 0.44], shade: [0.40, 0.27, 0.52], top: [0.24, 0.16, 0.42], low: [1.00, 0.40, 0.26], disc: [1.00, 0.58, 0.28], fog: [0.86, 0.36, 0.38], el: 0.17, az: -1.0, lamp: 0.85, stars: 0.35 },
-    { at: 1.00, sun: [0.52, 0.54, 0.86], shade: [0.27, 0.23, 0.52], top: [0.05, 0.05, 0.17], low: [0.21, 0.14, 0.40], disc: [0.95, 0.95, 0.84], fog: [0.17, 0.12, 0.34], el: 0.75, az: 0.7, lamp: 1, stars: 1 }
+    { at: 1.00, sun: [0.52, 0.54, 0.86], shade: [0.27, 0.23, 0.52], top: [0.05, 0.05, 0.17], low: [0.21, 0.14, 0.40], disc: [0.95, 0.95, 0.84], fog: [0.17, 0.12, 0.34], el: 0.75, az: 0.7, lamp: 1, stars: 1 },
+    // And on to the next day, for a visitor whose time passes by itself (js/passing.js): deep night, the east turning pale, red before the sun, first light again.
+    { at: 1.58, sun: [0.52, 0.54, 0.86], shade: [0.27, 0.23, 0.52], top: [0.05, 0.05, 0.17], low: [0.21, 0.14, 0.40], disc: [0.95, 0.95, 0.84], fog: [0.17, 0.12, 0.34], el: 0.20, az: 1.15, lamp: 1, stars: 1 },
+    { at: 1.78, sun: [0.66, 0.54, 0.68], shade: [0.36, 0.31, 0.58], top: [0.13, 0.17, 0.40], low: [0.78, 0.46, 0.50], disc: [1.00, 0.70, 0.45], fog: [0.48, 0.36, 0.55], el: 0.20, az: 1.15, lamp: 0.95, stars: 0.66 },
+    { at: 1.90, sun: [1.00, 0.68, 0.52], shade: [0.47, 0.37, 0.62], top: [0.26, 0.32, 0.58], low: [0.98, 0.60, 0.46], disc: [1.00, 0.78, 0.48], fog: [0.82, 0.57, 0.58], el: 0.20, az: 1.15, lamp: 0.82, stars: 0.36 }
   ];
+  KEYS.push({ ...KEYS[0], at: 2 });
   const createEnv = () => ({
     day: 0.2, time: 0, sun: new Float32Array(3), shade: new Float32Array(3), top: new Float32Array(3), low: new Float32Array(3), disc: new Float32Array(3), fog: new Float32Array(3),
     light: { x: 0, y: 1, z: 0 }, key: { x: 0, y: 0, z: 0, reach: 0 }, lamp: 0, stars: 0, fogNear: 45, fogFar: 150,
@@ -31,8 +36,9 @@
     rings: null,  // rings on the puddles: { spots: four numbers for each, count } (js/puddles.js)
     flash: null   // a camera's flash: { node, t }, seconds since it went off, facing the node's -y
   });
-  const daylight = (t, env) => {
-    t = clamp(t);
+  // round: the day is part of a whole turn, 0 to 2, and sun and moon each rise in the east and set in the west (js/passing.js).
+  const daylight = (t, env, round) => {
+    t = clamp(t, 0, round ? 2 : 1);
     let i = 0;
     while (i < KEYS.length - 2 && t > KEYS[i + 1].at) i++;
     const a = KEYS[i], b = KEYS[i + 1], k = smooth(a.at, b.at, t);
@@ -43,7 +49,9 @@
     }
     env.lamp = lerp(a.lamp, b.lamp, k); env.stars = lerp(a.stars, b.stars, k);
     // The sun sets low in the northwest; the moon that replaces it comes up from where it went.
-    const el = lerp(a.el, b.el, k), az = lerp(a.az, b.az, k), c = Math.cos(el);
+    const way = round ? SK.passing.heaven(t) : null, el = way ? way.el : lerp(a.el, b.el, k), az = way ? way.az : lerp(a.az, b.az, k), c = Math.cos(el);
+    env.moon = way ? way.moon : null; env.veil = way ? way.veil : 0; env.flat = way ? way.flat : 0;
+    if (env.flat) for (let q = 0; q < 3; q++) env.sun[q] = lerp(env.sun[q], env.shade[q] * 1.1, env.flat); // neither is up: no shadows
     env.light.x = Math.sin(az) * c; env.light.y = Math.sin(el); env.light.z = Math.cos(az) * c * 0.55 + 0.25;
     const l = 1 / Math.hypot(env.light.x, env.light.y, env.light.z);
     env.light.x *= l; env.light.y *= l; env.light.z *= l;
@@ -64,9 +72,22 @@
   precision highp float;
   layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNormal; layout(location=2) in vec3 aColor; layout(location=3) in vec3 aMark; layout(location=4) in vec2 aUv;
   layout(location=5) in vec4 i0; layout(location=6) in vec4 i1; layout(location=7) in vec4 i2; layout(location=8) in vec4 i3; layout(location=9) in vec4 iTint; layout(location=10) in vec4 iMore;
-  uniform mat4 uViewProj; uniform float uTime, uWind; uniform vec3 uEye; uniform vec4 uNib;
+  uniform mat4 uViewProj; uniform float uTime, uWind, uDay; uniform vec3 uEye; uniform vec4 uNib;
   out vec3 vWorld, vNormal, vColor; out vec2 vUv; out float vGlow; flat out float vInk; out vec3 vOn; flat out float vShine, vHere, vLine, vBare;
   ${SWAY}${skin ? BENT : ""}
+  // How many of its windows a building has lit, by the hour. At home (4): a few at first light, hardly any by day, more and more as people come
+  // back from work, half of them at night. At the office (5): most of them while there is work, and next to none once everybody has left.
+  float share(float kind) {
+    if (uDay > 1.0) return kind > 4.5 ? 0.05 + 0.40 * smoothstep(1.8, 2.0, uDay)   // and through the small hours to the next morning: most people sleep, then get up
+      : 0.50 - 0.26 * smoothstep(1.04, 1.34, uDay) + 0.14 * smoothstep(1.60, 1.80, uDay) - 0.26 * smoothstep(1.84, 2.0, uDay);
+    return kind > 4.5 ? 0.45 + 0.25 * smoothstep(0.03, 0.16, uDay) - 0.12 * smoothstep(0.62, 0.76, uDay) - 0.20 * smoothstep(0.74, 0.86, uDay) - 0.33 * smoothstep(0.84, 1.0, uDay)
+      : 0.03 + 0.09 * (1.0 - smoothstep(0.04, 0.16, uDay)) + 0.07 * smoothstep(0.64, 0.76, uDay) + 0.22 * smoothstep(0.74, 0.86, uDay) + 0.18 * smoothstep(0.84, 1.0, uDay);
+  }
+  // Every window has a number of its own behind the point. Most keep to it; three in ten are restless: somebody goes to another room, or comes back.
+  float someone(float glow) {
+    float own = fract(glow), turn = floor(uTime / (120.0 + 300.0 * fract(own * 173.3)) + own * 37.0), mine = fract(own * 61.7) < 0.3 ? fract(sin(turn * 12.9898 + own * 78.233) * 43758.5453) : own;
+    return floor(glow) + 0.05 + 0.9 * step(mine, share(floor(glow)));
+  }
   void main() {
     mat4 m = mat4(i0, i1, i2, i3); vec3 at = aPos, normal = aNormal, paint = aColor; float lift = 0.0; vLine = 0.0;
     // A line PoWBoT brings with him, or the skin beside a band painted on him. Its colour holds the way to the middle of the line,
@@ -83,7 +104,7 @@
     if (lift > 0.0) w += normalize(uEye - w) * lift;   // or a thinner one would sink into him
     vWorld = w; vNormal = mat3(m) * normal; vColor = paint * iTint.rgb;
     vUv = aUv.x < 0.0 ? aUv : aUv + iMore.xy;
-    vGlow = max(aMark.x, iTint.a); vInk = aMark.y < 0.5 ? 0.0 : aMark.y > 254.5 ? 255.0 : 1.0 + mod(aMark.y + iMore.z, 253.0);
+    vGlow = max(aMark.x, iTint.a); if (vGlow > 3.5) vGlow = someone(vGlow); vInk = aMark.y < 0.5 ? 0.0 : aMark.y > 254.5 ? 255.0 : 1.0 + mod(aMark.y + iMore.z, 253.0);
     vOn = aPos; vShine = aUv.x < -1.1 ? -aUv.x : 0.0; vHere = iMore.w; vBare = step(2000.0, iMore.z);
     gl_Position = uViewProj * vec4(w, 1.0);
   }`;
@@ -175,7 +196,7 @@
     if (k.y > 0.002) k.y *= inShade(at);
     return k;
   }
-  const vec3 LAMPLIT = vec3(1.0, 0.79, 0.47);
+  const vec3 LAMPLIT = vec3(1.0, 0.79, 0.47), OFFICE = vec3(1.0, 0.90, 0.68);
   // Rings on a puddle: a pale crest with a darker trough inside it, never quite round. Only the water has them, so they stop at its shore.
   // A trail of rings is one wake with one line round it, rounded where two rings meet; each by itself would make a net. They end by coming
   // apart into arcs, and no line is ever thinner than a pen's. What each number holds: the end of js/puddles.js.
@@ -231,20 +252,20 @@
       vec3 off = vWorld - uPop.xyz; float far = max(length(off), 0.001), pop = max(0.0, 1.0 - far / 7.0) * smoothstep(0.1, 0.5, dot(off / far, uPopWay)) * (0.4 + 0.6 * max(0.0, -dot(n, off / far)));
       col = mix(col, max(col, mix(min(base * 1.2, vec3(1.0)), vec3(1.0), 0.45)), (smoothstep(0.10, 0.13, pop) + smoothstep(0.36, 0.39, pop)) * 0.42 * uPop.w);   // paler, never past white, or sand turns lemon
     }
-    float g = vGlow > 1.5 ? uLamp : vGlow;
+    float g = vGlow > 3.5 ? clamp((fract(vGlow) - 0.05) / 0.9, 0.0, 1.0) * mix(0.62, 1.0, uLamp) : vGlow > 1.5 ? uLamp : vGlow;
     if (vGlow < 0.5) g *= 1.0 - lit; // a faint glow only fills in shade: in the sun it would turn a gold coin yellow
     if (vGlow > 3.5) col = mix(col, base * 1.12, 0.2 * (1.0 - lit)); // a pane keeps the fill in the shade that the glass beside it has
     // A light box sits a little deeper than its paint, because the glow round it adds light back.
-    col = mix(col, vGlow > 3.5 ? LAMPLIT : vGlow > 2.5 ? base * vec3(1.06, 0.84, 0.72) : base * 1.12, g);
+    col = mix(col, vGlow > 5.0 ? OFFICE : vGlow > 3.5 ? LAMPLIT : vGlow > 2.5 ? base * vec3(1.06, 0.84, 0.72) : base * 1.12, g);
     if (vLine > 0.0) col = mix(col, inked(col), vLine * 0.96);
-    // Glow 2 burns like a bulb; glow 3 is a light box, lit from behind and soft enough to keep its colours; glow 4 is a window pane: glass
-    // by day, and somebody at home once the lamps are on.
+    // Glow 2 burns like a bulb; glow 3 is a light box, lit from behind and soft enough to keep its colours; glow 4 and 5 are window panes, at home and
+    // at the office: glass, until somebody puts the light on (share and someone, above).
     oColor = vec4(col, g * (vGlow > 3.5 ? 0.6 : vGlow > 2.5 ? 0.2 : vGlow > 1.5 ? 1.0 : 0.7));
     if (vGlow > 3.5) oColor.a += 0.14 * (1.0 - lit) * (1.0 - g);
     oMark = vec4(n * 0.5 + 0.5, vInk / 255.0);
   }`;
   // Dust: whatever is marked `soft` is drawn last, see-through and fading at its rim, and leaves nothing for the ink to go round. Its glow says how thick it is.
-  const SOFT_FS = SCENE_FS.replace("float lit = smoothstep(0.04, 0.09, facing) * sh;", "float lit = 0.42 + 0.58 * shadowed(vWorld, uLight);").replace("float g = vGlow > 1.5 ? uLamp : vGlow;", "float g = 0.0;")
+  const SOFT_FS = SCENE_FS.replace("float lit = smoothstep(0.04, 0.09, facing) * sh;", "float lit = 0.42 + 0.58 * shadowed(vWorld, uLight);").replace("float g = vGlow > 3.5 ? clamp((fract(vGlow) - 0.05) / 0.9, 0.0, 1.0) * mix(0.62, 1.0, uLamp) : vGlow > 1.5 ? uLamp : vGlow;", "float g = 0.0;")
     .replace("oColor = vec4(col, g * (vGlow > 3.5 ? 0.6 : vGlow > 2.5 ? 0.2 : vGlow > 1.5 ? 1.0 : 0.7));", "oColor = vec4(col, vGlow * smoothstep(0.05, 0.65, abs(dot(n, normalize(uEye - vWorld)))));");
   // Whoever is fading out: how much of them is there, for the last mixing of the two pictures.
   // Dust hanging in the air: each cloudlet is an egg of thin stuff that the eye looks through, so it has no edge of its own. How much of it there is
@@ -691,7 +712,7 @@
       const scene = part => { unit(0, sheetTexture); unit(1, shadowMap.t); unit(2, shadowMap.t); gl.bindSampler(2, shadowMap.raw); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); for (const s of part ? scenes : [...scenes, dust]) {
         const u = s.u; gl.useProgram(s.p);
         gl.uniformMatrix4fv(u.uViewProj, false, viewProj); gl.uniformMatrix4fv(u.uLightViewProj, false, lightViewProj);
-        gl.uniform1f(u.uTime, env.time); gl.uniform1f(u.uWind, env.wind); gl.uniform1f(u.uLamp, env.lamp); gl.uniform1f(u.uFine, env.fine ?? 1); gl.uniform4f(u.uKey, env.key.x, env.key.y, env.key.z, env.key.reach); gl.uniform1f(u.uShadowTexel, 1 / shadowMap.size);
+        gl.uniform1f(u.uTime, env.time); gl.uniform1f(u.uDay, env.day); gl.uniform1f(u.uWind, env.wind); gl.uniform1f(u.uLamp, env.lamp); gl.uniform1f(u.uFine, env.fine ?? 1); gl.uniform4f(u.uKey, env.key.x, env.key.y, env.key.z, env.key.reach); gl.uniform1f(u.uShadowTexel, 1 / shadowMap.size);
         gl.uniform4f(u.uNib, ...nib); gl.uniform3f(u.uEye, e.x, e.y, e.z); gl.uniform3f(u.uLight, L.x, L.y, L.z); gl.uniform3fv(u.uSun, env.sun); gl.uniform3fv(u.uShade, env.shade);
         gl.uniform4fv(u.uLights, lightData); gl.uniform1i(u.uLightCount, n);
         gl.uniform4fv(u.uCoinShine, env.coinShine); gl.uniform3fv(u.uEarShine, env.earShine);

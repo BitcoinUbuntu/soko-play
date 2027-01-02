@@ -54,24 +54,26 @@
   };
   // What you have, in the corner at the top right of every game, whatever the card beside the board says: Ooga bucks, and with `sats` bitcoin too.
   // It gives a start whenever it changes, up when you win and down when you pay.
-  const holding = (story, sats) => {
+  const holding = (story, sats, held = () => 0) => { // held: what lies on the table and is still his
     const { h } = SK.ui, t = W.table, rows = [["bucks", t.bucks], ...(sats ? [["sats", t.sats]] : [])].map(([key, name]) => ({ key, name, b: h("b"), n: null }));
     const node = h("div.have", { role: "group" }, rows.map((r, i) => h("p", null, i ? SK.ui.icon("coin") : h("img", { src: "art/bag/ooga-bucks.webp", alt: "" }), r.b, h("span", null, r.name))));
     const coins = node.children[1];
     return { node, show() {
       if (coins && story().visiting) coins.remove(); else if (coins && !coins.parentNode) node.append(coins); // the bitcoin is PoWBoT's
-      for (const r of rows) { const n = story()[r.key]; if (n === r.n) continue; if (r.n !== null) { const p = r.b.parentNode; p.className = ""; void p.offsetWidth; p.className = n > r.n ? "up" : "down"; } r.n = n; r.b.textContent = n.toLocaleString("en-US"); }
+      for (const r of rows) { const n = story()[r.key] + (r.key === "bucks" ? held() : 0); if (n === r.n) continue; if (r.n !== null) { const p = r.b.parentNode; p.className = ""; void p.offsetWidth; p.className = n > r.n ? "up" : "down"; } r.n = n; r.b.textContent = n.toLocaleString("en-US"); }
       node.setAttribute("aria-label", `${t.have}: ${rows.slice(0, node.children.length).map(r => `${r.b.textContent} ${r.name}`).join(", ")}`);
     } };
   };
   // A game is friendly, or it has a bet: then everybody puts in the same, and the winner takes the pot. How much: BETS in js/games-world.js. The purse is the story's.
+  // With a third number there, so much is paid for every point after each hand, and there is no pot: the most he can lose is kept back while a hand is played (js/games-cards.js).
   const wager = (id, story) => {
-    const { h } = SK.ui, [bet, seats] = SK.games.BETS[id], t = W.table, v = { bet, pot: bet * seats }, cell = name => h("span", null, name, " ", h("b")), cells = [t.bet, t.pot].map(cell), none = h("span", { hidden: true }, t.noBet), line = h("p.purse", null, cells, none), have = holding(story); let free = false;
+    const { h } = SK.ui, [bet, seats, each] = SK.games.BETS[id], t = W.table, v = { bet, pot: bet * seats, one: each, two: each * 2, three: each * 3 }, sums = each ? [each, each * 2, each * 3] : [bet, bet * seats], cell = name => h("span", null, name, " ", h("b")), cells = (each ? W[id].board.pays : [t.bet, t.pot]).map(cell), none = h("span", { hidden: true }, W[id].board.noBet || t.noBet), line = h("p.purse", null, cells, none), have = holding(story, false, () => each && story().betOn(id) || 0); let free = false;
     return { v, line, have: have.node, get on() { return free || story().betOn(id) !== undefined; }, get free() { return free; }, get own() { return story().betOn(id) || 0; }, get short() { return story().bucks < bet; }, // then there is only the friendly game; nobody lends, and nobody says where Ooga bucks are to be found (Glenn)
-      get offer() { return story().bucks < bet ? t.offerFree : W[id].board.offer || t.offer; },
-      show() { [bet, bet * seats].forEach((n, i) => { cells[i].lastChild.textContent = n.toLocaleString("en-US"); cells[i].hidden = free; }); none.hidden = !free; have.show(); },
+      get offer() { return story().bucks < bet ? W[id].board.offerFree || t.offerFree : W[id].board.offer || t.offer; },
+      show() { sums.forEach((n, i) => { cells[i].lastChild.textContent = n.toLocaleString("en-US"); cells[i].hidden = free; }); none.hidden = !free; have.show(); },
       play() { free = true; }, put: () => story().placeBet(id, bet), live() { story().playBet(id); }, gone: () => story().goneBet(id),
-      win() { free = false; story().endBet(id, bet * seats); }, lose() { free = false; story().endBet(id, 0); }, back() { free = false; story().endBet(id, story().betOn(id) || 0); } };
+      win() { free = false; story().endBet(id, bet * seats); }, lose() { free = false; story().endBet(id, 0); }, paid(n) { story().endBet(id, bet + n); }, // paid: what a hand brought him, or cost him
+      back() { free = false; story().endBet(id, story().betOn(id) || 0); } };
   };
   const talk = { fill, tell, teach, turnOf, wager, holding, goodbye: (ui, moment) => { const l = moment.say[0]; ui.toast("note", fill(W.table.bye, { who: W.people[l[0]].name }), l[1]); } };
 

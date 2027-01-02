@@ -515,6 +515,9 @@
   // The title: the gate at dusk, every bulb lit, and PoWBoT in front of it, waving at whoever is there. In a wide window he
   // stands to the right of the words, in a tall one between them and the menu.
   const DUSK = [0.92];
+  let frozen = false, thinned = false; // frozen, for tests: the hour stays as it was set
+  // Could the picture show who stands here? Widely judged: people come and go only behind a visitor's back, or so far off that nobody is drawn.
+  const shown = (x, z) => { const ax = cam.target.x - cam.position.x, az = cam.target.z - cam.position.z, dx = x - cam.position.x, dz = z - cam.position.z, d = Math.hypot(dx, dz); return d < 5 || d < 95 && (ax * dx + az * dz) / (d * Math.hypot(ax, az) || 1) > 0.25; };
   let hail = 2.2;
   const frameTitle = dt => {
     const t = ui.calm ? 0 : elapsed * 0.16, wide = canvas.clientWidth / Math.max(1, canvas.clientHeight), side = smooth(0.85, 1.35, wide), far = lerp(lerp(4.5, 3.5, smooth(0.5, 0.75, wide)), 2.75, side);
@@ -597,11 +600,14 @@
     dust.update(dt, ground, TOP, TOP * RUN, ui.calm);
     // The story moves the day on slowly. Whoever is looking about picks an hour, and it comes in under a second.
     const target = playing ? DAYS[hour >= 0 ? hour : morning() || newday ? 1 : state.count] : DUSK[0], pace = dt * (hour < 0 ? 0.022 : 0.2);
-    if (day !== target) day += clamp(target - day, -pace, pace);
-    SK.ink.daylight(day, env);
+    // For a visitor time passes by itself, day and night (js/passing.js), but not behind a menu.
+    const passes = playing && state.visiting && hour < 0 && !frozen;
+    if (passes) { if (!ui.busy || talkTo || games.on) day = SK.passing.along(day, dt); people.thin(SK.passing.about(day), shown); thinned = true; }
+    else if (day !== target) day += clamp(target - day, -pace, pace);
+    SK.ink.daylight(day, env, playing && state.visiting);
     env.time = elapsed; if (ui.busy) spoke = elapsed; env.botX = me.x; env.botZ = me.z; env.shadowX = fly.on ? fly.x : talkTo || playing ? me.x : 0; env.shadowZ = fly.on ? fly.z : talkTo || playing ? me.z : 26;
     env.shadowHalf = talkTo ? 16 : 34; if (talkTo && sight) { env.shadowX = sight.look[0]; env.shadowZ = sight.look[2]; env.shadowHalf = 34; }
-    world.setNight(smooth(0.6, 1, day));
+    world.setNight(SK.passing.night(day));
     if (talkTo) {
       const c = cast[subject];
       if (inside) c.lookAt(eye.x, eye.y, eye.z);
@@ -652,10 +658,10 @@
 
   // ---- Starting ----
   // Who is playing decides how high the eyes are that everybody looks at, and whether PoWBoT lies on the bench.
-  const become = visiting => { state.visiting = visiting; bot.headY = visiting ? visit.EYES : HIGH; visit.lies(visiting && !state.has("story.awake")); own.on = visiting; own.mix = visiting ? 1 : 0; own.speed = 0; own.out = 1; ui.setState(state); };
+  const become = visiting => { state.visiting = visiting; bot.headY = visiting ? visit.EYES : HIGH; visit.lies(visiting && !state.has("story.awake")); own.on = visiting; own.mix = visiting ? 1 : 0; own.speed = 0; own.out = 1; ui.setState(state); if (!visiting && thinned) { thinned = false; people.setBusy(1); } };
   // A visitor comes in by the gate, where PoWBoT waves on the title, and the market is theirs.
   const lookRound = () => {
-    state = SK.story.create(read()); become(true); listen(); settle(true); day = DAYS[state.count];
+    state = SK.story.create(read()); become(true); listen(); settle(true); day = DAYS[state.count]; people.setBusy(SK.passing.about(day)); thinned = true;
     playing = true; cut = true; cam.fade = 0; bot.look(null); people.holdStill(null); audio.open(); mouse();
     me.x = world.spawn.x; me.z = world.spawn.z; me.y = world.groundAt(me.x, me.z); me.yaw = world.spawn.yaw; me.speed = way.x = way.v = 0; orbit.yaw = turn(me.yaw + Math.PI); orbit.pitch = 0.02;
     ui.toast("open", "Welcome to the market", matchMedia("(pointer: fine)").matches ? "Look around as long as you like. Click to look with the mouse, W A S D to walk, E to talk." : "Look around as long as you like. Drag the view to look, and tap a name to talk.");
@@ -758,7 +764,7 @@
   }
   if (DEBUG) window.__soko = { dust, puddles, bottles,
     frozen: false, cover, hooks, state: () => state, me, orbit, cam, env, world, people, ui, ink, audio, start, talk, find, update,
-    setDay(v) { day = v; DAYS.fill(v); DUSK[0] = v; }, at(...v) { over = v.length ? v : null; }, go(x, z, yaw = me.yaw) { me.x = x; me.z = z; me.yaw = yaw; orbit.yaw = turn(yaw + Math.PI); cut = true; },
+    setDay(v, runs) { day = v; frozen = !runs; if (v <= 1) { DAYS.fill(v); DUSK[0] = v; } }, day: () => day, at(...v) { over = v.length ? v : null; }, go(x, z, yaw = me.yaw) { me.x = x; me.z = z; me.yaw = yaw; orbit.yaw = turn(yaw + Math.PI); cut = true; },
     onboard(...ids) { for (const id of ids) state.setFlag("onboard." + id); settle(true); }, dream, showDream, draw() { SK.station.look(cam.position); ink.render(root, cam, env); aim(); games.label(ink.project); }, games
   };
   requestAnimationFrame(frame);

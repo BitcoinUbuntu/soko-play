@@ -70,7 +70,7 @@
     // falls away in front: [half width with its terrace, how far back, low enough for the front row]. Nothing here casts a shadow, so their eaves are shaded by paint.
     const FOOT = 5, near = (x, z, m) => road.some(([a, b]) => Math.hypot(a - x, b - z) < m), nearRoad = near, { shape, athome } = SK.ours, coats = SK.townModels.paints;
     const KINDS = { tana: [3.9, 7], eave: [4.8, 6.2], villa: [5.2, 7.6], kivu: [4.6, 6.6], stairs: [5.0, 6.2], kigali: [5.6, 6.4, 1], flat: [4.4, 6.4], lamu: [4.4, 6.8], rising: [4.5, 6.4], row: [5.2, 5, 1], asmara: [4.7, 6.6], shop: [4.5, 6.2], hut: [4.7, 5.4, 1] };
-    const key = (x, z) => K + Math.floor((Math.atan2(z, x) + 1.6) * 2.2), stand = (name, x, z, yaw, coat, up = 0) => { for (const s of shape("town-" + name, coat || undefined)) put(athome("town-" + name, s.g, 0.5, random(Math.round(x * 31 + z * 7) + 9000)), x, height(x, z) - FOOT + 0.35 + up, z, yaw, 1, { glow: 0.2 }, key(x, z)); };
+    const key = (x, z) => K + Math.floor((Math.atan2(z, x) + 1.6) * 2.2), stand = (name, x, z, yaw, coat, up = 0) => { for (const s of shape("town-" + name, coat || undefined)) put(athome("town-" + name, s.g, 4, random(Math.round(x * 31 + z * 7) + 9000)), x, height(x, z) - FOOT + 0.35 + up, z, yaw, 1, { glow: 0.2 }, key(x, z)); };
     // What a town is known by from far off: a church, a mosque and a water tank on legs. Then the homes, row above row, no two alike side by side.
     const taken = [[84, -141, 10.5], [80, -133, 7], [57, -138, 9], [104, -158, 5]], homes = [];
     // Whoever stands keeps the next one off: outlines as [middle x, z, turn, half width, half depth].

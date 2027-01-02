@@ -13,8 +13,13 @@
     { at: 0.45, zen: [0.17, 0.39, 0.73], mid: [0.58, 0.76, 0.93], hor: [0.77, 0.88, 0.95], glow: [1.00, 0.98, 0.90], lit: [1.00, 1.00, 0.98], dim: [0.69, 0.77, 0.88], cover: 0.50 },
     { at: 0.68, zen: [0.22, 0.41, 0.69], mid: [0.68, 0.76, 0.86], hor: [0.97, 0.82, 0.62], glow: [1.00, 0.78, 0.42], lit: [1.00, 0.88, 0.67], dim: [0.62, 0.62, 0.74], cover: 0.49 },
     { at: 0.84, zen: [0.20, 0.25, 0.50], mid: [0.74, 0.46, 0.50], hor: [1.00, 0.56, 0.32], glow: [1.00, 0.54, 0.20], lit: [1.00, 0.58, 0.36], dim: [0.43, 0.35, 0.50], cover: 0.48 },
-    { at: 1.00, zen: [0.022, 0.034, 0.100], mid: [0.052, 0.072, 0.165], hor: [0.090, 0.115, 0.235], glow: [0.30, 0.34, 0.48], lit: [0.27, 0.31, 0.44], dim: [0.050, 0.064, 0.130], cover: 0.43 }
+    { at: 1.00, zen: [0.022, 0.034, 0.100], mid: [0.052, 0.072, 0.165], hor: [0.090, 0.115, 0.235], glow: [0.30, 0.34, 0.48], lit: [0.27, 0.31, 0.44], dim: [0.050, 0.064, 0.130], cover: 0.43 },
+    // The dawn of a day that passes by itself (js/passing.js).
+    { at: 1.58, zen: [0.022, 0.034, 0.100], mid: [0.052, 0.072, 0.165], hor: [0.090, 0.115, 0.235], glow: [0.30, 0.34, 0.48], lit: [0.27, 0.31, 0.44], dim: [0.050, 0.064, 0.130], cover: 0.43 },
+    { at: 1.78, zen: [0.06, 0.10, 0.28], mid: [0.27, 0.24, 0.46], hor: [0.70, 0.38, 0.43], glow: [0.95, 0.46, 0.30], lit: [0.48, 0.33, 0.45], dim: [0.16, 0.16, 0.31], cover: 0.47 },
+    { at: 1.90, zen: [0.11, 0.19, 0.44], mid: [0.62, 0.41, 0.50], hor: [0.97, 0.52, 0.37], glow: [1.00, 0.50, 0.20], lit: [0.88, 0.47, 0.37], dim: [0.34, 0.28, 0.45], cover: 0.50 }
   ];
+  HOURS.push({ ...HOURS[0], at: 2 });
   const now = { zen: new Float32Array(3), mid: new Float32Array(3), hor: new Float32Array(3), glow: new Float32Array(3), lit: new Float32Array(3), dim: new Float32Array(3), cover: 0.5 }, NAMES = ["zen", "mid", "hor", "glow", "lit", "dim"];
   const hour = day => {
     let i = 0; while (i < HOURS.length - 2 && day > HOURS[i + 1].at) i++;
@@ -92,15 +97,15 @@
 
   // For the print: what is seen looking along d, and the colour of the far air that way.
   const GLSL = `
-  uniform vec3 uZen, uMid, uHor, uGlow, uLit, uDim; uniform sampler2D uCloudA, uCloudB; uniform float uCloudMix, uNight;
+  uniform vec3 uZen, uMid, uHor, uGlow, uLit, uDim; uniform sampler2D uCloudA, uCloudB; uniform float uCloudMix, uNight, uVeil; // uVeil: 1 while neither sun nor moon is up, and one side of the sky is as the other
   ${HASH}
   vec3 air(vec3 d) {
-    float y = max(d.y, 0.0), c = dot(d, uLight), side = dot(normalize(d.xz + 1e-5), normalize(uLight.xz + 1e-5)) * 0.5 + 0.5;
+    float y = max(d.y, 0.0), c = dot(d, uLight), side = dot(normalize(d.xz + 1e-5), normalize(uLight.xz + 1e-5)) * 0.5 + 0.5; side = mix(side, 0.5, uVeil);
     float low = exp(-y * 3.3), base = exp(-y * 12.0);
     vec3 hor = mix(mix(uHor, mix(uHor, uMid, 0.6), 0.8 * (1.0 - side)), uHor, 0.35);
     vec3 s = mix(mix(uZen, uMid, low), hor, exp(-y * 8.0) * 0.72 + base * 0.28); // by way of a paler blue: straight from blue to gold would be grey
     s += (uZen - s) * 0.10 * smoothstep(0.45, 1.0, y);
-    float near = max(c, 0.0); float early = 1.0 - smoothstep(0.25, 0.6, uLight.y); s = mix(s, uGlow, clamp((0.40 * pow(near, 7.0) * low + 0.34 * early * pow(near, 3.5) * low + 0.36 * pow(near, mix(46.0, 22.0, early)) + 0.42 * pow(near, mix(300.0, 160.0, early))) * mix(1.0, 0.30, uNight), 0.0, 1.0));
+    float near = max(c, 0.0); float early = 1.0 - smoothstep(0.25, 0.6, uLight.y); s = mix(s, uGlow, clamp((0.40 * pow(near, 7.0) * low + 0.34 * early * pow(near, 3.5) * low + 0.36 * pow(near, mix(46.0, 22.0, early)) + 0.42 * pow(near, mix(300.0, 160.0, early))) * mix(1.0, 0.30, uNight) * (1.0 - uVeil), 0.0, 1.0));
     return s;
   }
   vec3 heaven(vec3 d) {
@@ -144,14 +149,14 @@
     // Once a frame, with nothing but an empty shape bound.
     const update = (env, seen = env.day) => {
       hour(seen); const L = env.light;
-      if (!made || made.x * L.x + made.y * L.y + made.z * L.z < 0.93) { made = plan = look(env); paint(0, 0, TILES); a = b = 0; next = 1; tile = 0; mixed = 1; plan = null; return; }
+      if (!made || !env.flat && made.x * L.x + made.y * L.y + made.z * L.z < 0.93) { made = plan = look(env); paint(0, 0, TILES); a = b = 0; next = 1; tile = 0; mixed = 1; plan = null; return; }
       if (!plan) plan = look(env);
       if (tile < TILES) { paint(next, tile, tile + 1); tile++; mixed = Math.min(1, tile / (TILES - 1)); }
       if (tile >= TILES) { a = b; b = next; next = [0, 1, 2].find(i => i !== a && i !== b); made = plan; plan = null; tile = 0; mixed = 0; }
     };
     const use = (u, env) => {
       for (const [n, k] of [["uZen", "zen"], ["uMid", "mid"], ["uHor", "hor"], ["uGlow", "glow"], ["uLit", "lit"], ["uDim", "dim"]]) gl.uniform3fv(u[n], now[k]);
-      gl.uniform1f(u.uCloudMix, mixed); gl.uniform1f(u.uNight, smooth(0.90, 1, env.day)); gl.uniform1i(u.uCloudA, 4); gl.uniform1i(u.uCloudB, 5);
+      gl.uniform1f(u.uCloudMix, mixed); gl.uniform1f(u.uNight, env.moon ?? smooth(0.90, 1, env.day)); gl.uniform1f(u.uVeil, env.veil || 0); gl.uniform1i(u.uCloudA, 4); gl.uniform1i(u.uCloudB, 5);
       gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, sheets[a]); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, sheets[b]);
     };
     const done = () => { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, null); };

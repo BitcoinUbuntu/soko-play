@@ -368,6 +368,13 @@
     let busy = 1, stands = false, joined = null;
     const lane = { on: false, x: 0, z: 0, wide: 1.3 };
     const setBusy = k => { busy = clamp(k); const show = Math.ceil(busy * n); for (let i = 0; i < n; i++) ranked[i].node.visible = i < show || !!ranked[i].trip; if (stands) for (const p of joined || passers) p.node.visible = false; for (const p of people) if (p.other && !p.other.node.visible) p.node.visible = false; };
+    // So many of them about as the hour has it, a few at a time and never in sight (`sees` says who might be seen), for a visitor's passing day.
+    let asked = 0;
+    const thin = (k, sees) => {
+      if (stands || (asked = (asked + 1) % 20)) return;
+      busy = clamp(k); const show = Math.ceil(busy * n); let few = 6;
+      for (let i = 0; i < n && few; i++) { const p = ranked[i], q = p.other, on = i < show && (!q || ranked.indexOf(q) < show); if (p.node.visible === on || p.trip || q?.trip || sees(p.x, p.z) || q && sees(q.x, q.z)) continue; p.node.visible = on; if (q) q.node.visible = on; few--; }
+    };
     const setEvening = on => { stands = on; for (const p of evening) p.node.visible = (on && (!p.late || !!joined) || !!p.always) && !p.out; setBusy(busy); };
     const hide = (p, out) => { p.out = out; p.node.visible = !out && (stands && (!p.late || !!joined) || !!p.always); }; // `always`: also when it is no longer that evening
     // The longest queue has taken up everybody who was walking about, and nobody else stands where it goes.
@@ -539,7 +546,7 @@
     };
     for (const p of people) { p.slow = 0; for (let i = 0; i < 12; i++) step(p, 0.05, i * 0.05, 1e4, 1e4); stand(p); }
     SK.train.crowd(people);
-    return { root, people, minds, update, setBusy, setEvening, setLong, hide, shapes: G, evening, place, grip, rides, lane, birds, beasts, little };
+    return { root, people, minds, update, setBusy, thin, setEvening, setLong, hide, shapes: G, evening, place, grip, rides, lane, birds, beasts, little };
   };
   SK.crowd = { create };
 })();

@@ -109,7 +109,7 @@
 
     // Two storeys each: the cinema at the end of its lane, the hotel with its back to the stage and its door to the station stairs, cloth near Graça, music near Mulenga, books beside the school.
     shop("cinema", -17.14, -43.4, 0, 7.76, 1.45, 3.2, { edge: true, folk: [[-1.4, -2.6, 0.2, "browse"], [1.7, -2.7, 1.5, "stand"], [2.5, -2.7, -1.5, "stand"]] }), shop("clothhouse", -31.38, -43.4, 0, 7.58, 0.92, 3.5, { edge: true, folk: [[0.3, -2.0, 0.2, "browse"]], things: [["stool-blue", 2.9, -0.7, 0, 0]] }),
-    shop("hotel", -0.435, -46.25, PI, 10.76, 2.3, 3.4, { edge: true, home: 0.6, solid: [[0, 1.01, 5.38, 2.39], [0, -1.53, 2.27, 0.17], [0, -1.98, 1.67, 0.31]], folk: [[-2.9, -2.3, 1.2, "stand"]], things: [["bicycle", 3.9, -1.9, 0, 86]] }), shop("bookshop", -28.18, 46.4, PI, 7.16, 1.29, 3.4, { edge: true, folk: [[0.2, -2.2, 0.2, "browse", true]], things: [["planter", -3.1, -1.55, 0, 0]] }),
+    shop("hotel", -0.435, -46.25, PI, 10.76, 2.3, 3.4, { edge: true, home: 4, solid: [[0, 1.01, 5.38, 2.39], [0, -1.53, 2.27, 0.17], [0, -1.98, 1.67, 0.31]], folk: [[-2.9, -2.3, 1.2, "stand"]], things: [["bicycle", 3.9, -1.9, 0, 86]] }), shop("bookshop", -28.18, 46.4, PI, 7.16, 1.29, 3.4, { edge: true, folk: [[0.2, -2.2, 0.2, "browse", true]], things: [["planter", -3.1, -1.55, 0, 0]] }),
     shop("musicshop", 46.2, -13.93, -E, 7.9, 0.95, 3.6, { edge: true, folk: [[-1.6, -1.9, 0.1, "browse"]], things: [["speakers", -3.3, -1.2, 0, 12]] }), shop("photostudio", 46.2, 21.75, -E, 6.44, 1.37, 3.4, { edge: true, folk: [[1.0, -2.2, 0.3, "stand"]], things: [["planter", 2.7, -1.62, 0, 0]] }),
 
     // The laundry on the corner where the road to the town leaves, bicycles near Mulenga, fish near Adjoa, hats by the bookshop; electrics, low, where the
@@ -284,7 +284,7 @@
     ["curves", -44.5, 56, PI], ["condo", -29.5, 53.4, PI], ["narrow", -15.8, 56.8, PI], ["gallery", 19.5, 59, PI], ["arches", 39.5, 62.5, -PI * 0.955], ["arches", -40.6, -67, 0], ["eaves", 15.2, -72.5, 0],
     ["crown", 83, -24, -E], ["pyramid", 80, -3, -E], ["glass", 1.5, 82, PI], ["washing", 37, 84, PI], // the skyline: tall ones in a second row
     ["arches", -57, 55, E * 1.5], ["rising", 59, 60, -E * 1.5], // the two southern corners
-  ].map(([name, x, z, yaw]) => ({ at: [x, z], yaw, edge: true, home: 0.5, things: [["flats-" + name, 0, 0, 0, 0]] })); // home: so many of its windows are lit at night
+  ].map(([name, x, z, yaw]) => ({ at: [x, z], yaw, edge: true, home: ["crown", "pyramid", "glass"].includes(name) ? 5 : 4, things: [["flats-" + name, 0, 0, 0, 0]] })); // home: people live there (4) or work there (5), which says when its windows are lit
   PLACES.push(...FLATS);
   // How far each reaches from its place: left, right, behind, in front.
   const REACH = { eaves: [7, 8.3, 9.4, 1], gallery: [7.6, 7.6, 7.6, 0.3], long: [11.1, 11.1, 8.7, 2.8], curves: [5.1, 5.1, 8.8, 1.7], arches: [7.9, 7.9, 9, 1.9], condo: [9.1, 9.1, 9.2, 0.7], round: [6.5, 6.5, 10.1, 1.1], narrow: [4, 4, 10.1, 1.3], brick: [7.6, 6.9, 9.1, 0.4], screens: [8.1, 8.1, 8.1, 0.1], drum: [5.5, 5.5, 10.9, 0.1], rising: [6.2, 5.7, 8, 1.6], pyramid: [9.6, 9.3, 12.3, 0], crown: [9.5, 9.5, 13, 0], glass: [9.9, 9.9, 11.6, 0.6], washing: [6.4, 6.4, 10.4, 0.4] };
@@ -335,12 +335,12 @@
     return s;
   };
 
-  // Somebody is home: so many of a building's windows (`share`) get glow 4, glass by day and lamplight at night. Panes side by side are one window. Every
+  // Every window gets a glow of its own, 4 at home or 5 at an office (`kind`) and a number behind the point: ink.js lights it by the hour. Panes side by side are one window. Every
   // building has its own pattern, also when the same shape stands there twice.
-  const GLASS = ["#4e7890", "#86aebf"].map(h => number(h).join()), windows = new Map();
-  const panes = g => {
+  const GLASS = ["#4e7890", "#86aebf"].map(h => number(h).join()), LAMP = number("#f2d08a").join(), PANE = number("#4e7890").map(v => v / 255), windows = new Map();
+  const panes = (g, painted) => { // painted: the panes the model shows as always lit go by the hour too
     const d = g.data, n = d.length / F, up = Array.from({ length: n }, (_, i) => i), top = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
-    const glass = i => GLASS.includes([6, 7, 8].map(a => Math.round(d[i * F + a] * 255)).join()), is = up.map(glass), found = new Map();
+    const glass = i => { const c = [6, 7, 8].map(a => Math.round(d[i * F + a] * 255)).join(); return GLASS.includes(c) || painted && c === LAMP; }, is = up.map(glass), found = new Map();
     for (let t = 0; t < g.index.length; t += 3) { const [a, b, c] = g.index.subarray(t, t + 3); if (is[a]) { up[top(a)] = top(b); up[top(b)] = top(c); } }
     for (let i = 0; i < n; i++) if (is[i]) {
       const k = top(i); let b = found.get(k); if (!b) found.set(k, b = { lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], all: [] });
@@ -353,9 +353,11 @@
     }
     return out;
   };
-  const athome = (name, g, share, rnd) => {
-    if (!windows.has(name)) windows.set(name, panes(g));
-    const data = g.data.slice(); for (const w of windows.get(name)) if (rnd() < share) for (const i of w.all) data[i * F + 9] = 4;
+  const athome = (name, g, kind, rnd) => {
+    if (!windows.has(name)) windows.set(name, panes(g, !/church|mosque/.test(name))); // those two keep their lamps, so that the town is known by them at night
+    const data = g.data.slice(), all = windows.get(name), turn = all.map((_, i) => i); // the numbers are dealt out evenly, or one side gets all the early ones
+    for (let i = turn.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [turn[i], turn[j]] = [turn[j], turn[i]]; }
+    for (const [i, w] of all.entries()) { const own = kind + (turn[i] + rnd()) / all.length * 0.98; for (const i of w.all) { if (data[i * F + 9]) data.set(PANE, i * F + 6); data[i * F + 9] = own; } }
     return G.bounds(data, g.index);
   };
 

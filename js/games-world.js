@@ -36,7 +36,7 @@
       solid: [[0, 0, 0.36, 0.30], [0.05, 1.42, 0.84, 0.24], ring(0, 0.62, 0.24), ring(-0.98, 0.10, 0.34), ring(0.98, 0.20, 0.26), ring(-0.86, 0.86, 0.26)],
       hosts: [[0, 0.62, "shark", "shark"], [-0.98, 0.10, "auntie", "auntie"], [0.98, 0.20, "office", "office"], [-0.86, 0.86, "student", "student"]] },
   ];
-  const BETS = { achi: [10, 2], mora: [20, 2], yote: [20, 2], spar: [10, 4] }; // Ooga bucks that everybody puts in, and how many play: the winner takes the pot (Glenn): 20, 40, 40 and 40
+  const BETS = { achi: [10, 2], mora: [20, 2], yote: [20, 2], spar: [9, 4, 3] }; // Ooga bucks that everybody puts in, and how many play: the winner takes the pot (Glenn): 20, 40 and 40. Spar has no pot: after every hand the other three each pay the winner 3 a point, so 9 is the most anybody can lose
   const WAITING = []; // games whose table does not stand in the market yet
   SK.games = { points: { achi, mora, yote }, TOP, places: places.filter(p => !WAITING.includes(p.game)), BETS };
 })();
