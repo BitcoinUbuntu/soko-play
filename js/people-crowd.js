@@ -3,53 +3,25 @@
 // the animals, who were here first.
 (() => {
   "use strict";
-  const SK = window.SK, { node, add, hex, clamp, lerp, smooth, damp, turn, random, span } = SK.math, C = SK.clay, T = SK.tailor, F = SK.faces;
+  const SK = window.SK, { node, add, hex, clamp, lerp, smooth, damp, turn, random, span } = SK.math, C = SK.clay, T = SK.tailor, L = SK.looks;
   const { clay, curve, steps, loft, mix, shade, SKIN, HEADSKIN, HAIR, INK } = C, PI = Math.PI;
   // Metres from the eye: where the detail ends, where people do, their shadows, what they push and ride, and the animals.
   // Only a phone saves work here: on a computer nobody and nothing changes or vanishes for being far away.
   const WAIST = 0.93, [NEAR, GONE, SHADE, THINGS, BEASTS] = SK.math.PHONE ? [13, 58, 36, 45, 30] : Array(5).fill(Infinity);
 
   // ================= Shapes =================
-  const SKINS = ["#8d5535", "#5c3725", "#7a472e", "#a36a45", "#4a2d20", "#6b3f2a", "#935b3c"];
   let shapes = null;
   const build = () => {
     const g = {}, W = C.zone(C.AU, C.LOW, C.TOP, 0.62);
-    // Faces: one painting each, skin and all, so a head's colour is a place on the sheet.
-    const lipOf = (s, k) => mix(s, k, 0.45);
-    g.faces = [];
-    SKINS.forEach((skin, i) => {
-      const m = { skin, whole: true, age: [0, 0.2, 0.7, 0.1, 0.35, 0.85, 0.15][i], brow: { color: [2, 5].includes(i) ? "#8d8590" : "#22161d", thick: 5 + i % 3 * 0.6, arch: 1.6 }, eye: { w: 15.6, tilt: i % 2 ? 0.2 : 0.9 }, nose: { w: 1.02 + (i % 3) * 0.05 }, lip: { full: 0.95 } };
-      if (i === 1 || i === 3 || i === 5) { const k = i === 5 ? "#cfc7cf" : mix(skin, "#1d1220", 0.8); m.beardArt = (c, l, q) => { C.blob(c, [[-68, 74], [-44, 48], [-26, 32], [0, 38], [26, 32], [44, 48], [68, 74], [70, 0], [-70, 0]], k); C.blob(c, [[-28, 60], [-20, 72], [0, 77], [20, 72], [28, 60], [14, 66], [0, 68], [-14, 66]], k); }; }
-      const w = { skin, whole: true, age: [0, 0.1, 0.55, 0, 0.3, 0.75, 0.1][i], brow: { color: [2, 5].includes(i) ? "#77707c" : "#2b1a20", thick: 3.6, arch: 3.8, y: 17 }, eye: { w: 16.2, tilt: 1.5, open: 1.04, lash: 1 }, nose: { w: 0.96 }, lip: { full: 1, color: lipOf(skin, ["#b0323f", "#8c2f3c", "#93453c", "#c2493f", "#8f1f3f", "#7e3838", "#a8433f"][i]) } };
-      for (const [f, look, mouth] of [[m, ["neutral", "happy", "neutral", "happy", "wary", "neutral", "happy"][i], ["neutral", "smile", "neutral", "smirk", "neutral", "neutral", "smile"][i]], [w, ["happy", "neutral", "neutral", "happy", "neutral", "happy", "wary"][i], ["smile", "neutral", "smirk", "smirk", "neutral", "smile", "neutral"][i]]]) g.faces.push({ skin: hex(skin), p: C.paintZone(W, skin, q => F.wholeFace(q, f, look, mouth)) });
-    });
-    const face0 = g.faces[0].p, uv = C.zoneUv(W, face0);
-    for (const f of g.faces) f.shift = [f.p.u0 - face0.u0, f.p.v0 - face0.v0];
+    // Faces: one painting each, skin and all, so a head's colour is a place on the sheet. What they look like is in js/people-looks.js.
+    L.paintFaces(W, g.looks = {}); const uv = C.zoneUv(W, g.looks.m[0].p);
     const half = [0.07, 0.15, 0.25, 0.40, 0.55, C.AU, 1.05, 1.5, 2.1, 2.7, PI], us = [...half.map(v => -v).reverse(), 0, ...half], vs = [0, 0.02, C.LOW, 0.12, 0.17, 0.215, C.SPLIT, 0.325, 0.35, 0.40, 0.47, 0.53, 0.58, 0.64, C.TOP, 0.80, 0.88, 0.95, 0.985, 1];
-    const head = s => { const H = C.headShape(s), c = clay(); c.surf({ at: H, smoothAt: H.calm, us, vs, vMin: 0, vMax: 1, under: true, uv, id: HEADSKIN }); for (const m of [-1, 1]) c.surf({ at: (a, v, out) => { const q = v * PI; out[0] = m * 0.100 + Math.sin(a) * Math.sin(q) * 0.012; out[1] = 0.142 - Math.cos(q) * 0.033; out[2] = -0.012 + Math.cos(a) * Math.sin(q) * 0.021; return out; }, nu: 7, nv: 5, vMin: 0, vMax: 1, uv: (a, v, out) => uv(3, 0.5, out), id: HEADSKIN }); return { H, geometry: c.done() }; };
-    const hm = head({ jaw: 1.02, noseW: 1.05 }), hf = head({ jaw: 0.90, chin: 0.88, cheek: 1.06, noseW: 0.96, noseH: 0.92, brow: 0.6 });
-    g.headM = hm.geometry; g.headF = hf.geometry;
+    const head = s => { const H = C.headShape(s), c = clay(); c.surf({ at: H, smoothAt: H.calm, us, vs, vMin: 0, vMax: 1, under: true, uv, id: HEADSKIN }); for (const m of [-1, 1]) c.surf({ at: (a, v, out) => { const q = v * PI; out[0] = m * 0.100 + Math.sin(a) * Math.sin(q) * 0.012; out[1] = 0.142 - Math.cos(q) * 0.033; out[2] = -0.012 + Math.cos(a) * Math.sin(q) * 0.021; return out; }, nu: 7, nv: 4, vMin: 0, vMax: 1, uv: (a, v, out) => uv(3, 0.5, out), id: HEADSKIN }); return { H, geometry: c.done() }; };
     // The neck is a piece of its own and stays upright in the shirt: fast to the head, it swung out through the back of the collar whenever somebody looked down. It goes on up inside the skull, so that no gap opens at the nape.
-    { const c = clay(); c.surf({ at: loft({ w: [[-0.09, 0.062], [0.05, 0.049], [0.09, 0.040]], f: [[-0.09, 0.058], [0.05, 0.048], [0.09, 0.040]], z: [[-0.09, -0.012], [0.05, -0.004], [0.09, 0.002]] }), nu: 10, vs: [-0.09, -0.03, 0.05, 0.09], uv: (a, v, out) => uv(3, 0.5, out), id: SKIN }); g.neck = c.done(); }
-    const H = hm.H, HV = [0, 0.08, 0.2, 0.36, 0.55, 0.74, 0.9, 0.97, 1], HU = steps(-PI, PI, 24);
-    const cap = (o) => { const c = clay(); T.hair(c, H, { us: HU, vs: HV, color: "#ffffff", ...o }); return c; };
-    g.hair = {
-      crop: cap({ line: T.hairline({}), off: 0.009, rough: 0.001 }).done(),
-      afro: cap({ line: T.hairline({ front: 0.79 }), off: 0.050, rough: 0.0055, curl: 0.8, edge: 0.30 }).done()
-    };
-    { const c = cap({ line: T.hairline({ front: 0.79 }), off: 0.010 }); for (let i = 0; i < 9; i++) { const a = lerp(1.25, PI * 2 - 1.25, i / 8), p = H(a, 0.42, [0, 0, 0], 0.008); c.tube({ path: [p, [p[0] * 1.12, p[1] - 0.09, p[2] * 1.10 - 0.012], [p[0] * 1.10, p[1] - 0.22, p[2] * 1.06 - 0.020]], r: [0.013, 0.013, 0.008], sides: 5, color: "#ffffff", id: 30 + i % 3 }); } g.hair.braids = c.done(); }
-    { const c = cap({ line: T.hairline({ front: 0.79 }), off: 0.010 }); c.ball({ r: 0.055, at: [0, 0.325, -0.045], scale: [1, 0.9, 1], sides: 12, rings: 7, color: "#ffffff", id: 31 }); g.hair.bun = c.done(); }
-    g.wear = {};
-    { const c = clay(); T.headscarf(c, H, { color: "#ffffff", trim: "#c9c2c9", front: 0.78, back: 0.28, folds: [[[-1.2, 0.1], [-0.8, 0.42], [-0.2, 0.7]], [[1.3, 0.08], [0.9, 0.4], [0.4, 0.66]]] }); g.wear.scarf = c.done(); }
-    { const c = clay(); T.band(c, H, { front: 0.82, back: 0.44, width: 0.17, off: 0.012, bulge: 0.018, color: "#ffffff", nu: 22, id: 101 }); T.band(c, H, { front: 0.92, back: 0.58, width: 0.16, off: 0.016, bulge: 0.020, color: "#d8d0d8", nu: 22, id: 102 }); c.surf({ at: (a, v, out) => { const k = lerp(0.092, 0.135, v); out[0] = Math.sin(a) * (k + Math.sin(a * 6) * 0.008 * v); out[1] = 0.235 + v * 0.13 + Math.abs(Math.sin(a)) * 0.02 * v; out[2] = -0.030 + Math.cos(a) * k * 0.72 - v * 0.03; return out; }, nu: 24, nv: 3, color: "#ffffff", id: 103 }); c.surf({ at: (a, v, out) => { const q = 1 - v; out[0] = Math.sin(a) * (0.135 + Math.sin(a * 6) * 0.008) * q; out[1] = 0.365 + Math.abs(Math.sin(a)) * 0.02 * q - v * 0.03; out[2] = -0.060 + Math.cos(a) * 0.097 * q; return out; }, nu: 18, nv: 2, color: "#a49ca6", id: 104 }); g.wear.wrap = c.done(); }
-    { const c = clay(), K = (a, v, out) => { H(a, 0.755 + 0.03 * Math.cos(a), out, 0.011, 0); const k = lerp(1, 0.94, v); out[0] *= k; out[2] *= k; out[1] += v * 0.07; return out; }; c.surf({ at: K, us: steps(-PI, PI, 20), vs: [0, 0.5, 1], color: "#ffffff", id: 105 }); c.surf({ at: (a, v, out) => { K(a, 1, out); const q = Math.cos(v * PI / 2); out[0] *= q; out[2] *= q; out[1] += Math.sin(v * PI / 2) * 0.035; return out; }, us: steps(-PI, PI, 20), vs: [0, 0.35, 0.7, 1], color: "#ffffff", id: 105 });
-      c.surf({ at: (a, v, out) => { K(a, 0.05, out); out[0] *= 1 + v * 0.10; out[2] += v * 0.085; out[1] -= v * 0.020 + v * Math.abs(a) * 0.012; return out; }, us: steps(-1.15, 1.15, 8), vs: [1, 0.5, 0], color: "#e2dbe0", both: true, id: 106 }); g.wear.cap = c.done(); }
-    { const c = clay(), K = (a, v, out) => { H(a, 0.79, out, 0.013, 0); const k = lerp(1, 0.84, v); out[0] *= k; out[2] *= k; out[1] += v * 0.085; return out; }; c.surf({ at: K, us: steps(-PI, PI, 20), vs: [0, 0.6, 1], color: "#ffffff", id: 107 }); c.surf({ at: (a, v, out) => { K(a, 1, out); out[0] *= 1 - v; out[2] *= 1 - v; out[1] += 0.010 * v; return out; }, us: steps(-PI, PI, 20), vs: [0, 0.6, 1], color: "#ffffff", id: 107 }); c.surf({ at: (a, v, out) => { K(a, 0, out); const r = 1 + v * 0.75; out[0] *= r; out[2] *= r; out[1] -= v * 0.012; return out; }, us: steps(-PI, PI, 24), vs: [1, 0.5, 0], color: "#ffffff", both: true, id: 108 }); c.stroke({ at: K, pts: steps(-PI, PI, 12).map(a => [a, 0.14]), w: 0.026, w0: 1, w1: 1, color: "#5a3040", id: 109, steps: 1 }); g.wear.straw = c.done(); }
-    // A long scarf over head and shoulders.
-    { const c = clay(), hood = (a, v, out) => { const lo = v < 0.5; if (!lo) { const q = (v - 0.5) * 2; H(a, lerp(0.30, 1, q), out, 0.016, 0); } else { const q = 1 - v * 2, k = Math.cos(a); H(a, 0.30, out, 0.016, 0); const x = Math.sin(a) * 0.20, z = k * 0.145; out[0] = lerp(out[0], x, smooth(0, 1, q)); out[2] = lerp(out[2], z, smooth(0, 1, q)); out[1] = lerp(0.09, -0.145 + Math.abs(Math.sin(a)) * 0.05, q); } return out; };
-      const open = a => Math.abs(a) < 0.80; c.surf({ at: (a, v, out) => { hood(a, v, out); return out; }, us: steps(-PI, PI, 32).map(v => v), vs: [0, 0.15, 0.3, 0.42, 0.5, 0.58, 0.68, 0.78, 0.86, 0.93, 0.98, 1], vMin: 0, vMax: 1, skip: (a, v0, b, v1) => open((a + b) / 2) && v0 > 0.41 && v1 < 0.87, color: "#ffffff", both: true, id: 110 }); g.wear.hood = c.done(); }
+    { const c = clay(); c.surf({ at: loft({ w: [[-0.09, 0.062], [0.05, 0.049], [0.09, 0.040]], f: [[-0.09, 0.058], [0.05, 0.048], [0.09, 0.040]], z: [[-0.09, -0.012], [0.05, -0.004], [0.09, 0.002]] }), nu: 10, vs: [-0.09, -0.03, 0.05, 0.09], uv: (a, v, out) => uv(3, 0.5, out), id: HEADSKIN }); g.neck = c.done(); }
+    { const c = clay(); T.hair(c, C.headShape({ jaw: 1.02, noseW: 1.05 }), { us: steps(-PI, PI, 24), vs: [0, 0.08, 0.2, 0.36, 0.55, 0.74, 0.9, 0.97, 1], color: "#ffffff", line: T.hairline({}), off: 0.009, rough: 0.001 }); g.hair = { crop: c.done() }; g.wear = {}; }
 
-    // ---- Cloth: eight prints of one size; a tint colours the pale parts ----
+    // ---- Cloth: prints of one size; a tint colours the pale parts. By number the first eight, by name those of js/people-looks.js ----
     const P = 92, tiles = [];
     const print = d => tiles.push(C.print(P, "#ffffff", d));
     print(() => {});
@@ -60,7 +32,8 @@
     print(c => { for (const [x, y] of [[25, 25], [75, 75], [75, 25], [25, 75]]) { c.fillStyle = x === y ? "#33214a" : "#f0a02e"; c.beginPath(); c.moveTo(x, y - 20); c.quadraticCurveTo(x + 17, y, x, y + 20); c.quadraticCurveTo(x - 17, y, x, y - 20); c.fill(); c.fillStyle = "#ffffff"; c.fillRect(x - 1.5, y - 13, 3, 26); } });
     print(c => { c.fillStyle = "#33214a"; for (const [x, y] of [[0, 0], [50, 50], [100, 0], [0, 100], [100, 100]]) { c.beginPath(); c.arc(x, y, 17, 0, 7); c.fill(); } c.fillStyle = "#ffffff"; for (const [x, y] of [[0, 0], [50, 50], [100, 0], [0, 100], [100, 100]]) { c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); } });
     print(c => { c.fillStyle = "#2b1d40"; for (const y of [0, 50]) c.fillRect(0, y + 6, 100, 7); c.fillStyle = "#e8432e"; for (const y of [0, 50]) for (const x of [0, 25, 50, 75]) { c.beginPath(); c.moveTo(x + 2, y + 40); c.lineTo(x + 12.5, y + 19); c.lineTo(x + 23, y + 40); c.fill(); } });
-    g.prints = tiles.map(t => [t.patch.u0 - tiles[0].patch.u0, t.patch.v0 - tiles[0].patch.v0]);
+    const names = Object.keys(L.PRINTS); for (const k of names) print(L.PRINTS[k]);
+    g.prints = Object.fromEntries(tiles.map((t, i) => [i < 8 ? i : names[i - 8], [t.patch.u0 - tiles[0].patch.u0, t.patch.v0 - tiles[0].patch.v0]]));
     const tile = tiles[0], TT = { patch: tile.patch, per: 5, rows: 4 };
     // The hem hangs clear of the thighs: a knee that comes forward stays under it.
     const hem = B => (a, y, out) => { B(a, y, out); out[2] *= 1 + 0.20 * smooth(-0.06, -0.21, y); return out; };
@@ -69,13 +42,7 @@
     const dress = (B, from = -0.21, more) => { const c = clay(); around(c, B, 0.425, 0.022, "#cfc4cd", 67); if (from < -0.1) around(c, B, from + 0.024, 0.005, "#a396a3", 68); more?.(c); c.surf({ at: B, us: steps(-PI, PI, 20), vs: [-0.21, -0.12, -0.03, 0.06, 0.15, 0.24, 0.31, 0.37, 0.41, 0.44].filter(y => y >= from), tile: TT, id: 60 }); return c.done(); };
     const small = (o) => T.torso(o);
     g.shirt = dress(hem((a, y, out) => small.m ? small.m(a, y, out) : (small.m = T.torso({ ch: 1.04, sh: 1.04, wa: 1.08, hp: 1.20 }))(a, y, out)));
-    // A shirt with a breast pocket goes under a collar; without one it may be a football shirt with two bands across the chest.
-    const wide = (a, y, out) => small.m(a, y, out); g.shirtPocket = dress(hem(wide), -0.21, c => { T.pocket(c, small.m, 0.60, 0.235, { color: "#f2ecf1", trim: "#b3a6b2", id: 77 }); around(c, small.m, 0.318, 0.004, "#b9acb8", 68); });
-    g.shirtBands = dress(hem(wide), -0.21, c => { around(c, small.m, 0.205, 0.040, "#5f5270", 69); around(c, small.m, 0.150, 0.014, "#5f5270", 69); });
-    const fB = T.torso({ ch: 0.94, sh: 0.92, wa: 1.0, hp: 1.05, bust: 0.026 }); g.blouse = dress(hem((a, y, out) => fB(a, y, out)));
-    // Under a skirt the blouse is tucked in: from the waist down it draws in, so it can't come through the cloth.
-    g.tucked = dress((a, y, out) => { fB(a, y, out); const k = lerp(1, 0.80, smooth(0.05, -0.06, y)); out[0] *= k; out[2] *= k; return out; }, -0.05);
-    const mB = T.torso({ ch: 1.04, sh: 1.04, wa: 1.08, hp: 1.20 });
+    const fB = T.torso({ ch: 0.94, sh: 0.92, wa: 1.0, hp: 1.05, bust: 0.026 });
     // A baby tied on her back, after photographs from Tanzania, Mozambique and Benin: the cloth holds it from the nape to the bottom, draws together under her arms into folds and is knotted above her breasts. The legs sit astride her waist and come out below the knee.
     { const c = clay(), at = (a, v, out) => {
         const A = Math.abs(a), b = smooth(0.9, 2.9, A), k = smooth(lerp(1.45, 2.05, v), lerp(2.75, 3.05, v), A) * (v < 0.36 ? Math.sqrt(1 - ((0.36 - v) / 0.40) ** 2) : 1 - 0.40 * smooth(0.45, 1, v)), knee = Math.exp(-(((A - 1.95) / 0.38) ** 2) - ((v - 0.22) / 0.25) ** 2);
@@ -89,46 +56,30 @@
       g.sling = c.done(); }
     { const c = clay(); c.ball({ r: 0.062, at: [0, 0.262, -0.178], scale: [1.10, 0.62, 0.80], sides: 10, rings: 6, color: "#ffffff", id: 66 }); g.babytop = c.done(); }
     g.babyleg = [1, -1].map(m => { const c = clay(), id = SKIN; c.tube({ path: [[-m * 0.045, 0.030, -0.030], [-m * 0.018, 0.014, -0.010], [m * 0.004, -0.012, 0.000], [m * 0.014, -0.052, 0.006], [m * 0.019, -0.092, 0.010], [m * 0.020, -0.112, 0.012]], r: [0.028, 0.031, 0.032, 0.031, 0.022, 0.021], sides: 10, color: "#ffffff", id }); c.ball({ r: 0.026, at: [m * 0.024, -0.120, 0.036], scale: [0.92, 0.70, 1.75], sides: 9, rings: 6, color: "#ffffff", id }); return c.done(); });
-    // An apron, a jacket front and a collar: trim that goes over either top.
-    { const c = clay(); T.apron(c, T.torso({ ch: 1.06, sh: 1.0, wa: 1.08, hp: 1.12, bust: 0.022 }), { color: "#ffffff", trim: "#8d8790", y0: -0.42, off: 0.016 }); g.apron = c.done(); }
-    { const c = clay(); T.collar(c, { color: "#ffffff", gap: 0.3 }); T.placket(c, mB, { color: "#efe9ee", buttons: [0.0, 0.12, 0.24, 0.345], y0: -0.2, button: "#3a3040" }); c.group({ at: [0, -0.02, 0] }, q => 0); g.collar = c.done(); }
-    { const S = loft({ w: [[-0.70, 0.232], [-0.43, 0.205], [-0.12, 0.182], [0.055, 0.153]], f: [[-0.70, 0.208], [-0.43, 0.167], [-0.12, 0.142], [0.055, 0.120]], b: [[-0.70, 0.212], [-0.43, 0.176], [-0.12, 0.156], [0.055, 0.119]], fold: (a, y) => Math.sin(a * 7) * 0.011 * clamp(-y * 2.2 - 0.2) }), c = clay(), cloth = { patch: tile.patch, per: 5, rows: 3 };
+    { const S = loft({ w: [[-0.70, 0.232], [-0.43, 0.205], [-0.12, 0.182], [0.055, 0.153]], f: [[-0.70, 0.208], [-0.43, 0.167], [-0.12, 0.142], [0.055, 0.120]], b: [[-0.70, 0.212], [-0.43, 0.176], [-0.12, 0.156], [0.055, 0.119]], fold: (a, y) => Math.sin(a * 7) * 0.011 * clamp(-y * 2.2 - 0.2) }), cloth = { patch: tile.patch, per: 5, rows: 3 };
       const band = c => c.surf({ at: (a, v, out) => S(a, lerp(0.026, 0.060, v), out, v > 0 && v < 1 ? 0.006 : -0.012), us: steps(-PI, PI, 24), vs: [0, 0.2, 0.8, 1], color: "#c9bfc6", id: 62 });
-      c.surf({ at: S, us: steps(-PI, PI, 30), vs: steps(-0.68, 0.055, 12), tile: cloth, id: 61 }); band(c);
-      // A wrapped cloth: its border runs round the foot, and its free edge comes down the front.
-      around(c, S, -0.655, 0.020, "#857688", 69, 30); around(c, S, -0.628, 0.006, "#857688", 69, 30); c.stroke({ at: S, pts: steps(0.05, -0.64, 5).map((y, i) => [0.42 + i * 0.045, y]), w: 0.006, w0: 1, w1: 1, color: "#8f8192", steps: 1, id: 69 }); g.skirt = c.done();
       // Sitting: over the lap to the knees, then down. Each ring is a middle [y, z], half its width, half its depth, and how far it is tipped forward.
       const L = [[0.055, 0, 0.153, 0.1195, 0], [-0.03, 0, 0.170, 0.135, 0.12], [-0.075, 0.055, 0.180, 0.142, 0.75], [-0.100, 0.17, 0.182, 0.105, 1.45], [-0.112, 0.30, 0.180, 0.096, 1.52], [-0.122, 0.405, 0.176, 0.092, 1.40], [-0.160, 0.455, 0.172, 0.088, 0.75], [-0.235, 0.468, 0.170, 0.088, 0.12], [-0.33, 0.466, 0.176, 0.092, 0], [-0.43, 0.462, 0.184, 0.098, 0]], l = clay();
       const lap = (a, i, out) => { const [y, z, w, d, tip] = L[Math.round(i)], k = Math.cos(a) * d + Math.sin(a * 5 + 1) * 0.005 * clamp(i / 3 - 1); out[0] = Math.sin(a) * w; out[1] = y + Math.sin(tip) * k; out[2] = z + Math.cos(tip) * k; return out; };
       l.surf({ at: (a, v, out) => lap(a, L.length - 1 - v, out), us: steps(-PI, PI, 24), vs: L.map((_, i) => i), tile: cloth, id: 61 }); band(l); g.lap = l.done(); }
     { const U = T.limb([[-0.285, 0.050], [-0.20, 0.058], [-0.08, 0.063], [0, 0.060], [0.03, 0.045], [0.046, 0]]), c = clay(); c.surf({ at: U, us: steps(-PI, PI, 10), vs: [-0.258, -0.12, -0.03, 0.024, 0.046], tile: { patch: tile.patch, per: 5, rows: 4 }, id: 60 }); around(c, U, -0.240, 0.005, "#a396a3", 68, 10, 0.002); g.sleeve = c.done(); }
-    // A forearm with its hand, left and right: at rest, closed round something that runs forward, over a bar that runs across, flat behind a phone, and open, put up for all to see.
-    g.fore = Object.fromEntries(["rest", "fist", "bar", "phone", "open"].map(kind => [kind, [1, -1].map(m => {
-      const c = clay(), L = T.limb([[-0.25, 0.026], [-0.10, 0.040], [0, 0.044], [0.026, 0.036], [0.045, 0]]), tube = (path, r, id) => c.tube({ path, r, sides: 5, color: "#ffffff", id }), bar = kind === "bar", fist = kind === "fist", phone = kind === "phone", open = kind === "open";
-      c.surf({ at: L, us: steps(-PI, PI, 9), vs: [-0.25, -0.10, 0, 0.026, 0.045], color: "#ffffff", id: SKIN });
-      c.ball({ r: 0.040, at: [0, -0.293, bar ? 0.006 : 0.002], scale: bar ? [0.95, 1.15, 0.45] : [0.45, 1.15, 0.95], sides: 8, rings: 5, color: "#ffffff", id: SKIN });
-      for (let i = 0; i < 4; i++) {
-        const w = (1.5 - i) * 0.0185, d = Math.abs(i - 1.3) * 0.006;
-        if (bar) tube([[w, -0.316, 0.010], [w, -0.345, 0.004], [w, -0.352, -0.024], [w, -0.330, -0.042], [w, -0.318, -0.040]], [0.0115, 0.0112, 0.0105, 0.0095, 0.002], SKIN + 1 + i);
-        else if (fist) tube([[0, -0.316, w], [-m * 0.008, -0.345, w], [-m * 0.034, -0.348, w], [-m * 0.046, -0.324, w], [-m * 0.040, -0.312, w]], [0.0115, 0.0112, 0.0105, 0.0095, 0.002], SKIN + 1 + i);
-        else if (open) tube([[0, -0.316, w], [0, -0.347, w * 1.18], [-m * 0.002, -0.378 + d, w * 1.36], [-m * 0.006, -0.402 + d, w * 1.50]], [0.0115, 0.0110, 0.0098, 0.003], SKIN + 1 + i);
-        else if (phone) tube([[0, -0.316, w], [m * 0.002, -0.344, w * 0.98], [m * 0.001, -0.366 + d, w * 0.94], [-m * 0.007, -0.384 + d, w * 0.88]], [0.0115, 0.0110, 0.0100, 0.003], SKIN + 1 + i);
-        else tube([[0, -0.318, w], [-m * 0.004, -0.346, w * 1.02], [-m * 0.016, -0.370 + d, w], [-m * 0.031, -0.382 + d, w * 0.96]], [0.0115, 0.0110, 0.0095, 0.003], SKIN + 1 + i);
-      }
-      if (bar) tube([[-m * 0.026, -0.280, 0.004], [-m * 0.042, -0.306, -0.012], [-m * 0.036, -0.326, -0.036]], [0.013, 0.0125, 0.003], SKIN + 5);
-      else if (fist) tube([[-m * 0.004, -0.278, 0.026], [-m * 0.024, -0.306, 0.040], [-m * 0.044, -0.330, 0.030]], [0.013, 0.0125, 0.003], SKIN + 5);
-      else if (open) tube([[0, -0.272, 0.022], [-m * 0.006, -0.296, 0.050], [-m * 0.012, -0.318, 0.066]], [0.013, 0.0122, 0.003], SKIN + 5);
-      else if (phone) tube([[0, -0.268, 0.024], [-m * 0.012, -0.292, 0.047], [-m * 0.031, -0.318, 0.044], [-m * 0.041, -0.328, 0.024]], [0.013, 0.0125, 0.0115, 0.003], SKIN + 5);
-      else tube([[0, -0.275, 0.026], [-m * 0.008, -0.310, 0.046], [-m * 0.018, -0.336, 0.046]], [0.013, 0.0125, 0.003], SKIN + 5);
-      return c.done();
-    })]));
+    // A forearm with its hand, left and right, one skin (js/people-hands.js): at rest, closed round something that runs forward, over a bar that runs across, flat behind a phone, open, put up for all to see, and laid on a knee or a table.
+    g.fore = Object.fromEntries(["rest", "fist", "bar", "phone", "open", "flat"].map(kind => [kind, [1, -1].map(m => clay().take(SK.hands(kind, m, SKIN)).done())]));
     { const c = clay(); c.surf({ at: T.limb([[-0.46, 0.063], [-0.25, 0.069], [-0.13, 0.056], [-0.05, 0.050], [0.08, 0.045], [0.12, 0]]), us: steps(-PI, PI, 10), vs: [-0.42, -0.25, -0.13, -0.05, 0.08, 0.12], color: "#ffffff", id: 95 }); g.thigh = c.done(); }
     // Shoes are shapes of their own, so that a foot can bend at the ankle: that is where they begin.
     const foot = (c, k, sole) => { c.ball({ r: 0.052, at: [0, -0.020, 0.075], scale: [0.88, 0.78, 1.75], sides: 8, rings: 5, color: k, id: 91 }); c.box({ size: [0.095, 0.028, 0.255], bevel: 0.03, at: [0, -0.049, 0.04], color: sole, id: 90 }); };
     { const c = clay(); c.surf({ at: T.limb([[-0.36, 0.058], [-0.15, 0.062], [0, 0.063], [0.05, 0.055], [0.07, 0]]), us: steps(-PI, PI, 10), vs: [-0.355, -0.15, 0, 0.05, 0.07], color: "#ffffff", id: 95 }); around(c, T.limb([[-0.36, 0.058], [-0.15, 0.062]]), -0.332, 0.034, "#d9d0da", 96, 10, 0.004); g.shin = c.done(); }
     { const c = clay(); foot(c, "#4a3a44", "#c9c0b8"); g.shoe = c.done(); }
-    { const c = clay(); c.surf({ at: T.limb([[-0.38, 0.030], [-0.12, 0.046], [0, 0.045], [0.05, 0]]), us: steps(-PI, PI, 9), vs: [-0.38, -0.25, -0.12, 0, 0.05], color: "#ffffff", id: SKIN }); g.bare = c.done(); }
-    { const c = clay(); foot(c, "#ffffff", "#5a4038"); c.tube({ path: [[-0.043, -0.035, 0.09], [0, 0.019, 0.10], [0.043, -0.035, 0.09]], r: 0.009, sides: 4, color: "#5a4038", id: 92 }); g.sandal = c.done(); }
+    { const c = clay(); c.surf({ at: T.limb([[-0.38, 0.030], [-0.12, 0.046], [0, 0.045], [0.05, 0]]), us: steps(-PI, PI, 9), vs: [-0.348, -0.25, -0.12, 0, 0.05], color: "#ffffff", id: SKIN }); g.bare = c.done(); }
+    // A sandal, left and right: a whole foot with its toes, a sole in the shape of it, and a strap laid over it (js/people-hands.js).
+    g.sandal = [1, -1].map(m => {
+      const c = clay().take(SK.hands("foot", m, SKIN)), S = SK.strap, n = S[0].length - 1;
+      // Seen from above the sole is narrow at the heel and the waist, wide at the ball, and longer on the side of the big toe.
+      const edge = (a, k, y, out) => { const z = Math.cos(a), w = 0.0465 + 0.0060 * Math.sin(z * 2.2 - 0.4); out[0] = m * (0.0065 + Math.sign(Math.sin(a)) * Math.pow(Math.abs(Math.sin(a)), 0.72) * w * k - 0.010 * Math.max(0, z) ** 3); out[1] = y; out[2] = 0.049 + z * (0.114 + 0.003 * k) * k; return out; };
+      c.surf({ at: (a, v, out) => edge(a, [0, 1, 1.02, 0][Math.round(v)] ?? 0, v < 1.5 ? -0.062 : -0.0352, out), us: steps(-PI, PI, 16), vs: [0, 1, 2, 3], color: "#5a4038", id: 90, both: true });
+      const at = (u, v, out) => { const i = Math.min(n - 1, Math.max(0, Math.floor(u))), j = Math.min(2, Math.max(0, Math.floor(v))), x = u - i, y = v - j; for (let k = 0; k < 3; k++) out[k] = lerp(lerp(S[j][i][k], S[j][i + 1][k], x), lerp(S[j + 1][i][k], S[j + 1][i + 1][k], x), y); out[0] *= m; return out; };
+      c.surf({ at, us: steps(0, n, n), vs: [0, 1, 2, 3], color: "#5a4038", id: 92, both: true }); return c.done();
+    });
 
     // ---- Things carried and driven ----
     const fruit = (c, n, r, y, R, cols, seed) => { const q = random(seed); for (let i = 0; i < n; i++) { const a = i * 2.4, d = R * Math.sqrt((i + 0.5) / n); c.ball({ r: r * (0.9 + q() * 0.25), at: [Math.cos(a) * d, y + (1 - d / R) * r * 1.5, Math.sin(a) * d], sides: 7, rings: 5, color: cols[i % cols.length], id: 180 + i % 9 }); } };
@@ -182,62 +133,73 @@
       const c = clay(), k = "#d9342b"; for (const z of [-0.62, 0.66]) c.group({ at: [0, 0.31, z] }, q => { wheel(0.265, 0.045, 5, q); }); c.box({ size: [0.20, 0.17, 0.44], taper: 0.2, at: [0, 0.80, 0.16], color: k, id: 200 }); c.ball({ r: 0.16, at: [0, 0.83, 0.14], scale: [0.75, 0.62, 1.55], sides: 12, rings: 7, color: k, id: 200 }); c.box({ size: [0.24, 0.085, 0.80], bevel: 0.05, at: [0, 0.80, -0.38], color: "#2b2530", id: 202 }); c.box({ size: [0.22, 0.26, 0.32], at: [0, 0.47, 0.06], color: "#8b93a0", id: 203 }); for (let i = 0; i < 4; i++) c.box({ size: [0.25, 0.018, 0.27], at: [0, 0.50 + i * 0.045, 0.16], color: "#5b6372", id: 204 + i % 2 }); c.box({ size: [0.13, 0.10, 0.34], at: [0, 0.68, -0.60], color: k, id: 206 }); c.tube({ path: [[-0.27, 0.320, 0.03], [0.27, 0.320, 0.03]], r: 0.014, sides: 6, color: "#5b6372", id: 212 }); c.tube({ path: [[0.12, 0.42, 0.20], [0.16, 0.30, 0.05], [0.17, 0.33, -0.65]], r: [0.028, 0.030, 0.042], sides: 8, color: "#c3ccd6", id: 207 }); for (const s of [-1, 1]) { c.tube({ path: [[s * 0.08, 0.31, 0.66], [s * 0.07, 0.72, 0.50], [s * 0.05, 0.98, 0.40]], r: 0.022, sides: 6, color: "#c3ccd6", id: 208 }); c.tube({ path: [[s * 0.05, 0.98, 0.40], [s * 0.20, 1.05, 0.38], [s * 0.34, 1.02, 0.27]], r: 0.016, sides: 6, color: "#2b2530", id: 209 }); c.tube({ path: [[s * 0.22, 1.04, 0.36], [s * 0.28, 1.20, 0.38]], r: 0.007, sides: 4, color: "#2b2530", id: 210 }); c.ball({ r: 0.050, at: [s * 0.29, 1.22, 0.38], scale: [1.2, 0.8, 0.3], sides: 8, rings: 5, color: "#b9d6e8", id: 211 }); } c.cyl({ r: 0.085, top: 0.075, h: 0.10, sides: 14, at: [0, 0.94, 0.52], rot: [PI / 2, 0, 0], color: "#c3ccd6", id: 212 }).cyl({ r: 0.070, h: 0.01, sides: 14, at: [0, 0.94, 0.575], rot: [PI / 2, 0, 0], color: "#fff3c4", glow: 2, id: 213 }); c.box({ size: [0.16, 0.02, 0.40], at: [0, 0.62, 0.68], color: k, id: 214 }); c.tube({ path: [[-0.10, 0.36, -0.05], [-0.26, 0.02, -0.02]], r: 0.014, sides: 5, color: "#5b6372", id: 215 }); g.boda = c.done(); }
 
     // ---- Animals ----
-    { // Hen: head is part of a second shape so it can peck.
-      const c = clay(); c.ball({ r: 0.10, at: [0, 0.17, 0], scale: [0.82, 0.85, 1.25], sides: 10, rings: 7, color: "#ffffff", id: 220 }); for (const [a, y] of [[-0.35, 0.02], [0, 0.05], [0.35, 0.02]]) c.tube({ path: [[a * 0.05, 0.19, -0.09], [a * 0.12, 0.27 + y, -0.17], [a * 0.18, 0.29 + y, -0.24]], r: [0.030, 0.026, 0.004], sides: 5, color: "#4a3a48", id: 221 + (a > 0 ? 1 : 0) }); for (const m of [-1, 1]) { c.ball({ r: 0.065, at: [m * 0.070, 0.18, -0.01], scale: [0.35, 0.75, 1.25], sides: 8, rings: 5, color: "#e2d8d0", id: 223 }); c.tube({ path: [[m * 0.035, 0.10, 0.01], [m * 0.038, 0.02, 0.005], [m * 0.038, 0.008, 0.045]], r: 0.008, sides: 4, color: "#f0a02e", id: 224 }); } g.hen = c.done();
-      const h = clay(); h.tube({ path: [[0, 0, 0], [0, 0.06, 0.035], [0, 0.115, 0.045]], r: [0.052, 0.034, 0.030], sides: 8, color: "#ffffff", id: 220 }); h.ball({ r: 0.035, at: [0, 0.125, 0.050], sides: 8, rings: 6, color: "#ffffff", id: 220 }); h.cyl({ r: 0.014, top: 0.001, h: 0.036, sides: 5, at: [0, 0.120, 0.095], rot: [PI / 2, 0, 0], color: "#f0a02e", id: 225 }); for (const [y, z] of [[0.165, 0.062], [0.172, 0.045], [0.160, 0.028]]) h.ball({ r: 0.014, at: [0, y, z], scale: [0.5, 1, 1], sides: 6, rings: 4, color: "#d9342b", id: 226 }); h.ball({ r: 0.012, at: [0, 0.095, 0.075], scale: [0.6, 1.3, 0.8], sides: 6, rings: 4, color: "#d9342b", id: 226 }); for (const m of [-1, 1]) h.ball({ r: 0.0065, at: [m * 0.030, 0.132, 0.062], sides: 5, rings: 4, color: "#120c14", id: 227 }); g.henHead = h.done(); }
-    { const c = clay(); c.ball({ r: 0.19, at: [0, 0.52, 0], scale: [0.74, 0.80, 1.60], sides: 14, rings: 9, color: "#ffffff", id: 230 }); c.ball({ r: 0.13, at: [0, 0.60, 0.20], scale: [0.78, 1, 1], sides: 10, rings: 7, color: "#ffffff", id: 230 }); c.tube({ path: [[0, 0.60, -0.28], [0, 0.68, -0.33], [0, 0.72, -0.31]], r: [0.030, 0.026, 0.006], sides: 6, color: "#ffffff", id: 231 }); c.ball({ r: 0.10, at: [0.075, 0.53, -0.08], scale: [0.7, 0.8, 1.1], sides: 8, rings: 6, color: "#7a4a32", id: 230 });
-      // Haunches, a hanging belly, a dark line down the back: without them it was a barrel on sticks.
-      for (const m of [-1, 1]) { c.ball({ r: 0.115, at: [m * 0.062, 0.51, -0.185], scale: [0.66, 1.06, 0.98], sides: 9, rings: 7, color: "#ffffff", id: 230 }); c.ball({ r: 0.092, at: [m * 0.060, 0.50, 0.195], scale: [0.60, 1.15, 0.86], sides: 9, rings: 6, color: "#ffffff", id: 230 }); }
-      c.ball({ r: 0.13, at: [0, 0.465, -0.02], scale: [0.80, 0.70, 1.45], sides: 10, rings: 6, color: "#eee2da", id: 230 }); c.tube({ path: [[0, 0.700, 0.24], [0, 0.672, 0.12], [0, 0.666, -0.04], [0, 0.650, -0.18], [0, 0.620, -0.27]], r: [0.014, 0.020, 0.021, 0.019, 0.016], sides: 5, color: "#7d6658", id: 229 }); g.goat = c.done();
-      const h = clay(); h.tube({ path: [[0, 0, 0], [0, 0.12, 0.06], [0, 0.20, 0.10]], r: [0.085, 0.062, 0.056], sides: 9, color: "#ffffff", id: 230 }); h.ball({ r: 0.066, at: [0, 0.235, 0.135], scale: [0.85, 0.95, 1.1], sides: 10, rings: 7, color: "#ffffff", id: 230 }); h.ball({ r: 0.045, at: [0, 0.195, 0.215], scale: [0.85, 0.85, 1.3], sides: 9, rings: 6, color: "#f2e4d8", id: 232 }); h.tube({ path: [[0, 0.165, 0.215], [0, 0.10, 0.215], [0, 0.075, 0.205]], r: [0.018, 0.012, 0.002], sides: 5, color: "#e6d8cc", id: 233 }); for (const m of [-1, 1]) { h.tube({ path: [[m * 0.025, 0.285, 0.115], [m * 0.040, 0.350, 0.075], [m * 0.058, 0.375, 0.010]], r: [0.014, 0.011, 0.002], sides: 5, color: "#8a7a6a", id: 234 }); h.ball({ r: 0.040, at: [m * 0.092, 0.245, 0.095], rot: [0, 0, m * 0.5], scale: [1.35, 0.42, 0.65], sides: 8, rings: 5, color: "#d8c4b4", id: 235 }); h.ball({ r: 0.0125, at: [m * 0.053, 0.255, 0.170], scale: [0.6, 1, 1], sides: 6, rings: 4, color: "#120c14", id: 236 }); } h.ring({ r: 0.077, tube: 0.008, sides: 12, around: 4, at: [0, 0.085, 0.043], rot: [PI / 2 + 0.35, 0, 0], color: "#a8763c", id: 238 }); h.cyl({ r: 0.014, top: 0.009, h: 0.030, sides: 7, at: [0, 0.030, 0.118], color: "#c9a24a", id: 239 }); g.goatHead = h.done();
-      // Front legs straight with a knee, hind legs bent back at the hock. Each ends in a split hoof.
-      g.goatLeg = [[[[0, 0.05, 0], [0, -0.09, 0.004], [0, -0.185, 0.010], [0, -0.215, 0.010], [0, -0.30, 0.002], [0, -0.36, 0.002]], [0.050, 0.036, 0.026, 0.027, 0.019, 0.022]], [[[0, 0.05, 0.006], [0, -0.06, 0.016], [0, -0.14, 0.004], [0, -0.215, -0.040], [0, -0.30, -0.026], [0, -0.36, -0.014]], [0.070, 0.056, 0.036, 0.024, 0.019, 0.022]]].map(([path, r], i) => { const l = clay(), z = i ? -0.010 : 0.006; l.tube({ path, r, sides: 8, color: "#ffffff", id: 230 }); for (const m of [-1, 1]) l.box({ size: [0.021, 0.044, 0.050], at: [m * 0.0115, -0.378, z + 0.004], color: "#3a2f36", id: 237 + m }); return l.done(); }); }
-    { // The dog, asleep on its side of the world, nose on paws.
-      const c = clay(), k = "#c98a4f"; c.ball({ r: 0.17, at: [0, 0.115, 0], scale: [1.0, 0.70, 1.45], sides: 14, rings: 8, color: k, id: 240 }); c.ball({ r: 0.115, at: [0.085, 0.095, -0.17], scale: [0.9, 0.8, 1.1], sides: 10, rings: 7, color: k, id: 241 }); c.ball({ r: 0.085, at: [0.02, 0.105, 0.30], scale: [0.90, 0.85, 1.05], sides: 10, rings: 7, color: k, id: 242 }); c.ball({ r: 0.048, at: [0.03, 0.075, 0.385], scale: [0.85, 0.75, 1.4], sides: 8, rings: 6, color: "#f0d6b0", id: 243 }); c.ball({ r: 0.016, at: [0.035, 0.092, 0.445], sides: 6, rings: 4, color: "#241a22", id: 244 }); for (const m of [-1, 1]) { c.ball({ r: 0.045, at: [0.02 + m * 0.068, 0.120, 0.265], rot: [0.5, 0, m * 0.7], scale: [0.45, 1.25, 0.85], sides: 7, rings: 5, color: "#8a5630", id: 245 }); c.tube({ path: [[0.03 + m * 0.045, 0.045, 0.16], [0.04 + m * 0.055, 0.032, 0.32], [0.04 + m * 0.055, 0.030, 0.42]], r: [0.036, 0.028, 0.026], sides: 7, color: m > 0 ? k : "#f0d6b0", id: 246 + (m > 0 ? 1 : 0) }); c.stroke({ at: (u, v, out) => { out[0] = 0.02 + m * 0.045 + u; out[1] = 0.140 + v; out[2] = 0.372 - Math.abs(m * 0.045 + u) * 0.4; return out; }, pts: [[-0.016, 0.003], [0, -0.004], [0.016, 0.003]], w: 0.007, normal: [m * 0.3, 0.6, 0.74], lift: 0.004, id: 242 }); } c.tube({ path: [[0.02, 0.07, -0.24], [-0.10, 0.045, -0.31], [-0.20, 0.035, -0.22], [-0.21, 0.03, -0.10]], r: [0.034, 0.026, 0.020, 0.006], sides: 6, color: k, id: 248 }); g.dog = c.done(); }
-    { const c = clay(); c.ball({ r: 0.062, at: [0, 0.085, 0], rot: [-0.2, 0, 0], scale: [0.80, 0.80, 1.5], sides: 9, rings: 6, color: "#8b93a8", id: 250 }); c.ball({ r: 0.040, at: [0, 0.125, 0.058], scale: [0.85, 1.05, 0.9], sides: 7, rings: 5, color: "#3f8a7a", id: 251 }); c.ball({ r: 0.030, at: [0, 0.168, 0.075], sides: 7, rings: 5, color: "#6b7390", id: 252 }); c.cyl({ r: 0.009, top: 0.001, h: 0.028, sides: 4, at: [0, 0.164, 0.110], rot: [PI / 2, 0, 0], color: "#e6d8cc", id: 253 }); c.box({ size: [0.055, 0.012, 0.09], at: [0, 0.085, -0.115], rot: [0.12, 0, 0], color: "#4b5268", id: 254 }); for (const m of [-1, 1]) { c.ball({ r: 0.0055, at: [m * 0.027, 0.174, 0.083], sides: 5, rings: 4, color: "#f08a2e", id: 255 }); c.cyl({ r: 0.005, h: 0.045, sides: 4, at: [m * 0.018, 0.022, 0.005], color: "#e8705a", id: 256 }); } g.pigeon = c.done();
-      const w = clay(); w.plate({ outline: [[0, 0.055], [0.10, 0.060], [0.21, 0.010], [0.13, -0.045], [0, -0.055]].reverse(), depth: 0.010, rot: [PI / 2, 0, 0], color: "#a5adc2", id: 257 }); g.wing = w.done(); }
+    g.dog = SK.beasts.dog(); g.pigeon = SK.beasts.pigeon(); g.wing = SK.beasts.wing(); // drawn in people-beasts.js; its hens and goats come with create()
+    L.build(g, { W, head, tile, TT });
     return g;
   };
 
   // ================= People =================
-  const CLOTHS = ["#e8432e", "#f0a02e", "#1fa0a0", "#2f63ad", "#e0628f", "#5fae4a", "#f4e8d2", "#7a3f9a", "#f6c23a", "#d9622b", "#39b0c8", "#a8324a"], LEGS = ["#2f3a5e", "#4a4458", "#6b5a48", "#8a7a5e", "#22315e", "#3a3440"], DARKS = ["#2b1c25", "#241820", "#33222a", "#3a2630"], GREY = "#b9b2bb", SHOES = ["#8a7f86", "#a5826a", "#6f6a7c", "#c9a07c", "#77706c", "#d8cfca"];
+  const DEEP = { full: 0.97, dress: 0.97, wrap: 0.77, long: 0.80, robe: 1.10, tunic: 0.81, knee: 0.74, pleats: 0.84, swing: 0.92 }, APRONS = ["#f4ead8", "#3f6a8a", "#b0442e", "#4f7a4a", "#f0b43a", "#6a4a6a"];
 
   const create = ({ world, bot, crowd = 100 }) => {
     const count = Math.round(64 * crowd / 100); let rand = random(20260);
     const G = shapes ||= build(), root = node(), people = [], pick = l => l[Math.floor(rand() * l.length)];
     const spot = { x: 0, z: 0 }, tints = new Map(), tint = c => { let v = tints.get(c); if (!v) tints.set(c, v = hex(c)); return v; };
     const mk = (geometry, o) => node({ geometry, ...o });
-    // A child gets a child's face: no beard, no lines, no grey hair. By the number that was drawn: first the boys' faces, then the girls'.
-    const YOUNG = [[0, 4, 6, 0, 4, 6, 6], [0, 1, 0, 3, 1, 3, 6]];
+    const wardrobe = L.wardrobe(2027), known = new Map();
     const person = o => {
-      const fem = o.fem, kid = o.kid, drawn = o.face ?? Math.floor(rand() * 7), fi = kid ? YOUNG[fem ? 1 : 0][drawn] : drawn, face = G.faces[fi * 2 + (fem ? 1 : 0)], grey = drawn === 2 || drawn === 5, old = grey && !kid, skin = face.skin, size = (kid ? 0.70 : fem ? 0.96 : 1.02) * (0.96 + rand() * 0.08), wide = kid ? 0.95 : 0.94 + rand() * 0.20;
-      const cloth = tint(o.cloth || pick(CLOTHS)), printN = o.print ?? (rand() < (fem ? 0.72 : 0.38) ? 1 + Math.floor(rand() * 7) : 0), shift = G.prints[printN], under = fem && (o.baby || rand() < 0.72) && !o.legs;
-      const ink = Math.floor(rand() * 200), body = node({ position: { x: 0, y: WAIST, z: 0 } }), n = node({ scale: { x: size, y: size, z: size } });
-      const p = { node: n, body, ink, fem, kid, size, seed: rand() * 100 };
-      const put = (parent, geometry, extra) => { const q = mk(geometry, { ink, ...extra, castShadow: false }); add(parent, q); return q; }; // far figures cast everybody's shadow
-      p.torso = put(body, under ? G.tucked : fem ? G.blouse : G.shirt, { tint: printN && !o.cloth && rand() < 0.35 ? tint("#fff3e0") : cloth, uvShift: shift, scale: { x: wide, y: 1, z: wide } });
-      const hs = (kid ? 1.30 : 1.12);
-      p.head = put(p.torso, fem ? G.headF : G.headM, { uvShift: face.shift, position: { x: 0, y: 0.450, z: 0.012 }, scale: { x: hs / wide, y: hs, z: hs / wide } });
+      // The draws of the hat come first and in their old order, whatever is done with them: where everybody stands and walks hangs on them.
+      const fem = !!o.fem, kid = !!o.kid, drawn = o.face ?? Math.floor(rand() * 7), old = (drawn === 2 || drawn === 5) && !kid, sized = rand(), wide0 = kid ? 0.95 : 0.94 + rand() * 0.20; if (!o.cloth) rand();
+      const printed = o.print ?? (rand() < (fem ? 0.72 : 0.38) ? 1 + Math.floor(rand() * 7) : 0), under = fem && (o.baby || rand() < 0.72) && !o.legs, ink = Math.floor(rand() * 200), seed = rand() * 100;
+      if (printed && !o.cloth) rand(); if (drawn !== 2 && drawn !== 5) rand();
+      const roll = o.wear || (fem ? pick(["scarf", "wrap", "hood", "braids", "bun", "afro", "scarf", "braids"]) : pick(["crop", "crop", "cap", "straw", "crop", "cap", "afro"]));
+      if (roll !== "straw" && (roll === "hood" || printed && ["scarf", "wrap", "cap"].includes(roll))) rand(); if (!fem) rand(); rand(); if (under) { if (!(printed && rand() < 0.7)) rand(); if (!(rand() < 0.6)) rand(); }
+      // Somebody who turns up twice in the story is the same person both times.
+      const name = o.cloth && !o.sings && [fem, kid, drawn, o.wear, o.cloth, o.print].join(), w = name && known.get(name) || L.who(G, wardrobe, { ...o, fem, kid }, { old, wide: wide0 }); if (name) known.set(name, w);
+      const { X, face, kind, build, on } = w, skin = face.skin, wide = w.wide, size = (kid ? 0.70 : fem ? 0.96 : 1.02) * (0.96 + sized * 0.08) * (o.sit || o.cloth ? 1 : w.tall);
+      const body = node({ position: { x: 0, y: WAIST, z: 0 } }), n = node({ scale: { x: size, y: size, z: size } }), p = { node: n, body, ink, fem, kid, size, seed, who: w, wears: roll };
+      const put = (parent, geometry, extra) => { const q = mk(geometry, { ink, castShadow: false, ...extra }); add(parent, q); return q; }; // far figures cast everybody's shadow
+      const dyed = ([colour, print], more) => ({ tint: tint(colour), uvShift: G.prints[print], ...more }), cut = l => (l[kind] || l.m)[build] || l[kind][0], cloth = dyed(w.c);
+      p.torso = put(body, cut(G.tops[X.t !== "shirt" ? X.t : X.over === "jacket" ? "shutIn" : X.over === "waist" ? "shirtOut" : X.nk === "none" ? "shut" : "shirt"]), { ...cloth, scale: { x: wide, y: 1, z: wide } });
+      if (X.nk !== "none") { put(p.torso, cut(G.necks[X.t === "shirt" && X.nk === "vee" ? "camp" : X.nk]), { tint: skin }); if (X.t !== "shirt") put(p.torso, cut(G.ribs[X.nk]), cloth); }
+      if (w.trim) put(p.torso, cut(G.trims[X.nk]), { tint: tint(w.trim) });
+      if (w.over) p.over = put(p.torso, cut(G.overs[w.over === "jacket" && X.low ? "jacketLong" : w.over]), { ...dyed(w.cover), castShadow: w.over === "blanket" }); if (w.over === "bright") put(p.torso, cut(G.bands));
+      const aproned = o.apron && !w.over && build < 2 && ["tuck", "tee", "shirt", "polo", "blouse", "teeIn"].includes(X.t) && !["robe", "tunic", "knee", "long"].includes(X.low); const flap = aproned && !o.sit && G.flaps[X.low]; if (aproned) put(p.torso, flap ? G.bib : G.apron, { tint: tint(o.apron) });
+      const hs = kid ? 1.30 + (1 - w.tall) * 0.9 : 1.12, hx = hs * w.broad / wide, hz = hs * (1 + (w.broad - 1) * 0.4) / wide;
+      p.head = put(p.torso, w.head, { uvShift: face.shift, position: { x: 0, y: 0.450, z: 0.012 }, scale: { x: hx, y: hs * w.long, z: hz } });
       const nape = Math.min(hs / wide, 1.06); p.neck = put(p.torso, G.neck, { uvShift: face.shift, position: { x: 0, y: 0.450, z: 0.010 }, scale: { x: nape, y: hs, z: nape } }); // never wider than the collar
-      // Hair or headwear.
-      const hairTint = tint(old ? GREY : grey ? DARKS[0] : pick(DARKS)), roll = o.wear || (fem ? pick(["scarf", "wrap", "hood", "braids", "bun", "afro", "scarf", "braids"]) : pick(["crop", "crop", "cap", "straw", "crop", "cap", "afro"]));
-      p.wears = roll;
-      if (G.wear[roll]) { put(p.head, G.wear[roll], { tint: roll === "straw" ? tint("#e6bf73") : printN || roll === "hood" ? tint(pick(CLOTHS)) : cloth, castShadow: roll !== "scarf" }); if (roll !== "hood") put(p.head, G.hair.crop, { tint: hairTint, castShadow: false, scale: { x: 0.985, y: 0.985, z: 0.985 } }); }
-      else put(p.head, G.hair[roll], { tint: hairTint, castShadow: roll === "afro" });
-      if (o.apron) put(p.torso, G.apron, { tint: tint(o.apron) }); else if (!fem && rand() < 0.5) { put(p.torso, G.collar, { tint: cloth, castShadow: false }); p.torso.geometry = G.shirtPocket; } else if (!fem && !under && !printN && p.seed % 1 < 0.55) p.torso.geometry = G.shirtBands;
-      p.arm = [1, -1].map(m => { const up = put(body, G.sleeve, { tint: p.torso.tint, uvShift: shift, position: { x: m * 0.164 * wide, y: 0.332, z: 0 } }), fore = put(up, G.fore.rest[m > 0 ? 0 : 1], { tint: skin, position: { x: 0, y: -0.272, z: 0 } }); return { up, fore, m, wide: 0.164 * wide }; });
-      p.girth = wide * (o.apron ? 1.12 : 1.02);
-      const legTint = tint(pick(LEGS)), lw = Math.min(1.08, wide);
-      if (under) p.skirt = put(body, o.sit ? G.lap : G.skirt, { tint: printN && rand() < 0.7 ? p.torso.tint : tint(pick(CLOTHS)), uvShift: rand() < 0.6 ? shift : G.prints[Math.floor(rand() * 8)], scale: { x: wide, y: 1, z: wide } }), p.skirt.wide = wide;
-      p.leg = [1, -1].map(m => { const th = node({ position: { x: m * (under ? 0.072 : 0.080) * lw, y: -0.10, z: 0 }, ink }); if (!under) { th.geometry = G.thigh; th.tint = legTint; th.castShadow = false; } add(body, th); const sh = put(th, under || kid ? G.bare : G.shin, { tint: under || kid ? skin : legTint, position: { x: 0, y: -0.415, z: 0 } }), ft = put(sh, under || kid ? G.sandal : G.shoe, { tint: under || kid ? skin : tint(SHOES[Math.floor(p.seed) % SHOES.length]), position: { x: 0, y: -0.355, z: 0 } }); return { th, sh, ft }; });
+      // Hair, or headwear and what shows of the hair under it.
+      const hairTint = tint(w.hair); if (w.worn) { put(p.head, G.wear[on], dyed(w.hc, { castShadow: ["wrap", "gele"].includes(on) })); if (w.under) put(p.head, G.hair[w.under], { tint: hairTint, scale: on === "sweat" ? { x: 1, y: 1, z: 1 } : ["cap", "flatcap", "beanie", "bucket"].includes(on) ? { x: 0.995, y: on === "flatcap" ? 0.945 : 0.962, z: 0.995 } : { x: 0.985, y: 0.985, z: 0.985 } }); }
+      else put(p.head, G.hair[on], { tint: hairTint, castShadow: ["afro", "cloud", "puff", "bun"].includes(on) });
+      if (w.glass) put(p.head, G.extra[w.glass[0]], { tint: tint(w.glass[1]) });
+      if (["hoops", "drops"].includes(w.extra) && !["hood", "veil", "scarf", "bob"].includes(on)) put(p.head, G.extra[w.extra], { tint: tint(w.gem) }); else if (w.extra === "phones") put(p.head, G.extra.phones, { tint: tint(w.bag) });
+      else if (w.extra === "tie") put(p.torso, cut(G.extra.tie), { tint: tint(w.tie) }); else if (["beads", "badge"].includes(w.extra) || !w.over && !aproned && ["star", "sun", "bars"].includes(w.extra) || w.extra === "pouch" && !w.over && !aproned && !o.sit && !o.baby) put(p.torso, cut(G.extra[w.extra]), { tint: tint(w.extra === "pouch" ? w.bag : w.gem) }); else if (["pack", "bag"].includes(w.extra) && !w.over) put(p.torso, cut(G.extra[w.extra]), { tint: tint(w.bag), castShadow: w.extra === "pack" }), p.wearsBack = true;
+      if (X.tape) put(p.torso, cut(G.tape));
+      // Sleeves: those of a jacket are the jacket's.
+      const arm = X.sover ? dyed(w.cover) : X.s === "bare" ? { tint: skin } : cloth, sleeve = X.s === "short" ? G.sleeve : G.sleeves[X.s];
+      // Each arm has an ink number of its own, so that a line parts two hands laid on each other.
+      p.arm = [1, -1].map(m => { const mine = m > 0 ? ink : ink + 1, up = put(body, sleeve, { ...arm, ...(X.s === "bare" ? { ink: mine } : {}), position: { x: m * 0.164 * wide, y: 0.332, z: 0 } }), fore = put(up, G.fore[o.sit && !w.low ? "flat" : "rest"][m > 0 ? 0 : 1], { tint: skin, ink: mine, position: { x: 0, y: -0.272, z: 0 } }); if (X.s === "long") put(fore, G.cuff, arm); return { up, fore, m, wide: 0.164 * wide }; });
+      p.clear = (X.t === "robe" ? [0.032, 0.046, 0.056][build] : X.t === "smock" ? [0.010, 0.026, 0.038][build] : build === 2 ? 0.012 : 0) * wide || 0;
+      p.girth = wide * (aproned ? 1.14 : w.over ? w.over === "blanket" ? 1.30 : 1.14 : build === 2 ? 1.16 : 1.02);
+      // From the waist down.
+      const lw = Math.min(1.08, wide), full = w.low && ["full", "wrap", "dress", "long", "robe"].includes(X.low), legs = w.legs && tint(w.legs), lower = w.low ? dyed(w.low) : null, hips = build === 2 ? 1.07 : 1;
+      if (lower) { p.skirt = put(body, o.sit ? G.lap : G.lows[X.low], { ...lower, scale: { x: wide * hips, y: 1, z: wide * hips } }); if (flap) put(p.skirt, flap, { tint: tint(o.apron) }); p.skirt.wide = wide * hips; p.skirt.deep = DEEP[X.low] || 1; p.skirt.stance = ["robe", "swing", "pleats"].includes(X.low) ? 0.90 : 0.66; }
+      p.mother = !!p.skirt && X.t === "tuck" && !w.over && !X.sover && build < 2 && !p.wearsBack && !["hood", "veil"].includes(on);
+      const shod = X.feet === "trainer" ? "trainer" : X.feet === "polished" ? "polished" : X.feet === "boot" ? "boot" : X.feet === "sandal" || fem || kid || full ? "sandal" : "shoe", dressed = legs && !X.shorts, robed = full && !fem;
+      p.leg = [1, -1].map(m => {
+        const th = node({ position: { x: m * (p.skirt ? 0.072 : 0.080) * lw, y: -0.10, z: 0 }, ink, castShadow: false }); add(body, th);
+        if (X.shorts) { th.geometry = G.shorts; th.tint = legs; } else if (dressed) { th.geometry = X.legprint ? G.thighPrint : X.slim ? G.thighSlim : G.thigh; th.tint = legs; if (X.legprint) th.uvShift = cloth.uvShift; } else if (!full) { th.geometry = G.thighSlim; th.tint = skin; }
+        const sh = put(th, dressed ? X.legprint ? G.shinPrint : X.slim ? G.shinSlim : G.shin : G.bare, { ...(dressed && X.legprint ? cloth : {}), tint: dressed ? legs : robed ? tint("#54504c") : skin, position: { x: 0, y: -0.415, z: 0 } }); if (X.sox) put(sh, G.socks); if (X.tape) put(sh, G.tapeLeg);
+        return { th, sh, ft: put(sh, shod === "sandal" ? G.sandal[m > 0 ? 0 : 1] : G[shod], { tint: shod === "sandal" ? skin : tint(w.feet), position: { x: 0, y: -0.355, z: 0 } }) };
+      });
       {
-        const css = v => "#" + [0, 1, 2].map(i => Math.round(clamp(v[i]) * 255).toString(16).padStart(2, "0")).join(""), dye = (v, k) => k ? css([v[0] * 0.80 + 0.03, v[1] * 0.76 + 0.02, v[2] * 0.76 + 0.03]) : css(v);
-        const top = dye(p.torso.tint, printN), worn = p.head.children[0].tint;
-        p.far = T.far({ fem, sit: o.sit, legs: !under, ink, wide, skin: css(skin), hair: css(worn), top, front: o.apron || top, lower: p.skirt ? dye(p.skirt.tint, 1) : css(legTint), shoe: "#4a3a44" });
+        const css = v => "#" + [0, 1, 2].map(i => Math.round(clamp(v[i]) * 255).toString(16).padStart(2, "0")).join(""), FLAT = { wax: "#c98a3a", leaf: "#8f5a5a", mud: "#7a6450", shwe: "#5a6a92", check: "#a84a44", smock: "#b0a898" }, dye = ([c, k]) => { const v = tint(FLAT[k] || c); return k && !FLAT[k] ? css([v[0] * 0.80 + 0.03, v[1] * 0.76 + 0.02, v[2] * 0.76 + 0.03]) : css(v); };
+        const top = dye(w.over && !["toga", "sash", "waist"].includes(w.over) ? w.cover : w.c);
+        p.far = T.far({ fem, sit: o.sit, skirt: !!full, ink, wide, skin: face.tone, hair: w.worn ? dye(w.hc) : w.hair, top, front: aproned ? o.apron : top, lower: w.low ? dye(w.low) : w.legs, shoe: "#4a3a44" });
       }
       add(n, body, p.far.node); add(root, n); people.push(p);
       Object.assign(p, { land: o.land || world, seen: 1, sx: 0, sz: 0, x: 0, z: 0, yaw: 0, px: 0, pz: 0, speed: 0, go: 0, phase: rand() * 6, act: "stand", talk: 0, ox: 0, oz: 0, look: 0, lookAt: 0, order: rand(), away: 0, slow: 0, wait: 0, tick: Math.floor(rand() * 8), rate: 1 });
-      SK.move.make(p, { fem, kid, old, sit: o.sit });
+      SK.move.make(p, { fem, kid, old, sit: o.sit, stout: build === 2 }); if (p.wearsBack) p.style.like = p.style.like.filter(way => way !== "back");
       return p;
     };
 
@@ -264,7 +226,7 @@
     seats.forEach((s, i) => { const p = person({ fem: i % 2 === 0, sit: true }); p.act = "sit"; p.home = s; left--; place(p, s.x, s.z, s.yaw || 0, true); p.node.position.y = world.groundAt(s.x, s.z); p.seat = s.h ?? 0.45; p.onto = true; if (i % 3 === 1) grip(p, "phone", 1), add(p.arm[1].fore, mk(G.phone, { castShadow: false })), p.reads = true; const a = s.yaw || 0, tx = s.x + Math.sin(a) * 0.65, tz = s.z + Math.cos(a) * 0.65; world.resolve(tx, tz, 0.05, spot); p.table = span(spot.x - tx, spot.z - tz) > 0.01; });
     const nWalk = Math.round(36 * crowd / 100);
     for (let i = 0; i < nWalk; i++) {
-      const load = i % 5 === 1 ? "basin" : i % 5 === 3 ? "crate" : null, p = person({ fem: load === "basin" || i % 2 === 0, kid: !load && i % 7 === 2, wear: load === "basin" ? "scarf" : undefined });
+      const load = i % 5 === 1 ? "basin" : i % 5 === 3 ? "crate" : null, p = person({ fem: load === "basin" || i % 2 === 0, kid: !load && i % 7 === 2, wear: load === "basin" ? "scarf" : undefined, low: !!load });
       onWalk(p, i, nWalk); left--;
       if (load) carry(p, load);
       else if (i % 5 === 0 || i % 5 === 4) { basket(p, i & 1, pick(["#e6bf73", "#f4e8d2", "#d9a35a", "#7ec4b0"])); }
@@ -274,38 +236,38 @@
     const rider = person({ wear: "straw", cloth: "#f4e8d2", print: 1, legs: true }), bike = node({ geometry: G.bicycle }), spin = [node({ geometry: G.wheel, position: { x: 0, y: 0.335, z: -0.52 } }), node({ geometry: G.wheel, position: { x: 0, y: 0.335, z: 0.56 } })]; onWalk(rider, 1.6, 3); rider.act = "ride"; rider.pace = rider.go = 2.5; rider.lane = 0.05; grip(rider, "bar"); rider.wheels = spin; rider.crank = mk(G.crank, { castShadow: false, position: { x: 0, y: SK.move.BIKE.crank[0], z: SK.move.BIKE.crank[1] } }); add(bike, ...spin, rider.crank); add(rider.node, bike); left--;
     // Somebody of the evening's gets on a bicycle like his, with `load` behind him, and off it again.
     const rides = (p, load, on) => { const q = p.ridden ||= (() => { const bike = node({ geometry: G.bicycle, visible: false }), spin = [-0.52, 0.56].map(z => node({ geometry: G.wheel, position: { x: 0, y: 0.335, z } })), crank = mk(G.crank, { castShadow: false, position: { x: 0, y: SK.move.BIKE.crank[0], z: SK.move.BIKE.crank[1] } }); add(bike, ...spin, crank, node({ geometry: load })); add(p.node, bike); return { bike, spin, crank }; })(); q.bike.visible = on; p.wheels = q.spin; p.crank = q.crank; p.ph ||= 0; p.bank = 0; p.node.rotation.z = 0; grip(p, on ? "bar" : "rest"); };
-    const boda = person({ sit: true, wear: "cap", cloth: "#1fa0a0", print: 0 }), moto = node({ geometry: G.boda }); left--;
+    const boda = person({ sit: true, wear: "helmet", cloth: "#1fa0a0", print: 0 }), moto = node({ geometry: G.boda }); left--;
     { place(boda, 10.72, 41.33, 2.66, true); boda.act = "boda"; /* at the end of the row of motorbikes by the gate (PLACES in world-ours.js), beside the airtime kiosk */ grip(boda, "bar"); add(boda.node, moto); }
     // Browsers beside the stalls, away from the screen and from where the player stands to talk.
     const stalls = Object.entries(world.stalls || {}).filter(([id]) => id !== "professor" && id !== "ziada" && id !== "kito");
     stalls.forEach(([id, s], i) => { if (left < 1 || !s.front) return; const dx = Math.cos(s.yaw || 0), dz = -Math.sin(s.yaw || 0), side = s.screen && (s.screen.x - s.x) * dx + (s.screen.z - s.z) * dz > 0 ? -1 : 1, p = person({ fem: i % 3 !== 0 }); left--; place(p, s.front.x + dx * side * 1.7, s.front.z + dz * side * 1.7, (s.yaw || 0) + PI - side * 0.35); p.act = "browse"; if (i % 2) basket(p, 0, "#e6bf73"); });
     // On top of the crowd: somebody behind each of our stalls and some more about the shops.
-    for (const s of SK.ours?.sellers || []) { const p = person({ fem: s.fem, wear: s.wear }); p.sells = true; place(p, s.x, s.z, s.yaw, true); }
+    (SK.ours?.sellers || []).forEach((s, i) => { const p = person({ fem: s.fem, wear: s.wear, apron: i % 3 === 1 ? APRONS[(i - 1) / 3 % APRONS.length] : undefined }); p.sells = true; place(p, s.x, s.z, s.yaw, true); });
     (SK.ours?.folk || []).forEach((s, i) => { const p = person({ fem: i % 3 !== 1, kid: s.kid }); place(p, s.x, s.z, s.yaw); p.act = s.act; });
     // A baby tied on her back: its head between her shoulder blades, a cheek to her, looking out to one side; now and then a foot moves.
     const babies = [], bit = (parent, geometry, o) => { const q = mk(geometry, { castShadow: false, ...o }); add(parent, q); return q; }, BABYHAIR = tint("#241820");
     const onBack = (p, f, cloth, print) => {
-      const face = G.faces[f], ink = p.ink + 31, side = babies.length & 1 ? -1 : 1, baby = node({ position: { x: side * 0.012, y: 0.278, z: -0.190 } }), scale = () => ({ x: 0.60, y: 0.51, z: 0.57 }); // a little smaller than the toddler's head, and bald
+      const face = G.looks.baby[f % 3], ink = p.ink + 31, side = babies.length & 1 ? -1 : 1, baby = node({ position: { x: side * 0.012, y: 0.278, z: -0.190 } }), scale = () => ({ x: 0.60, y: 0.51, z: 0.57 }); // a little smaller than the toddler's head, and bald
       bit(p.torso, G.sling, { ink, tint: tint(cloth), uvShift: G.prints[print] }); bit(p.torso, G.babytop, { ink, tint: tint("#f6efdc") }); add(p.torso, baby);
-      bit(baby, G.headF, { ink, uvShift: face.shift, scale: scale() }); bit(baby, G.neck, { ink, uvShift: face.shift, scale: scale() });
+      bit(baby, G.heads.k[0], { ink, uvShift: face.shift, scale: scale() }); bit(baby, G.neck, { ink, uvShift: face.shift, scale: scale() });
       const legs = [1, -1].map((m, i) => bit(p.torso, G.babyleg[i], { ink, tint: face.skin, position: { x: m * 0.150, y: 0.046, z: -0.122 } }));
       p.style.like = p.style.like.filter(way => way !== "back"); p.baby = baby; babies.push({ p, baby, legs, side, n: babies.length * 13 });
     };
     // One who walks about with nothing else to carry, and one who has stopped before a shop.
     {
-      const free = p => p.skirt && !p.kid && !p.load && p.bag === undefined && !p.sells && !p.baby;
+      const free = p => p.mother && !p.kid && !p.load && p.bag === undefined && !p.sells && !p.baby;
       for (const [act, wears, ...cloth] of [["walk", "wrap", 13, "#e8432e", 6], ["stand", "afro", 3, "#39b0c8", 5]]) { const p = people.find(q => q.act === act && q.wears === wears && free(q)); if (p) onBack(p, ...cloth); }
     }
     // A toddler, made small out of the same shapes; `moves` keeps it busy.
     const little = (ink, color) => {
       // A toddler sits with the legs straight out in front, as they do.
-      const own = node({ position: { x: 0, y: 0, z: 0 }, scale: { x: 0.44, y: 0.44, z: 0.44 } }), trunk = node({ position: { x: 0, y: 0.20, z: 0 } }), tskin = G.faces[12].skin, cloth = tint(color), hs = 1.30;
+      const own = node({ position: { x: 0, y: 0, z: 0 }, scale: { x: 0.44, y: 0.44, z: 0.44 } }), trunk = node({ position: { x: 0, y: 0.20, z: 0 } }), face = G.looks.baby[2], tskin = face.skin, cloth = tint(color), hs = 1.30;
       bit(trunk, G.shirt, { tint: cloth, uvShift: G.prints[0], ink: ink, scale: { x: 1.10, y: 0.84, z: 1.28 }, castShadow: true });
       const head = node({ position: { x: 0, y: 0.375, z: 0.012 } }); add(trunk, head);
-      bit(trunk, G.neck, { uvShift: G.faces[12].shift, ink: ink, position: { x: 0, y: 0.375, z: 0.012 }, scale: { x: hs * 1.12, y: hs, z: hs * 1.08 } });
-      bit(head, G.headF, { uvShift: G.faces[12].shift, ink: ink, scale: { x: hs * 1.12, y: hs, z: hs * 1.08 }, castShadow: true }); bit(head, G.hair.crop, { tint: BABYHAIR, ink: ink, scale: { x: hs * 1.12, y: hs, z: hs * 1.08 } });
+      bit(trunk, G.neck, { uvShift: face.shift, ink: ink, position: { x: 0, y: 0.375, z: 0.012 }, scale: { x: hs * 1.12, y: hs, z: hs * 1.08 } });
+      bit(head, G.heads.k[0], { uvShift: face.shift, ink: ink, scale: { x: hs * 1.12, y: hs, z: hs * 1.08 }, castShadow: true }); bit(head, G.hair.close, { tint: BABYHAIR, ink: ink, scale: { x: hs * 1.12, y: hs, z: hs * 1.08 } });
       const arms = [1, -1].map(m => { const up = bit(trunk, G.sleeve, { tint: cloth, ink: ink, position: { x: m * 0.165, y: 0.285, z: 0 }, scale: { x: 1.3, y: 0.78, z: 1.3 } }); bit(up, G.fore.rest[m > 0 ? 0 : 1], { tint: tskin, ink: ink, position: { x: 0, y: -0.272, z: 0 }, rotation: { x: -0.7, y: 0, z: 0 } }); return { up, m }; });
-      const legs = [1, -1].map(m => { const leg = node({ position: { x: m * 0.095, y: -0.13, z: 0.06 }, rotation: { x: -PI / 2, y: m * 0.26, z: 0 } }); bit(leg, G.bare, { tint: tskin, ink: ink, scale: { x: 1.55, y: 1.05, z: 1.55 }, castShadow: true }); bit(leg, G.sandal, { tint: tskin, ink: ink, position: { x: 0, y: -0.375, z: 0 } }); add(trunk, leg); return leg; });
+      const legs = [1, -1].map(m => { const leg = node({ position: { x: m * 0.095, y: -0.13, z: 0.06 }, rotation: { x: -PI / 2, y: m * 0.26, z: 0 } }); bit(leg, G.bare, { tint: tskin, ink: ink, scale: { x: 1.55, y: 1.05, z: 1.55 }, castShadow: true }); bit(leg, G.sandal[m > 0 ? 0 : 1], { tint: tskin, ink: ink, position: { x: 0, y: -0.375, z: 0 } }); add(trunk, leg); return leg; });
       add(own, trunk); const d = SK.move.drift;
       const moves = (t, calm = 0) => {
         // Looks about, rocks, and now and then beats the ground with both hands.
@@ -342,7 +304,7 @@
       for (const { many, side, road, pts, yard } of [...(out?.walks || []), ...SK.station.walks.map(w => ({ ...w, yard: true }))]) {
         const w = track(pts), m = Math.ceil(many * few); w.cross = road;
         for (let i = 0; i < m; i++) {
-          const load = i % 5 === 1 ? "basin" : i % 5 === 3 ? "crate" : null, p = person({ land: yard ? SK.station.land : road ? out.road : out.flat, fem: load === "basin" || i % 2 === 0, kid: !load && i % 7 === 2, wear: load === "basin" ? "scarf" : undefined }); setOff(p, w, (i + rand() * 0.6) / m * w.len, ...side);
+          const load = i % 5 === 1 ? "basin" : i % 5 === 3 ? "crate" : null, p = person({ land: yard ? SK.station.land : road ? out.road : out.flat, fem: load === "basin" || i % 2 === 0, kid: !load && i % 7 === 2, wear: load === "basin" ? "scarf" : undefined, low: !!load }); setOff(p, w, (i + rand() * 0.6) / m * w.len, ...side);
           if (load) carry(p, load); else if (i % 5 === 0) basket(p, i & 1, pick(["#e6bf73", "#f4e8d2", "#d9a35a", "#7ec4b0"]));
         }
       }
@@ -357,6 +319,11 @@
     { const inside = rand; rand = random(1907);
       for (const s of SK.evening.FOLK) { const p = person(s); place(p, s.x, s.z, s.yaw, true); p.act = s.act; if (s.sit) { p.seat = s.seat; p.onto = !s.up; p.node.position.y = s.up || 0; } p.step = s.step; if (s.peels) peeler(p); if (s.baby) onBack(p, ...s.baby); p.bread = !!s.bread; p.below = !!s.out; p.added = !!s.hand; p.out = !!s.out; p.first = s.first; p.late = s.late; p.leaves = !!s.leaves; p.sings = !!s.sings; p.comes = s.comes; if (p.sings && p.skirt) { p.skirt.tint = p.torso.tint; p.skirt.uvShift = p.torso.uvShift; } p.from = [s.x, s.z, s.yaw]; p.evening = true; p.node.visible = false; evening.push(p); }
       rand = inside; }
+    // Nobody stands within ten metres of their own double: one of the two takes another face of the same age and skin.
+    { const fixed = new Set(known ? known.values() : []), near = (p, q) => !p.evening === !q.evening && span(p.x - q.x, p.z - q.z) < 10;
+      for (const p of people) { if (p.kid && p.riding || fixed.has(p.who)) continue; const same = people.find(q => q !== p && q.who.face === p.who.face && near(p, q)); if (!same) continue;
+        const set = Object.values(G.looks).find(l => l.includes(p.who.face)), other = set && set.find(f => f !== p.who.face && String(f.skin) === String(p.who.face.skin) && !people.some(q => q.who.face === f && near(p, q))); if (!other) continue;
+        p.who = { ...p.who, face: other }; p.head.uvShift = p.neck.uvShift = other.shift; } }
     // Whoever walks round by the stage at other times is one of them then.
     const passers = walkers.filter(p => p.walk === walks[6] || p.walk === walks[7]);
     const ranked = people.filter(p => !p.evening).sort((a, b) => a.order - b.order), n = ranked.length;
@@ -463,9 +430,10 @@
 
     // ---- Animals ----
     const home = (() => { const w = walks[0]; if (!w) return () => ({ x: 4 + rand() * 6, z: 4 + rand() * 6 }); return (i, m, off) => { const w2 = walks[i % walks.length]; along(w2, w2.len * (i + 0.6) / m, where); world.resolve(where.x + where.dz * off, where.z - where.dx * off, 0.5, spot); return { x: spot.x, z: spot.z }; }; })();
-    const beasts = [], HENS = ["#f4e8d8", "#c9703a", "#f4e8d8", "#6b4a42", "#e0a05a", "#c9703a", "#4a3a42", "#f4e8d8", "#d98a4a"];
-    HENS.forEach((k, i) => { const h = home(Math.floor(i / 3), 3, 2.6), body = mk(G.hen, { tint: tint(k), castShadow: false, ink: i * 23 }), head = mk(G.henHead, { tint: tint(k), castShadow: false, ink: i * 23, position: { x: 0, y: 0.20, z: 0.085 } }); add(body, head); add(root, body); beasts.push({ kind: "hen", node: body, head, hx: h.x, hz: h.z, x: h.x + rand() * 1.6 - 0.8, z: h.z + rand() * 1.6 - 0.8, yaw: rand() * 6, t: rand() * 3, go: 0, peck: 0, r: 2.2, run: 1.0, seed: rand() * 9 }); });
-    ["#f4ece2", "#8a6248"].forEach((k, i) => { const h = home(1 + i, 4, -3.0), body = mk(G.goat, { tint: tint(k), ink: 40 + i * 60 }), head = mk(G.goatHead, { tint: tint(k), ink: 40 + i * 60, position: { x: 0, y: 0.62, z: 0.27 } }), legs = [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => mk(G.goatLeg[b > 0 ? 0 : 1], { tint: tint(k), ink: 40 + i * 60, position: { x: a * 0.080, y: 0.40, z: b * 0.19 } })); add(body, head, ...legs); add(root, body); beasts.push({ kind: "goat", node: body, head, legs, hx: h.x, hz: h.z, x: h.x, z: h.z, yaw: rand() * 6, t: 2 + rand() * 4, go: 0, peck: 0, r: 2.6, run: 0.75, seed: rand() * 9, ph: 0 }); });
+    const beasts = [], HENS = SK.beasts.FLOCK;
+    const made = new Map(), breed = (kind, k) => { const key = kind + k; if (!made.has(key)) made.set(key, SK.beasts[kind](k)); return made.get(key); }, spotAt = ([x, y, z]) => ({ x, y, z });
+    HENS.forEach((k, i) => { const B = breed("hen", k), h = home(Math.floor(i / 3), 3, 2.6), legs = mk(B.legs, { castShadow: false, ink: i * 23 }), body = mk(B.body, { castShadow: false, ink: i * 23, position: spotAt(B.hip) }), head = mk(B.head, { castShadow: false, ink: i * 23, position: spotAt(B.neck) }); add(body, head); add(legs, body); add(root, legs); beasts.push({ kind: "hen", node: legs, body, head, neck: B.neck[2], hx: h.x, hz: h.z, x: h.x + rand() * 1.6 - 0.8, z: h.z + rand() * 1.6 - 0.8, yaw: rand() * 6, t: rand() * 3, go: 0, peck: 0, r: 2.2, run: 1.0, seed: rand() * 9 }); });
+    [0, 1].forEach(i => { const B = breed("goat", i), ink = 40 + i * 60, h = home(1 + i, 4, -3.0), body = mk(B.body, { ink }), head = mk(B.head, { ink, position: spotAt(B.neck) }), knees = [], legs = B.legs.map(l => { const up = mk(l.upper, { ink, position: spotAt(l.at) }), low = mk(l.lower, { ink, position: spotAt(l.knee) }); add(up, low); knees.push(low); return up; }); add(body, head, ...legs); add(root, body); beasts.push({ kind: "goat", node: body, head, legs, knees, hx: h.x, hz: h.z, x: h.x, z: h.z, yaw: rand() * 6, t: 2 + rand() * 4, go: 0, peck: 0, r: 2.6, run: 0.75, seed: rand() * 9, ph: 0 }); });
     const dog = mk(G.dog); { const s = seats[0] || { x: 3, z: 8, yaw: 0 }; world.resolve(s.x + 1.3, s.z + 0.7, 0.45, spot); dog.position.x = spot.x; dog.position.z = spot.z; dog.position.y = world.groundAt(spot.x, spot.z); dog.rotation.y = 0.9; add(root, dog); }
     const birds = []; for (let i = 0; i < 14; i++) { const h = home(Math.floor(i / 7) * 2, 4, 1.2), body = mk(G.pigeon, { castShadow: false, ink: i * 17, tint: tint(["#ffffff", "#e8dccc", "#cfd6e8"][i % 3]) }), wings = [0, 1].map(m => mk(G.wing, { castShadow: false, visible: false, ink: i * 17, position: { x: m ? -0.03 : 0.03, y: 0.105, z: 0 }, rotation: { x: 0, y: m ? PI : 0, z: 0 } })); add(body, ...wings); add(root, body); birds.push({ node: body, wings, x: h.x + rand() * 2.4 - 1.2, z: h.z + rand() * 2.4 - 1.2, y: 0, yaw: rand() * 6, t: rand() * 2, fly: 0, fx: 0, fz: 0, tx: 0, tz: 0, hop: 0, seed: rand() * 9, flock: Math.floor(i / 7) }); }
     const roost = [0, 1, 2, 3, 4, 5].map(i => home(i, 6, i & 1 ? 1.4 : -1.4)), at = [0, 2];
@@ -486,8 +454,8 @@
         for (const q of beasts) if (q !== b && q.kind === b.kind) { const room = b.kind === "hen" ? 0.34 : 0.95, ox = b.x - q.x, oz = b.z - q.z, far = span(ox, oz); if (far < room) { const k = Math.min(room - far, dt * 0.5), a = far > 0.01 ? 1 / far : 0; world.resolve(b.x + (a ? ox * a : Math.sin(b.seed * 9)) * k, b.z + (a ? oz * a : Math.cos(b.seed * 9)) * k, b.kind === "hen" ? 0.12 : 0.35, spot); b.x = spot.x; b.z = spot.z; } }
         const N = b.node; N.position.x = b.x; N.position.z = b.z; N.rotation.y = b.yaw;
         const y = world.groundAt(b.x, b.z);
-        if (b.kind === "hen") { const still = b.go < 0.01, p = still ? Math.max(0, Math.sin(t * 7 + b.seed)) * (Math.sin(t * 0.8 + b.seed) > 0 ? 1 : 0) : 0; b.peck += (p - b.peck) * damp(18, dt); b.head.rotation.x = b.peck * 1.9; b.head.position.z = 0.085 + (still ? 0 : Math.sin(t * 22) * 0.012); N.rotation.x = b.peck * 0.30; N.rotation.z = still ? 0 : Math.sin(t * 20 + b.seed) * 0.07; N.position.y = y; }
-        else { b.ph += b.go * dt * 7; for (let i = 0; i < 4; i++) b.legs[i].rotation.x = Math.sin(b.ph + (i === 0 || i === 3 ? 0 : PI)) * 0.42 * clamp(b.go * 2); const graze = b.go < 0.01 && Math.sin(t * 0.35 + b.seed) > -0.1 ? 1 : 0; b.peck += (graze - b.peck) * damp(3, dt); b.head.rotation.x = b.peck * 1.65 + Math.sin(t * 6) * 0.03 * b.peck; b.head.rotation.y = (1 - b.peck) * Math.sin(t * 0.5 + b.seed) * 0.5; N.position.y = y; }
+        if (b.kind === "hen") { const still = b.go < 0.01, p = still ? Math.max(0, Math.sin(t * 7 + b.seed)) * (Math.sin(t * 0.8 + b.seed) > 0 ? 1 : 0) : 0; b.peck += (p - b.peck) * damp(18, dt); b.head.rotation.x = b.peck * 1.45; b.head.position.z = b.neck + (still ? 0 : Math.sin(t * 22) * 0.012); b.body.rotation.x = b.peck * 0.72; N.rotation.z = still ? 0 : Math.sin(t * 20 + b.seed) * 0.07; N.position.y = y; }
+        else { b.ph += b.go * dt * 7; for (let i = 0; i < 4; i++) { const at = b.ph + (i === 0 || i === 3 ? 0 : PI), k = clamp(b.go * 2), up = Math.max(0, Math.cos(at)); b.legs[i].rotation.x = -Math.sin(at) * 0.36 * k - up * k * (i < 2 ? 0.20 : 0.16); b.knees[i].rotation.x = up * k * (i < 2 ? 0.62 : 0.40); } const graze = b.go < 0.01 && Math.sin(t * 0.35 + b.seed) > -0.1 ? 1 : 0; b.peck += (graze - b.peck) * damp(3, dt); b.head.rotation.x = b.peck * 0.58 + Math.sin(t * 6) * 0.04 * b.peck; b.head.rotation.y = (1 - b.peck) * Math.sin(t * 0.5 + b.seed) * 0.5; N.position.y = y; }
       }
       dog.scale.y = 1 + Math.sin(t * 1.9) * 0.035;
       for (let f = 0; f < 2; f++) { let near = false; for (const b of birds) if (b.flock === f && b.fly <= 0 && span(b.x - px, b.z - pz) < 2.6) near = true; if (near) { let best = at[f], far = -1; for (let i = 0; i < roost.length; i++) { const d = span(roost[i].x - px, roost[i].z - pz); if (i !== at[1 - f] && d > far && d < 34) { far = d; best = i; } } at[f] = best; for (const b of birds) if (b.flock === f && b.fly <= 0) { b.fly = 1; b.wait = (b.seed % 1) * 0.35; b.fx = b.x; b.fz = b.z; const a = b.seed * 5; b.tx = roost[best].x + Math.cos(a) * 1.4; b.tz = roost[best].z + Math.sin(a) * 1.4; b.dur = 2.2 + span(b.tx - b.x, b.tz - b.z) * 0.10 + (b.seed % 0.7); } } }

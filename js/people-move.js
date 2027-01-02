@@ -43,12 +43,14 @@
     // No hand flies: faster than people move, it comes after. Only at a cut, where somebody is all at once somewhere else, it is there too.
     { const o = st.went || (st.went = [D[0], D[1], D[2]]); const x = D[0] - o[0], y = D[1] - o[1], z = D[2] - o[2], far = Math.sqrt(x * x + y * y + z * z), most = (p.gently ? 2.6 : 5) * p.dt; if (far > most && far < 0.80) { const k = most / far; D[0] = o[0] + x * k; D[1] = o[1] + y * k; D[2] = o[2] + z * k; } if (far >= 0.80) st.px = st.pz = 0; }
     // How far the clothes push it out (px, pz) is kept from one picture to the next, and is no part of that speed: a hand on a hip trembled. It comes back in only where it has room.
-    const w = st.want, moved = span(D[0] - w[0], D[1] - w[1], D[2] - w[2]), bx = D[0], bz = D[2], px = st.px, pz = st.pz; w[0] = D[0]; w[1] = D[1]; w[2] = D[2]; D[0] += px; D[2] += pz; let free = 0;
+    const w = st.want, moved = span(D[0] - w[0], D[1] - w[1], D[2] - w[2]), bx = D[0], bz = D[2], px = st.px, pz = st.pz; w[0] = D[0]; w[1] = D[1]; w[2] = D[2]; let free = 0;
+    // A hand that belongs behind the back and was pushed out in front would rest against the belly for ever, its forearm through the body: it forgets the push and goes home.
+    if (!(bz < -0.06 && bz + pz > -0.02)) { D[0] += px; D[2] += pz; }
     for (let go = 0; go < 6; go++) {
       J.arm(st, D, UPPER, lower, E, go ? 0 : p.dt, null, null, girth); const { u, f } = st; if (go === 5) break;
-      // Fingers that would end up in the body take the whole hand out with them.
-      const t = lower + 0.065, x = trunk.wide + u[0] * UPPER + f[0] * t, y = SHOULDER + u[1] * UPPER + f[1] * t, z = u[2] * UPPER + f[2] * t, v = inside(x, y, z) + 0.002; free = -0.005 - v; if (v <= 0) break;
-      const k = v * 1.3 / Math.max(0.05, Math.sqrt(x * x + z * z)); D[0] += clamp(x * k, -0.08, 0.08); D[2] += clamp(z * k, -0.08, 0.08);
+      // Fingers, or the middle of a forearm, that would end up in the body or in a wide smock take the whole hand out with them. Hands behind the back belong close: there only the fingers count.
+      let t = 0, x = 0, z = 0, v = -1; for (let i = 0; i < (bz < -0.06 ? 1 : 3); i++) { const l = i ? lower * (0.35 + i * 0.25) : lower + 0.065, X = trunk.wide + u[0] * UPPER + f[0] * l, Y = SHOULDER + u[1] * UPPER + f[1] * l, Z = u[2] * UPPER + f[2] * l, d = inside(X, Y, Z) + (i ? -0.006 : 0.002); if (!i || d > v) { v = d; x = X; z = Z; t = l; } } free = -0.005 - v; if (v <= 0) break;
+      const k = v * 1.3 * Math.min(1.8, lower / t) / Math.max(0.05, Math.sqrt(x * x + z * z)); D[0] += clamp(x * k, -0.08, 0.08); D[2] += clamp(z * k, -0.08, 0.08);
     }
     { const x = D[0] - bx, z = D[2] - bz; const far = span(x - px, z - pz); if (far > 2e-4) { const k = st.begun && moved < 0.3 ? Math.max(damp(20, p.dt), 1 - 0.004 / far) : 1; st.px = px + (x - px) * k; st.pz = pz + (z - pz) * k; D[0] = bx + st.px; D[2] = bz + st.pz; J.arm(st, D, UPPER, lower, E, 0, null, null, girth); } else if (free > 0 && (px || pz)) { const l = span(px, pz), k = Math.max(0, l - Math.min(free, moved + 0.06 * p.dt)) / l; st.px *= k; st.pz *= k; } }
     const { u, f } = st; for (let i = 0; i < 3; i++) st.went[i] = u[i] * UPPER + f[i] * lower; st.went[0] -= D[0] - bx; st.went[2] -= D[2] - bz;
@@ -66,14 +68,22 @@
 
   // ---- What hands do when they have nothing to do: x out to their own side, y and z from the waist, where the elbow points, and the hand's own turn ----
   const HANDS = {
-    hip: [0.198, 0.005, 0.050, 1, -0.10, -0.55, 0.5], clasp: [0.018, -0.105, 0.198, 0.75, -0.6, -0.4, 0.9], back: [0.030, -0.075, -0.185, 1, -0.2, -0.45, 0.2],
+    hip: [0.198, 0.005, 0.050, 1, -0.10, -0.55, 0.5], clasp: [0.017, -0.121, 0.193, 0.638, -0.914, -0.287, 0.6], back: [0.04, -0.067, -0.203, 1.019, 0.057, -0.305, 0.215],
     chin: [0.012, 0.405, 0.178, 0.45, -1, 0.05, 0.4], hold: [-0.085, 0.070, 0.200, 0.9, -0.5, 0.1, 1.2], scratch: [0.172, 0.600, 0.040, 1, -0.4, 0.1, 0.6], offer: [0.300, 0.080, 0.300, 0.5, -1, -0.4, -1.1]
   };
+  // Where two hands come together one lies on the other: these are the second one's. Sitting, they lie on the legs; the names with an s are for somebody in a skirt.
+  Object.assign(HANDS, { clasp2: [0.046, -0.12, 0.243, 0.958, -0.709, -0.428, 0.755], back2: [0.039, -0.091, -0.184, 0.928, 0.318, -0.411, -0.141], legs: [0.13, -0.037, 0.259, 0.527, -0.437, -0.74, 0.638], knees: [0.032, 0.007, 0.386, 0.902, -0.951, -0.368, 0.699], knees2: [0.039, 0.054, 0.414, 0.897, -0.631, 0.198, 0.855],
+    lap: [0.02, 0.036, 0.204, 0.732, -0.349, -0.11, 1.156], lap2: [0.056, 0.071, 0.207, 0.791, -0.185, -0.699, 1.06], legs_s: [0.105, 0.017, 0.272, 0.532, -0.577, -0.878, 1.138], lap_s: [0.042, 0.038, 0.21, 0.742, -0.865, -0.247, 1.025], lap2_s: [0.041, 0.064, 0.27, 0.387, -0.509, -0.304, 1.441] });
+  const sits = (way, i, skirt) => HANDS[way + (i && way !== "legs" ? "2" : "") + (skirt && way !== "knees" ? "_s" : "")];
   const WAYS = { hang: [null, null], hipL: ["hip", null], hipR: [null, "hip"], hips: ["hip", "hip"], clasp: ["clasp", "clasp"], back: ["back", "back"], chin: ["hold", "chin"], scratch: [null, "scratch"], offer: [null, "offer"], offerL: ["offer", "hip"] };
 
+  const MANNERS = { plain: {}, hurry: { long: 1.08, lean: 0.035, swing: 1.16, bend: 1.5, calm: 0.7 }, easy: { swing: 0.82, bounce: 0.85, lag: 1.25, out: 0.05, calm: 1.4, long: 0.96 }, straight: { lean: -0.030, swing: 0.62, bounce: 0.75, tilt: 0.3, calm: 1.3 }, springs: { bounce: 1.35, swing: 1.14, long: 1.04, calm: 0.75 }, hips: { hips: 1.30, swing: 0.90, lag: 1.2 }, stout: { lean: -0.035, wide: 0.014, out: 0.09, swing: 0.84, long: 0.94, hips: 1.15 } };
   const style = (seed, o) => {
     const r = random(Math.floor(seed * 1e4) + 17), like = o.kid ? ["hang", "hang", "hang", "scratch", "hips", "back"] : o.old ? ["back", "back", "clasp", "hang", "hipR", "chin"] : o.fem ? ["hang", "clasp", "hipL", "hipR", "clasp", "chin", "hips"] : ["hang", "hang", "hipR", "hips", "back", "chin", "scratch"];
-    return { r, like, swing: 0.78 + r() * 0.5, odd: (r() - 0.5) * 0.36, bend: 0.08 + r() * 0.17, bounce: (o.kid ? 1.6 : o.old ? 0.6 : 0.8 + r() * 0.5), hips: (o.fem ? 1.25 : 0.75) * (0.8 + r() * 0.5), lean: (o.old ? 0.10 : 0.015) + r() * 0.045, out: 0.07 + r() * 0.16, long: (o.old ? 0.84 : 0.95) + r() * 0.12, lag: 0.25 + r() * 0.35, tilt: (r() - 0.5) * 0.09, wide: 0.075 + r() * 0.030, calm: 0.85 + r() * 0.4 };
+    const own = { r, like, swing: 0.78 + r() * 0.5, odd: (r() - 0.5) * 0.36, bend: 0.08 + r() * 0.17, bounce: (o.kid ? 1.6 : o.old ? 0.6 : 0.8 + r() * 0.5), hips: (o.fem ? 1.25 : 0.75) * (0.8 + r() * 0.5), lean: (o.old ? 0.10 : 0.015) + r() * 0.045, out: 0.07 + r() * 0.16, long: (o.old ? 0.84 : 0.95) + r() * 0.12, lag: 0.25 + r() * 0.35, tilt: (r() - 0.5) * 0.09, wide: 0.075 + r() * 0.030, calm: 0.85 + r() * 0.4 };
+    // And a manner that one knows them by from behind: in a hurry, taking their time, straight as a post, on springs, from the hips, or feet apart behind a belly.
+    const M = MANNERS[o.stout ? "stout" : (o.kid ? ["springs", "hurry", "springs", "easy"] : o.old ? ["easy", "straight", "easy", "plain"] : o.fem ? ["hips", "straight", "hurry", "easy", "hips", "plain"] : ["hurry", "easy", "straight", "springs", "plain"])[Math.floor(random(Math.floor(seed * 1e4) + 991)() * (o.kid || o.old ? 4 : o.fem ? 6 : 5))]];
+    for (const k in M) own[k] = k === "lean" || k === "wide" || k === "out" ? own[k] + M[k] : own[k] * M[k]; return own;
   };
   const make = (p, o) => Object.assign(p, {
     style: style(p.seed, o), ph: p.seed, w: 0, v: 0, jolt: { x: 0, v: 0 }, sway: { x: 0, v: 0 }, bank: 0,
@@ -131,6 +141,8 @@
     let look = o.look || 0, nod = o.nod || 0;
     const seen = (lx, ly, roll) => { // the head keeps its own direction whatever the chest is doing
       p.eye.gx += (look - p.eye.gx) * damp(7, dt); p.eye.gy += (nod - p.eye.gy) * damp(7, dt); const h = p.head.rotation; h.y = p.eye.gx - lx; h.x = p.eye.gy - ly; h.z = roll;
+      // The neck leans after the head from the collar up: left upright, its top came out through the hair at the nape of anybody who looked down.
+      if (p.neck) { const n = p.neck, d = 0.05 * n.scale.y, x = clamp(h.x, -0.3, 0.9) * 0.7, z = clamp(roll || 0, -0.3, 0.3) * 0.6; n.rotation.x = x; n.rotation.z = z; n.position.x = -Math.sin(z) * d; n.position.y = p.head.position.y - d * (1 - Math.cos(x)); n.position.z = p.head.position.z - 0.002 + Math.sin(x) * d; }
     };
 
     if (act === "ride") {
@@ -161,7 +173,7 @@
       let cut = 0, back = 0; if (p.peels) { p.peeling += (p.peels - p.peeling) * damp(3, dt); p.does.way = "lap"; const u = (t * 0.62 + seed) % 1; cut = smooth(0, 0.68, u); back = smooth(0.70, 0.96, u); p.onion.rotation.y = (Math.floor(t * 0.62 + seed) + back) * 0.55; p.peel.rotation.y = -p.onion.rotation.y; p.peel.rotation.x = drift(t * 1.6, seed) * 0.16; }
       for (let i = 0; i < 2; i++) {
         if (p.peels) { const q = p.peeling, s = (cut - back) * q, g = p.hand[i], w = i ? [lerp(0.095, 0.052, q), lerp(0.045, 0.175, q) - s * 0.050, lerp(0.285, 0.330, q) - s * 0.055, 0.85, -0.55, -0.35, lerp(1.2, 0.55, q) + s * 0.25] : [lerp(0.085, 0.040, q), lerp(0.050, 0.120, q), lerp(0.275, 0.285, q), 0.85, -0.6, -0.35, 0.9], e = damp(14, dt); for (let j = 0; j < 7; j++) g[j] += (w[j] - g[j]) * e; const m = i ? -1 : 1, a = shoulder(p, i); H[0] = m * g[0]; H[1] = g[1]; H[2] = g[2]; P[0] = m * g[3]; P[1] = g[4]; P[2] = g[5]; arm(p, a, H, HAND, P, -m * g[6]); continue; }
-        const g = p.hand[i], w = p.reads ? (i ? p.table ? [0.045, 0.045, 0.255, 0.55, -1, -0.5, 0] : [0.030, 0.275 + drift(t * 0.5, seed) * 0.012, 0.315, 0.55, -1, -0.5, 0] : [0.105, 0.005, 0.285, 0.6, -0.4, -0.8, 1.45]) : D.way === "knees" ? [0.030, 0.010 + i * 0.022, 0.395, 1, -0.6, -0.1, 0.9] : D.way === "lap" ? [0.022, 0.022 + i * 0.018, 0.205, 0.9, -0.5, -0.5, 1.2] : p.rests || [0.105, 0.018, 0.275, 0.6, -0.4, -0.8, 1.45], e = damp(3.2, dt);
+        const g = p.hand[i], w = p.reads ? (i ? p.table ? [0.045, 0.045, 0.255, 0.55, -1, -0.5, 0] : [0.030, 0.275 + drift(t * 0.5, seed) * 0.012, 0.315, 0.55, -1, -0.5, 0] : [0.105, 0.005, 0.285, 0.6, -0.4, -0.8, 1.45]) : D.way !== "knees" && D.way !== "lap" ? p.rests || sits("legs", i, !!p.skirt) : sits(D.way, i, !!p.skirt), e = damp(3.2, dt);
         const low = !p.onto || p.reads && i ? 0 : p.skirt ? 0.030 : w[2] * -0.165; // the legs slope down to the knees, and the hands go with them
         for (let j = 0; j < 7; j++) g[j] += (w[j] + (j === 1 ? low : 0) - g[j]) * e; const m = i ? -1 : 1;
         // Those lie on the legs, so they are places from the hips, not from the chest.
@@ -197,18 +209,18 @@
       // The leg without the weight rests a little forward and turned out, and is lifted there and back.
       const f0 = D.from * m < 0 ? 1 : 0, f1 = D.to * m < 0 ? 1 : 0, s = smooth(0.35, 1, D.q), free = lerp(f0, f1, s), step = f0 !== f1 ? Math.sin(s * PI) * 0.028 : 0;
       const zs = (skirt ? 0.5 : 1) * (free * 0.085 - 0.030), fz = lerp(zs, z, w); ahead = Math.max(ahead, fz); behind = Math.min(behind, fz);
-      foot(p, i, m * lerp(k.wide + free * 0.012, 0.058, w), up * gait * (skirt ? 0.6 : 1) + step * still, fz, k.out * (0.7 + 0.5 * free * still), tip * gait + step * 4 * still);
+      foot(p, i, m * lerp((k.wide + free * 0.012) * (skirt ? p.skirt.stance || 1 : 1), 0.058, w), up * gait * (skirt ? 0.6 : 1) + step * still, fz, k.out * (0.7 + 0.5 * free * still), tip * gait + step * 4 * still);
     }
     if (skirt) { // the cloth goes where the legs push it: as far forward as the foremost knee, as far back as the hindmost calf
-      const q = p.skirt; let f = 0.10, k2 = 0.10;
-      for (const L of p.leg) { const a = L.th.rotation.x, z = -Math.sin(a) * THIGH, c = z - Math.sin(a + L.sh.rotation.x) * SHIN * 0.62; f = Math.max(f, z + 0.066, c + 0.050); k2 = Math.max(k2, 0.055 - z, 0.055 - c); }
-      q.scale.z = q.wide * Math.max(1, (f + k2) / (0.355 * q.wide)); q.rotation.x = -(f - k2) * 0.5 / 0.52 + Math.sin(th * 2 - 0.8) * 0.010 * w; q.rotation.y = -b.rotation.y * 0.4; }
+      const q = p.skirt; let f = 0.10, k2 = 0.10; const room = 1 + still * 0.17; /* standing with a foot out to the side, a knee is near the corner of the cloth, where that is less deep */
+      for (const L of p.leg) { const a = L.th.rotation.x, z = -Math.sin(a) * THIGH, c = z - Math.sin(a + L.sh.rotation.x) * SHIN * 0.62; f = Math.max(f, (z + 0.066) * room, (c + 0.050) * room); k2 = Math.max(k2, 0.055 - z, 0.055 - c); }
+      q.scale.z = q.wide * Math.max(1, (f + k2) / (0.355 * (q.deep || 1) * q.wide)); q.rotation.x = -(f - k2) * 0.5 / 0.52 + Math.sin(th * 2 - 0.8) * 0.010 * w; q.rotation.y = -b.rotation.y * 0.4; }
 
     // ---- Hands ----
     const I = p.does; I.t -= dt; if (I.t <= 0) { I.t = I.way === "scratch" || I.way === "offer" ? 6 + k.r() * 6 : 5 + k.r() * 9; I.way = o.sells && k.r() < 0.35 ? (k.r() < 0.5 ? "offer" : "offerL") : k.like[Math.floor(k.r() * k.like.length)]; if (I.way === "scratch") I.t = 2.2; if (I.way.startsWith("offer")) I.t = 2.6; }
     const shrug = says * Math.max(0, beat) * 0.012 + breath * 0.0025;
     for (let i = 0; i < 2; i++) {
-      const m = i ? -1 : 1, a = p.arm[i], g = p.hand[i];
+      const m = i ? -1 : 1, a = p.arm[i], g = p.hand[i]; const clear = p.clear || 0; /* a gown or a smock holds the arms a little away */
       if (push) { hold(p, i, m * CART.grip[0], CART.grip[1], CART.grip[2], 0.8, -0.5, -0.6); continue; }
       if (load && !i) { by(V, Tt, 0.185, 0.445 + (p.load === "crate" ? 0.345 : 0.325), 0.01); const c = shoulder(p, 0, 0.03); P[0] = 1; P[1] = 0; P[2] = -0.25; arm(p, c, V, HAND, P, 0); continue; }
       if (p.hands?.[i]) { hold(p, i, ...p.hands[i]); continue; } // wherever an action wants them
@@ -216,8 +228,8 @@
       const bag = p.bag === i, sw = (i ? 1 : -1) * Math.cos(th - k.lag), late = (i ? 1 : -1) * Math.cos(th - k.lag - 0.55), big = k.swing * (1 + m * k.odd) * (bag ? 0.32 : 1) * clamp(p.v / 1.15, 0.5, 1.25);
       // At rest: what they do with them now.
       const what = bag ? null : says > 0.5 ? null : (WAYS[I.way] || WAYS.hang)[i];
-      if (what) { const q = HANDS[what]; for (let j = 0; j < 7; j++) G[j] = q[j]; if (what === "hip") G[0] *= a.wide / 0.164; else if (what === "clasp" || what === "hold") { G[1] += i * -0.022; G[2] *= p.girth; } else if (what === "back") G[2] *= p.girth; else if (what === "scratch") G[2] += Math.sin(t * 13) * 0.016; else if (what === "offer") { G[0] += drift(t * 1.4, seed) * 0.07; G[1] += drift(t * 1.9, seed) * 0.03; } }
-      else hang(G, a.wide, 0.03 + slow * 0.05 * m + J * 0.8, 0.14 + k.bend * 0.6 + (bag ? 0.05 : 0), bag ? p.wide || 0.17 : p.baby ? 0.19 : 0.115, 0.35);
+      if (what) { const q = HANDS[i && (what === "clasp" || what === "back") ? what + "2" : what]; for (let j = 0; j < 7; j++) G[j] = q[j]; if (what === "hip") G[0] = G[0] * a.wide / 0.164 + clear; else if (what === "clasp" || what === "hold") { if (what === "hold") G[1] += i * -0.022; G[2] = G[2] * p.girth + clear * 1.2; G[3] += clear * 12; } else if (what === "back") G[2] *= p.girth; else if (what === "scratch") G[2] += Math.sin(t * 13) * 0.016; else if (what === "offer") { G[0] += drift(t * 1.4, seed) * 0.07; G[1] += drift(t * 1.9, seed) * 0.03; } }
+      else hang(G, a.wide + clear, 0.03 + slow * 0.05 * m + J * 0.8, 0.14 + k.bend * 0.6 + (bag ? 0.05 : 0), bag ? p.wide || 0.17 : p.baby ? 0.19 : 0.115, 0.35);
       if (says > 0 && !bag) { // words: the hands rise with a phrase, keep time, and sink again
         const both = smooth(-0.2, 0.3, drift(t * 0.31, seed + 9)), h = says * smooth(-0.35, 0.25, drift(t * 0.9, seed + 2)) * (i ? 1 : both), n = i * 2.3;
         const q = [0.175 + drift(t * 1.7, seed + n) * 0.075, 0.070 + drift(t * 2.1, seed + n + 1) * 0.075 + beat * 0.030, 0.255 + drift(t * 1.5, seed + n + 2) * 0.050, 0.6, -1, -0.5, -0.5 + drift(t * 1.2, seed + n) * 0.6]; for (let j = 0; j < 7; j++) G[j] = lerp(G[j], q[j], h);
@@ -229,9 +241,9 @@
       const e = damp(says > 0 || reach > 0 ? 7 : 4.6, dt) * smooth(-0.04, 0.35, a.since);
       for (let j = 0; j < 7; j++) g[j] += (G[j] - g[j]) * e;
       // Walking: the arm swings from the shoulder, further forward than back, and the elbow follows a moment later.
-      hang(G, a.wide, 0.02 + (sw > 0 ? sw * 0.36 : sw * (p.baby ? 0.10 : 0.38)) * big + J, k.bend + (0.5 + late * 0.5) * 0.30 * big + (bag ? 0.05 : 0), (bag ? p.wide || 0.17 : p.baby ? 0.19 : 0.095) + Math.max(0, -sw) * 0.05, 0.30);
+      hang(G, a.wide + clear, 0.02 + (sw > 0 ? sw * 0.36 : sw * (p.baby ? 0.10 : 0.38)) * big + J, k.bend + (0.5 + late * 0.5) * 0.30 * big + (bag ? 0.05 : 0), (bag ? p.wide || 0.17 : p.baby ? 0.19 : 0.095) + Math.max(0, -sw) * 0.05, 0.30);
       { const k = a.stride ?? w; a.stride = w > k ? Math.min(w, k + dt * (g[1] > -0.25 ? 2 : 12)) : w; } // a hand that is up, at the chin say, takes its time coming down
-      round(G); for (let j = 0; j < 7; j++) G[j] = lerp(g[j], G[j], a.stride); const lifts = o.raise > 0 && i === (p.bag === 1 ? 0 : 1) ? o.raise : 0; if (lifts) raised(p, G, lifts, t); if (p.rolls) rolled(p, i, G, p.rolls, t); flat(p, G);
+      G[3] += clear * 12; round(G); for (let j = 0; j < 7; j++) G[j] = lerp(g[j], G[j], a.stride); const lifts = o.raise > 0 && i === (p.bag === 1 ? 0 : 1) ? o.raise : 0; if (lifts) raised(p, G, lifts, t); if (p.rolls) rolled(p, i, G, p.rolls, t); flat(p, G);
       carry(p, i, G, shrug + lifts * 0.030); if (lifts) palm(a, m, by(V, Tt, m * 0.25, 0.75, 4), smooth(0.35, 0.9, lifts), -m * G[6]); // its palm to the stage
       if (stoop) { // one hand to what stands on the ground (`spot`, from where they stand), the other on the knee
         const c = shoulder(p, i, shrug), T = bag ? p.spot : [m * 0.175, 0.53, 0.27], k2 = smooth(0.05, 0.85, stoop); by(V, B, H[0], H[1], H[2]); V[0] += b.position.x; V[1] += b.position.y; V[2] += b.position.z;
@@ -248,5 +260,5 @@
     seen(b.rotation.y + tr.y, tr.x * (load ? 1 : 0.85), load ? -tr.z - b.rotation.z : (k.tilt + slow * 0.03) - (tr.z + b.rotation.z) * 0.9 + (o.hears || 0) * 0.07 * m1(seed));
   };
   const m1 = s => s % 2 < 1 ? 1 : -1;
-  SK.move = { make, pose, drift, BIKE, BODA, CART };
+  SK.move = { make, pose, drift, BIKE, BODA, CART, HANDS };
 })();

@@ -40,8 +40,8 @@
     c.surf({ at, us: steps(o.gap || 0.30, Math.PI * 2 - (o.gap || 0.30), 18), vs: [1, 0.5, 0], color: o.color, both: true, id: o.id || 71 });
   };
   const placket = (c, T, o) => {
-    c.stroke({ at: T, pts: rows(o.y0 ?? -0.165, o.y1 ?? 0.40).map(y => [o.a || 0, y]), w: 0.026, w0: 1, w1: 1, color: o.color, id: o.id || 73, steps: 1, lift: 0.003 });
-    for (const y of o.buttons || [-0.10, -0.01, 0.08, 0.17, 0.26, 0.345]) { const p = T(o.a || 0, y, [0, 0, 0], 0.006); c.cyl({ r: 0.0062, h: 0.004, sides: 8, at: p, rot: [Math.PI / 2, 0, 0], color: o.button || CREAM, id: 75 }); }
+    c.stroke({ at: T, pts: rows(o.y0 ?? -0.165, o.y1 ?? 0.40).map(y => [o.a || 0, y]), w: 0.026, w0: 1, w1: 1, color: o.color, id: o.id || 73, steps: 1, lift: 0.0068 });
+    for (const y of o.buttons || [-0.10, -0.01, 0.08, 0.17, 0.26, 0.345]) { const p = T(o.a || 0, y, [0, 0, 0], 0.0075); c.cyl({ r: 0.0062, h: 0.004, sides: 8, at: p, rot: [Math.PI / 2, 0, 0], color: o.button || CREAM, id: 75 }); }
   };
   const fold = (c, T, pts, w = 0.005, color = INK, off = 0) => c.stroke({ at: off ? T.off(off) : T, pts, w, color, id: undefined, lift: 0.003 });
   const pocket = (c, T, a, y, o) => {
@@ -182,8 +182,8 @@
   const headscarf = (c, H, o) => {
     const line = wrapLine(o), tile = o.tile && { patch: o.tile.patch, per: 6, rows: 5 };
     const at = (a, v, out) => { const t = lerp(line(a), 1, v); return H(a, t, out, (o.off ?? 0.013) * smooth(-0.15, 0.2, v) + 0.0035 * Math.sin(a * 3 + v * 9) * v * (1 - v) * 4 + (o.lift ? o.lift(a, t) * (1 - smooth(0.82, 1, t)) : 0), 0); };
-    c.surf({ at, us: steps(-Math.PI, Math.PI, 30), vs: [0, 0.06, 0.16, 0.28, 0.42, 0.56, 0.7, 0.82, 0.92, 0.98, 1], vMin: 0, vMax: 1, color: o.color, tile, id: o.id || 101 });
-    c.stroke({ at, pts: steps(-Math.PI, Math.PI, 14).map(a => [a, 0.04]), w: 0.013, w0: 1, w1: 1, color: o.trim, id: 103, steps: 3, lift: 0.002 });
+    c.surf({ at, us: steps(-Math.PI, Math.PI, o.nu || 30), vs: o.vs || [0, 0.06, 0.16, 0.28, 0.42, 0.56, 0.7, 0.82, 0.92, 0.98, 1], vMin: 0, vMax: 1, color: o.color, tile, id: o.id || 101 });
+    c.stroke({ at, pts: steps(-Math.PI, Math.PI, 14).map(a => [a, 0.04]), w: 0.013, w0: 1, w1: 1, color: o.trim, id: 103, steps: 3, lift: o.trimLift || 0.002 });
     for (const q of o.folds || [[[-1.4, 0.10], [-1.0, 0.42], [-0.3, 0.72]], [[1.5, 0.08], [1.1, 0.40], [0.5, 0.66]], [[-0.7, 0.10], [-0.5, 0.34], [-0.1, 0.5]], [[2.3, 0.1], [2.0, 0.4], [1.4, 0.7]]]) c.stroke({ at, pts: q, w: 0.0045, w0: 1, w1: 0.05, lift: 0.0025 });
     if (o.tails !== false) {
       const p = H(Math.PI, o.tieAt || 0.33, [0, 0, 0], 0.022);
@@ -309,7 +309,7 @@
     const p = swatch(o); if (!plain) plain = { first: p, shapes: farShapes(p) };
     const G = plain.shapes, { node, add } = SK.math, shift = [p.u0 - plain.first.u0, p.v0 - plain.first.v0], part = (geometry, position = { x: 0, y: 0, z: 0 }) => node({ geometry, uvShift: shift, ink: o.ink || 0, position });
     const w = o.wide || 1, hips = node(), body = part(o.fem ? G.woman : G.man), arms = [1, -1].map(m => part(G.arm, { x: m * 0.166 * w, y: 0.328, z: 0 }));
-    const legs = o.sit ? [part(G.sit)] : o.fem && !o.legs ? [part(G.skirt), ...[1, -1].map(m => part(G.leg, { x: m * 0.072, y: -0.10, z: 0 }))] : [1, -1].map(m => part(G.leg, { x: m * 0.080 * w, y: -0.10, z: 0 }));
+    const legs = o.sit ? [part(G.sit)] : (o.skirt ?? (o.fem && !o.legs)) ? [part(G.skirt), ...[1, -1].map(m => part(G.leg, { x: m * 0.072, y: -0.10, z: 0 }))] : [1, -1].map(m => part(G.leg, { x: m * 0.080 * w, y: -0.10, z: 0 }));
     body.scale.x = body.scale.z = w; add(hips, body, ...arms, ...legs);
     const all = [body, ...arms, ...legs], swing = legs.slice(-2);
     let was = 0;

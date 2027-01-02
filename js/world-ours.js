@@ -311,6 +311,8 @@
   };
 
   // Where a place's own (x, y) lands in the market.
+  // A seller stands beside the tyre that holds the sunshade, not in it, and not in the stool either: the nearest place along the stall with room for two feet.
+  const beside = (p, x, y) => { const near = (p.things || PACK.layouts[p.stall]).filter(([n]) => /^(umbrella|stool|chair|milk-tank)/.test(n)).map(([n, a = 0, b = 0]) => [a, b, n[0] === "u" ? 0.50 : n[0] === "m" ? 1.08 : 0.36]), free = a => near.every(([u, v, r]) => Math.hypot(a - u, y - v) >= r); for (let d = 0; d <= 0.9; d += 0.02) for (const a of [x + d, x - d]) if (free(a)) return [a, y]; return [x, y]; };
   const spot = p => { const [x, z] = p.at, c = Math.cos(p.yaw), e = Math.sin(p.yaw); return (a, b) => [x + a * c - b * e, z - a * e - b * c]; };
   const outlines = PLACES.flatMap(p => { const to = spot(p); return (p.solid || []).map(([x, y, hw, hd, turn = 0]) => [...to(x, y), hw, hd, p.yaw + turn]); });
 
@@ -331,7 +333,7 @@
   };
   const shape = (name, swap) => {
     const key = swap ? name + JSON.stringify(swap) : name; let s = shapes.get(key);
-    if (!s) { const pack = [PACK, SK.townModels, SK.cityModels].find(p => p.models[name]) || SK.eveningModels, m = pack.models[name]; if (!m) throw new Error(`no model called ${name}`); shapes.set(key, s = m.nodes.map(e => ({ name: e.name, home: e.home, g: unpack(pack, e, m.reach, swap) }))); }
+    if (!s) { const pack = [PACK, SK.townModels, SK.cityModels].find(p => p.models[name]) || SK.eveningModels, m = pack.models[name]; if (!m) throw new Error(`no model called ${name}`); shapes.set(key, s = m.nodes.map(e => ({ name: e.name, home: e.home, g: unpack(pack, e, m.reach, swap) }))); SK.beasts?.legTops(name, s); }
     return s;
   };
 
@@ -448,7 +450,7 @@
     // The information centre can be walked into: its floor is a step of 8 cm with a slope round it, and the camera stays on one side of its open brickwork.
     floor: (x, z) => { const d = Math.hypot(x - INFO.at[0], z - INFO.at[1]); return d > 5.9 ? 0 : Math.min(0.08, (5.9 - d) * 0.16); },
     screens: () => { const out = [], to = spot(INFO); for (let i = 0; i < 24; i++) { const a = -172.5 + 15 * i; if (Math.abs(Math.abs(a) - 90) < 10) continue; for (let s = -7.5; s < 7.5; s += 2.5) for (let y = 0.3; y < 2.9; y += 0.3) { const t = (a + s) * PI / 180, [x, z] = to(4.89 * Math.cos(t), 4.89 * Math.sin(t)); out.push([x, y, z]); } } return out; },
-    sellers: PLACES.filter(p => p.seller).map(p => { const [x, y, wear] = p.seller, [a, b] = spot(p)(x, y); return { x: a, z: b, yaw: p.yaw, wear: wear || undefined, fem: wear !== "cap" }; }),
+    sellers: PLACES.filter(p => p.seller).map(p => { const [x, y, wear] = p.seller, [a, b] = spot(p)(...beside(p, x, y)); return { x: a, z: b, yaw: p.yaw, wear: wear || undefined, fem: wear !== "cap" }; }),
     small: { at: [-21.3, 43.5, PI + 1.0], beside: [-20.35, 42.9, PI + 0.25] }, // before the school: a woman with a baby on her back, and a toddler on the ground
     folk: PLACES.flatMap(p => (p.folk || []).map(([x, y, turn, act, kid]) => { const [a, b] = spot(p)(x, y); return { x: a, z: b, yaw: p.yaw + PI + turn, act, kid }; })),
     build({ put, solid, lamp, smoke, root }) {

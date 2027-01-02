@@ -79,7 +79,10 @@
       }
       pieces[name] = { geometry: { data, skin, index, count: q.corners, version: 0, x: 0, y: 0.95, z: 0, r: 1.25 }, keys, parts: q.parts, rest: data.slice() };
     }
+    SK.features?.shape(id, m, pieces); // everybody's own face (js/people-features.js)
     tucks(pieces.body.geometry, pieces.body.parts);
+    // Each arm its own ink number: with one for both, folded arms ran into each other without a line.
+    { const { data, skin } = pieces.body.geometry, bones = m.bones.map(b => b[0]), arms = +Object.keys(pieces.body.parts || {}).find(k => pieces.body.parts[k] === "Arms"); for (let v = 0; arms && v < data.length / F; v++) if (data[v * F + 10] === arms && /\.R$/.test(bones[skin[v * 8]])) data[v * F + 10] = 120; }
     return { own: true, heads: m.heads, tips: m.tips, chin: m.chin, ...listed(m.bones), pieces, geometry: pieces.body.geometry, cloth: pieces.body.geometry };
   };
   // Small hard things (buttons, a watch, shoes) are clay, set where they sit at rest and tied to one bone each.
@@ -328,5 +331,5 @@
       }
     };
   };
-  SK.body = { rig, has: id => !!(SK.figures?.[id] || SK.bodies?.people[id]), BONES };
+  SK.body = { rig, unpack, has: id => !!(SK.figures?.[id] || SK.bodies?.people[id]), BONES };
 })();

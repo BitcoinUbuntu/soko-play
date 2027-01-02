@@ -7,7 +7,7 @@
   "use strict";
   const SK = window.SK = window.SK || {};
   const SONG = SK.song, STEP = 60 / SONG.bpm / 4, STEPS = SONG.bars * 16, AHEAD = 0.28, PLAYERS = ["njeri", "vusi", "adjoa", "sunday", "graca", "mulenga", "speciose"];
-  const REST = 100, SONG_LOUD = 0.8, MARKET = 0.9; // after the song the market has this many seconds to itself
+  const REST = 100, SONG_LOUD = 0.8, MARKET = 0.9, BACK = 4; // after the song the market has this many seconds to itself
   const hz = n => 440 * 2 ** ((n - 69) / 12);
   // The song, section by section, when these traders are in the band: [name, { player: parts }]. `done`: the story is over, and the tune goes home. `newest`: who has just joined, and first plays alone with Ziada.
   const rounds = (band, done, newest) => {
@@ -46,7 +46,7 @@
   const VOICE = { ziada: 176, chiso: 330, kito: 118, njeri: 232, vusi: 142, adjoa: 196, sunday: 128, graca: 208, mulenga: 134, speciose: 172, professor: 112 };
 
   const create = () => {
-    let ctx = null, scenes = null, master, musicBus, soundBus, ambientBus, noise, plucks = [], hits = [], nextHit = 0, motor, market, scape, train, rain, water, road, hum, dream = null, humAt = 0, hushed = 0;
+    let ctx = null, scenes = null, master, musicBus, soundBus, ambientBus, noise, plucks = [], hits = [], nextHit = 0, motor, market, scape, train, rain, water, road, hum, dream = null, humAt = 0, hushed = 0, low = 0;
     let mouth = null, when = 0, talking = 0, volume = { music: 0, sound: 0.8, on: true }, dead = false;
     // The song: its notes once they are here, the rounds still to play, the one playing (its notes by step, and when each step comes), whether the band has changed, and who is new in it.
     let notes = null, asked = false, queue = [], now = null, step = 0, fresh = false, done = false, closing = false, joined = [], turn = 0; const seats = {}, band = new Set();
@@ -231,12 +231,15 @@
         const t = ctx.currentTime;
         motor.play(speed * MOTOR, 0.08, 0.95 + speed * 0.25);
         rain.play(dream === "rain" ? RAIN : 0, dream === "rain" ? 0.3 : 1.1); water.play(box.wet * WATER, 0.25); road.play(box.ride * ROAD, 0.25);
-        market.gain.setTargetAtTime(dream ? 0 : crowd * (talking ? 0.22 : 1), t, 0.4);
+        // Behind a talk the market goes down by about 9 dB, and afterwards it takes four seconds to come back, as it does after a clip or the dream: all at once it was a blow, on small speakers above all.
+        const quiet = talking || dream || !crowd; low = quiet ? dream || !crowd ? 1 : Math.min(1, low + dt / 1.2) : Math.max(0, low - dt / BACK); const soft = SK.math.smooth(0, 1, low);
+        market.gain.setTargetAtTime(dream ? 0 : crowd * (1 - 0.3 * soft), t, 0.4);
         const late = day > 1 ? SK.math.smooth(1.74, 1.95, day) : 0; // a visitor's day goes on past night to the next dawn
-        around.night = SK.math.smooth(0.85, 1, day) * (1 - late); around.dawn = day > 1 ? late : 1 - SK.math.smooth(0.12, 0.3, day); around.prayer = PRAYER.some(p => Math.abs(day - p) < 0.05) ? 1 : 0; around.hush = talking || dream || !crowd ? 1 : 0; around.height = height;
+        around.night = SK.math.smooth(0.85, 1, day) * (1 - late); around.dawn = day > 1 ? late : 1 - SK.math.smooth(0.12, 0.3, day); around.prayer = PRAYER.some(p => Math.abs(day - p) < 0.05) ? 1 : 0; around.hush = soft; // the people in it go down by half, the work by a third (js/soundscape.js)
+        around.height = height;
         train.update(SK.train.now, SK.train.gate, x, z); scenes.update();
         scape.update(dt, x, z, yaw, around);
-        musicBus.gain.setTargetAtTime(dream ? 0 : volume.music * (t < hushed ? 0.05 : talking ? 0.45 : 1), t, dream || t < hushed ? 0.15 : 0.9);
+        musicBus.gain.setTargetAtTime(dream ? 0 : volume.music * (t < hushed ? 0.05 : 1 - 0.55 * soft), t, dream || t < hushed ? 0.15 : 0.9);
         if (dream === "hum" && t > humAt) humAt = sing(t + (humAt ? 0 : 0.9));
         if (!notes) return;
         if (dream) { now = null; fresh = true; when = t + 0.6; return; } // it waits for the dream to end, and then begins

@@ -53,8 +53,11 @@
 
   // ---- Who they are, as in js/people-cast.js. Places are metres from the stool, as they face the table: x to their left. ----
   const LAP = [-0.335, 0.560, 0.300], LAPPED = [[0.10, -0.30, 0.95], [0.30, -0.95, -0.20]], EYES = [-0.060, 0.900, 0.430], HELD = [[0.50, -0.22, 0.84], [0.34, -0.92, -0.10]];
+  // Chin in the left hand at a table: the other hand stays on the table top. Across the lap its elbow would go through the edge.
+  const chin = (r, t) => { SK.cast.BORROWED.chin(r, t); r.idle(-1); }, both = r => { r.idle(1); r.idle(-1); }; // folded or on the hip, the left hand went into its edge
   const PEOPLE = {
     awa: {
+      talks: -0.13, // on this low seat the knees are high: a hand that talks stays above them
       tall: 1.68, seated: 0.285, stool: false, face: { skin: "#54331f" }, body: { ch: 0.95 }, lean: 0.20, borrowed: { size: 1 },
       far: { sit: true, fem: true, hair: "#1f151b", top: "#0f7480", front: "#0f7480", lower: "#0f7480", shoe: "#8a5a34" },
       sit: { down: 0.496, feet: [[0.170, 0.400], [0.170, 0.385]] }, slow: 1.6,
@@ -79,7 +82,7 @@
     shark: {
       tall: 1.76, face: { skin: "#875233" }, body: { ch: 0.95 }, lean: 0.06, borrowed: { size: 1 }, far: FAR("#2c3f78", "#d8352a", "#2b2c3c", "#fff8f0"),
       rest: "money", keep: true, slow: 1.7,
-      poses: { money(r) { r.idle(1); r.set(-1, 0.190, -0.300, 0.235, -0.30, 0.10, 0.95, -0.95, 0.10, -0.20, "grip", 1.2); }, hang(r) { r.pose("money"); },
+      poses: { money(r) { r.idle(1); r.set(-1, 0.190, -0.300, 0.235, -0.30, 0.10, 0.95, -0.95, 0.10, -0.20, "grip", 1.2); }, hang(r) { r.pose("money"); }, crossed(r) { r.pose("hips"); },
         cards(r, t) { const b = Math.sin(t * 2.2) * 0.05; r.set(1, 0.120 + b, -0.330, 0.400, -0.05, -0.55, 0.85, -0.10, -0.85, -0.50, "point", 0.8); } },
       // He calls out to whoever walks past, points at his three cards, and waits.
       work: round(19, true, [[0, looks(0.35, 0.02, "open")], [3.2, looks(-0.45, 0, "both")], [6.0, looks(0, 0.42, "cards")], [9.5, looks(0.5, 0.05)], [13, looks(-0.3, 0.05, "wave")], [15.5, looks(0.1, 0.2)]]),
@@ -87,6 +90,7 @@
     },
     auntie: {
       says: ["open", "both"], // the hand keeps clear of what she wears in front
+      poses: { crossed(r) { r.set(1, -0.09, -0.318, 0.218, -0.771, 0.103, -0.264, 0.398, 0.311, -0.476, "tuck", 0.45); r.set(-1, -0.07, -0.059, 0.344, -1.087, 0.131, -0.291, 0.022, -0.343, -0.765, "hug", 3.84); } },
       tall: 1.57, face: { skin: "#6a402b" }, body: { ch: 1.02 }, lean: 0.04, borrowed: { size: 1 }, far: FAR("#d99a2b", "#1f8f86", "#5b2a63", "#6a4630", { fem: true }), slow: 1.5,
       // Her bag stands beside her: she has only stopped to rest her arm.
       work: round(23, false, [[0, looks(0, 0.35)], [5, looks(0.5, 0.05)], [8, looks(0.1, 0.3, "open")], [12, looks(-0.5, 0.05)], [16, looks(0, 0.35)]]),
@@ -109,12 +113,12 @@
 
     // ---- The honest tables ----
     teacher: {
-      tall: 1.68, seated: 0.285, stool: false, face: { skin: "#8b5b3d" }, body: { ch: 0.93 }, lean: 0.20, borrowed: { size: 1 }, far: FAR("#c9c3d2", "#d9487d", "#d9487d", "#33417f", { sit: true, fem: true }),
+      talks: -0.13, tall: 1.68, seated: 0.285, stool: false, face: { skin: "#8b5b3d" }, body: { ch: 0.93 }, lean: 0.20, borrowed: { size: 1 }, far: FAR("#c9c3d2", "#d9487d", "#d9487d", "#33417f", { sit: true, fem: true }),
       sit: { down: 0.498, feet: [[0.105, 0.390], [0.105, 0.375]] }, slow: 1.6, knees: [[[0.150, 0.560, 0.330], [-0.10, -0.10, 0.95], [-0.10, -1, -0.12], "lap", 2.1], [[-0.150, 0.560, 0.330], [0.10, -0.10, 0.95], [0.10, -1, -0.12], "lap", 2.1]],
       work: round(22, false, [[0, looks(0, 0.40)], [6, looks(0.4, 0.05)], [9, looks(0, 0.40, "chin")], [15, looks(-0.45, 0.05)], [18, looks(0, 0.38, "count")]])
     },
     farmer: {
-      tall: 1.72, seated: 0.30, stool: false, face: { skin: "#4e3021" }, body: { ch: 0.98 }, lean: 0.18, borrowed: { size: 1 }, far: FAR("#b0392c", "#7d9a3e", "#a8875a", "#2f5a45", { sit: true, beard: "#f1ebe2" }),
+      talks: -0.13, tall: 1.72, seated: 0.30, stool: false, face: { skin: "#4e3021" }, body: { ch: 0.98 }, lean: 0.18, borrowed: { size: 1 }, far: FAR("#b0392c", "#7d9a3e", "#a8875a", "#2f5a45", { sit: true, beard: "#f1ebe2" }),
       sit: { down: 0.485, feet: [[0.170, 0.400], [0.170, 0.385]] }, slow: 1.8, knees: [[[0.205, 0.600, 0.330], [-0.10, -0.10, 0.95], [-0.10, -1, -0.12], "lap", 2.1], [[-0.185, 0.560, 0.330], [0.10, -0.10, 0.95], [0.10, -1, -0.12], "lap", 2.1]],
       rest: "stick", keep: true, // his right hand stays on his stick
       poses: { stick(r) { r.idle(1); r.touch(-1, STAFF, [0.55, 0.05, 0.83], [0.83, 0, -0.55], "grip", 1.6); }, hang(r) { r.pose("stick"); } },
@@ -123,17 +127,20 @@
     },
     driver: {
       tall: 1.74, seated: 0.45, stool: false, face: { skin: "#70462e" }, body: { ch: 0.98 }, lean: 0.14, borrowed: { size: 1 }, far: FAR("#27408a", "#2f4f94", "#3a3f4c", "#2a2630", { sit: true }), sit: { down: 0.325, feet: [[0.150, 0.385], [0.158, 0.350]] }, slow: 1.5,
-      knees: [[[0.190, 0.772, 0.345], [-0.38, -0.06, 0.92], [-0.05, -1, -0.07], "lap", 2.0], [[-0.190, 0.772, 0.345], [0.38, -0.06, 0.92], [0.05, -1, -0.07], "lap", 2.0]], // hands on the edge of the table
+      knees: [[[0.190, 0.807, 0.345], [-0.38, 0, 0.92], [-0.05, -1, 0], "lap", 2.0], [[-0.190, 0.807, 0.345], [0.38, 0, 0.92], [0.05, -1, 0], "lap", 2.0]], // hands on the edge of the table
+      above: -0.12, poses: { chin, crossed: both, hips: both },
       work: round(24, false, [[0, looks(0, 0.45)], [5, looks(0.5, 0.1, "open")], [9, looks(-0.5, 0.1)], [14, looks(0, 0.45, "chin")]])
     },
     nurse: {
       tall: 1.70, seated: 0.455, stool: false, face: { skin: "#5e3926" }, body: { ch: 0.90 }, lean: 0.14, borrowed: { size: 1 }, far: FAR("#1a131c", "#86cfe3", "#86cfe3", "#f6f2ea", { sit: true, fem: true }), sit: { down: 0.274, feet: [[0.095, 0.400], [0.095, 0.385]] }, slow: 1.4,
-      knees: [[[0.190, 0.772, 0.345], [-0.38, -0.06, 0.92], [-0.05, -1, -0.07], "lap", 2.0], [[-0.190, 0.772, 0.345], [0.38, -0.06, 0.92], [0.05, -1, -0.07], "lap", 2.0]],
+      knees: [[[0.190, 0.791, 0.345], [-0.38, 0, 0.92], [-0.05, -1, 0], "lap", 2.0], [[-0.190, 0.791, 0.345], [0.38, 0, 0.92], [0.05, -1, 0], "lap", 2.0]],
+      above: -0.12, poses: { chin, hips: both },
       work: round(25, false, [[0, looks(-0.45, 0.1)], [6, looks(0, 0.45)], [11, looks(0.45, 0.1, "both")], [14, looks(0, 0.45)], [19, looks(0.45, 0.1)]])
     },
     builder: {
       tall: 1.78, seated: 0.455, stool: false, face: { skin: "#7f4d31" }, body: { ch: 0.98 }, lean: 0.16, borrowed: { size: 1 }, far: FAR("#ffc21f", "#f5822a", "#4a5878", "#b98a4e", { sit: true, beard: "#1d141a" }), sit: { down: 0.345, feet: [[0.155, 0.385], [0.160, 0.350]] }, slow: 1.3,
-      knees: [[[0.190, 0.772, 0.345], [-0.38, -0.06, 0.92], [-0.05, -1, -0.07], "lap", 2.0], [[-0.190, 0.772, 0.345], [0.38, -0.06, 0.92], [0.05, -1, -0.07], "lap", 2.0]], // hands on the edge of the table
+      knees: [[[0.190, 0.811, 0.345], [-0.38, 0, 0.92], [-0.05, -1, 0], "lap", 2.0], [[-0.190, 0.811, 0.345], [0.38, 0, 0.92], [0.05, -1, 0], "lap", 2.0]], // hands on the edge of the table
+      above: -0.12, poses: { chin, crossed: both, hips: both },
       work: round(23, false, [[0, looks(0.45, 0.1)], [5, looks(0, 0.45)], [10, looks(-0.45, 0.1, "open")], [13, looks(0, 0.42)], [18, looks(0.5, 0.05)]])
     }
   };
