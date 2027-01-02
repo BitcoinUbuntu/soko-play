@@ -331,7 +331,7 @@
   };
   const shape = (name, swap) => {
     const key = swap ? name + JSON.stringify(swap) : name; let s = shapes.get(key);
-    if (!s) { const pack = [PACK, SK.townModels].find(p => p.models[name]) || SK.eveningModels, m = pack.models[name]; if (!m) throw new Error(`no model called ${name}`); shapes.set(key, s = m.nodes.map(e => ({ name: e.name, home: e.home, g: unpack(pack, e, m.reach, swap) }))); }
+    if (!s) { const pack = [PACK, SK.townModels, SK.cityModels].find(p => p.models[name]) || SK.eveningModels, m = pack.models[name]; if (!m) throw new Error(`no model called ${name}`); shapes.set(key, s = m.nodes.map(e => ({ name: e.name, home: e.home, g: unpack(pack, e, m.reach, swap) }))); }
     return s;
   };
 
@@ -440,6 +440,7 @@
     // Inside one of our outlines, with 0.35 m to spare, the drawn grass, jars and stools give way.
     // Is there a block of flats here? The plain far roofs keep clear of them.
     flats: (x, z) => FLATS.some(p => { const [a, b] = spot(p)(0, 5); return Math.hypot(x - a, z - b) < 15; }),
+    reach: name => REACH[name.slice(6)], // for the streets behind them (world-city.js)
     // Would a tree here, its crown so wide, stand in a block of flats?
     inFlats: (x, z, crown) => FLATS.some(p => { const [l, r, back, front] = REACH[p.things[0][0].slice(6)], dx = x - p.at[0], dz = z - p.at[1], c = Math.cos(p.yaw), e = Math.sin(p.yaw), a = dx * c - dz * e, b = dx * e + dz * c; return a > -l - crown && a < r + crown && b > -back - crown && b < front + crown; }),
     outside: { ...OUTSIDE, flat: FREE, road: ROAD, raised: { resolve: FREE.resolve, groundAt: () => SK.rail.FLOOR } },

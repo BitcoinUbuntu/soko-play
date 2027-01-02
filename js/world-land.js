@@ -15,10 +15,12 @@
   const cells = new Map(), corner = (i, j) => { const k = (i + 500) * 1009 + j + 500; let v = cells.get(k); if (v === undefined) cells.set(k, v = random(k * 17 + 3)()); return v; };
   const noise = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return lerp(lerp(corner(i, j), corner(i + 1, j), a), lerp(corner(i, j + 1), corner(i + 1, j + 1), a), b); };
 
+  // Where the town's streets lie (world-city.js) the land only slopes gently: east, south and west, clear of the railway's cuttings and tunnels.
+  const streets = (x, z, r) => smooth(-44, -26, z) * Math.max(smooth(-104, -90, x), smooth(44, 62, z)) * smooth(172, 142, r);
   // How high the plain and its hills stand at a place: flat under the town, rolling behind it, higher further off.
   const wild = (x, z) => {
     const r = Math.hypot(x, z), near = smooth(84, 150, r), far = smooth(150, 255, r);
-    return near * (3 + 17 * Math.pow(noise(x / 46 + 9, z / 46 + 4), 1.3) + 5 * noise(x / 17, z / 17)) + far * (6 + 40 * Math.pow(noise(x / 74 + 31, z / 74 + 17), 1.5)) - (1 - near) * 0.4;
+    return near * lerp(3 + 17 * Math.pow(noise(x / 46 + 9, z / 46 + 4), 1.3) + 5 * noise(x / 17, z / 17), 5.5 + 1.5 * noise(x / 30 + 3, z / 30 + 7), streets(x, z, r)) + far * (6 + 40 * Math.pow(noise(x / 74 + 31, z / 74 + 17), 1.5)) - (1 - near) * 0.4;
   };
   const ground = (x, z) => SK.rail.cut(x, z, hills(x, z));
   const hills = (x, z) => {
@@ -142,14 +144,14 @@
     const side = PEAK.a - 0.42, cx = Math.cos(side) * 285, cz = Math.sin(side) * 285; net(big, 18, 84, (i, j) => { const t = TAU * j / 84, d = 120 * Math.pow(i / 18, 1.4), teeth = smooth(44, 8, d) * 22 * (noise(Math.cos(t) * 2.4 + d / 7 + 70, Math.sin(t) * 2.4 + d / 7 + 70) - 0.35); return [cx + Math.cos(t) * d, 56 * Math.exp(-d / 46) + teeth - 2, cz + Math.sin(t) * d]; }, (x, y) => y > 40 ? bare : y > 24 ? rock : y > 13 ? moor : wood, 14);
     add(root, node({ geometry: land.done(), fixed: true, castShadow: false }), node({ geometry: big.done(), fixed: true, castShadow: false }));
 
-    const { nearRoad } = town(tools, random(91));
+    const { nearRoad } = town(tools, random(91)); SK.city.build(tools);
 
     // Acacias on the plain and along the hills, and a few clumps of bush.
     const kinds = [1, 2, 3, 4].map(s => G.acacia(6 + s * 0.6, s % 2 ? "#7fae45" : "#93a94a", "#4a7a3a", s)), bush = [G.clump(1.6, 0.6, "#7d9a48", "#4d7040", 3, 9), G.clump(1.3, 0.7, "#a59a4c", "#75703e", 5, 9)];
     for (let i = 0; i < 150; i++) {
       const a = rnd() * TAU, r = 90 + Math.pow(rnd(), 0.8) * 105, x = Math.cos(a) * r, z = Math.sin(a) * r, tree = i % 5 < 3;
       if (nearRoad(x, z, 7) || Math.hypot(x - TOWN.x, z - TOWN.z) < 66) continue;
-      (SK.ours.inFlats(x, z, 6) || SK.rail.near(x, z, 7) ? () => {} : put)(tree ? kinds[i % 4] : bush[i % 2], x, height(x, z) - (tree ? 0.15 : -0.5), z, a, (tree ? 1.0 : 1.2) + rnd() * 0.9, null, "far" + Math.floor(a / TAU * 6));
+      (SK.ours.inFlats(x, z, 6) || SK.rail.near(x, z, 7) || SK.city.near(x, z, tree ? 5 : 2) ? () => {} : put)(tree ? kinds[i % 4] : bush[i % 2], x, height(x, z) - (tree ? 0.15 : -0.5), z, a, (tree ? 1.0 : 1.2) + rnd() * 0.9, null, "far" + Math.floor(a / TAU * 6));
     }
   };
 
