@@ -127,7 +127,7 @@
       const e = SK.kit.mesh(), P = SK.marketPaint(); e.box({ size: [1.9, 1.98, 0.07], at: [0, 1.4, 0], color: C.red }).picture({ patch: P.heads, w: 1.8, at: [0, 1.4, 0.045] }); for (const s of [-1, 1]) e.box({ size: [0.08, 2.5, 0.08], at: [s * 0.7, 1.2, -0.08], color: C.bark }); e.tube({ path: [[0, 2.2, -0.1], [0, 0, -0.8]], r: 0.04, sides: 5, color: C.bark });
       S.put(e.done(), -4.15, 0, -0.5, 0.45); S.solid(-4.15, -0.6, 1, 0.35, 0.45);
       S.solid(3.9, -0.9, 1, 0.25, -0.6); S.seat(3.6, -1.1, -0.6, 0.46); S.seat(4.25, -0.65, -0.6, 0.46);
-      S.put(G.can(C.pink, C.leaf, 1, 3), 2.35, 0, -1.6);
+      S.put(G.near.can(C.pink, C.leaf, 1, 3), 2.35, 0, -1.6);
       sign(S, "cuts", 0.62, 3.55, 1.05, -1.75, { frame: C.pink, yaw: -0.25, legs: 0.71 });
       screen(S, "scrNG", 5.9, 0.7, -0.75, 2);
       S.box(2.1, 5.0, z0 + 0.18, 0.85, -0.18); S.stick(1.86, 0.52, z0 + 0.06, 0.46, 0.14); S.sats(-1.5, 2.76, z0 + 0.2, 0);
