@@ -23,6 +23,7 @@
     box.append(h, p, b); document.body.append(box);
     return;
   }
+  SK.videos.refresh(); // the newest clips, and the numbers below the televisions
   const env = SK.ink.createEnv(), root = node();
   const world = SK.world.create(), people = SK.people.create({ world, crowd: SK.math.PHONE ? 60 : undefined }), audio = SK.audio.create();
   add(root, world.root, people.root);
@@ -35,7 +36,7 @@
 
   const way = { x: 0, v: 0, stuck: 0 };   // his speed as a weight on a spring, and how much something is in the way
   const me = { x: world.spawn.x, z: world.spawn.z, y: 0, yaw: world.spawn.yaw, speed: 0 };
-  const dust = SK.dust.create(root), ground = {};
+  const dust = SK.dust.create(root), ground = {}, puddles = SK.puddles.create(root, world.puddles, audio.puddle), touch = new Float32Array(6);
   const cam = { position: vec(), target: vec(), fov: FOV, near: 0.12, far: 420, fade: 0 };
   const orbit = { yaw: world.spawn.yaw + Math.PI, pitch: 0.24, dist: 4.9 };
   const eye = vec(), look = vec(), wantEye = vec(), wantLook = vec(), spot = vec(), held = new Set();
@@ -563,7 +564,11 @@
     elapsed += dt;
     readPad(); step(dt);
     ground.x = me.x; ground.y = me.y; ground.z = me.z; ground.yaw = me.yaw; ground.speed = playing && !talkTo && !fly.on ? me.speed : 0; ground.sand = world.groundAt(me.x, me.z) < 0.02 && !bot.air;
-    if (bot.air) aloft = true; else if (aloft) { aloft = false; audio.land(); if (!ui.calm && world.groundAt(me.x, me.z) < 0.02 && !inside) dust.land(ground); }
+    // Where his wheels touch the ground. Wet, they kick up water and no dust.
+    // Their places are those of the last picture, so what he has moved since is added.
+    const T = bot.wheels; if (T) for (let i = 0; i < 2; i++) { const m = T.nodes[i].world, a = T.at[i], b = bot.node, now = [b.position.x, b.position.y, b.position.z]; for (let k = 0; k < 3; k++) touch[i * 3 + k] = m[k] * a[0] + m[4 + k] * a[1] + m[8 + k] * a[2] + m[12 + k] + now[k] - b.world[12 + k]; touch[i * 3 + 1] -= T.r * Math.hypot(m[0], m[1], m[2]); }
+    env.rings = puddles.env; const wet = puddles.update(dt, T && !inside ? touch : null, me.yaw, bot.air, TOP, ui.calm); if (wet) ground.sand = false;
+    if (bot.air) aloft = true; else if (aloft) { aloft = false; audio.land(); if (!wet && !ui.calm && world.groundAt(me.x, me.z) < 0.02 && !inside) dust.land(ground); }
     dust.update(dt, ground, TOP, TOP * RUN, ui.calm);
     // The story moves the day on slowly. Whoever is looking about picks an hour, and it comes in under a second.
     const target = playing ? DAYS[hour >= 0 ? hour : morning() || newday ? 1 : state.count] : DUSK[0], pace = dt * (hour < 0 ? 0.022 : 0.2);
@@ -707,7 +712,7 @@
     let typed = "";
     addEventListener("keydown", e => { if (playing || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; typed = (typed + e.key.toLowerCase()).slice(-3); if (typed === "god") { query.set("look", "1"); location.search = query; } });
   }
-  if (DEBUG) window.__soko = { dust,
+  if (DEBUG) window.__soko = { dust, puddles,
     frozen: false, cover, hooks, state: () => state, me, orbit, cam, env, world, people, ui, ink, audio, start, talk, find, update,
     setDay(v) { day = v; DAYS.fill(v); DUSK[0] = v; }, at(...v) { over = v.length ? v : null; }, go(x, z, yaw = me.yaw) { me.x = x; me.z = z; me.yaw = yaw; orbit.yaw = turn(yaw + Math.PI); cut = true; },
     onboard(...ids) { for (const id of ids) state.setFlag("onboard." + id); settle(true); }, dream, showDream, draw() { SK.station.look(cam.position); ink.render(root, cam, env); aim(); games.label(ink.project); }, games

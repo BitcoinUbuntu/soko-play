@@ -14,16 +14,10 @@
     if (legs) for (const s of [-1, 1]) k.box({ size: [0.1, legs + h, 0.1], at: [s * w * 0.4, -legs / 2, -0.1], color: C.bark });
     S.put(k.done(), x, y, z, yaw, 1, { rx, glow: 0.3 });
   };
-  const screen = (S, name, x, z, yaw, kind = 0) => {
-    const k = SK.kit.mesh(), p = SK.marketPaint()[name], w = 1.7, h = w / p.aspect, y = 1.62;
-    if (kind === 0) { // a sheet laced into a frame
-      for (const s of [-1, 1]) k.box({ size: [0.09, 2.5, 0.09], at: [s * (w / 2 + 0.12), 1.25, 0], color: C.wood }).box({ size: [0.1, 0.08, 0.8], at: [s * (w / 2 + 0.12), 0.04, 0], color: C.bark });
-      k.box({ size: [w + 0.42, 0.09, 0.09], at: [0, 2.4, 0], color: C.wood }).box({ size: [w + 0.3, 0.07, 0.07], at: [0, 0.92, 0], color: C.wood }).box({ size: [w + 0.06, h + 0.06, 0.03], at: [0, y, 0], color: C.cream });
-      for (let i = 0; i < 5; i++) for (const s of [-1, 1]) k.box({ size: [0.03, 0.16, 0.02], at: [(i - 2) * 0.38, y + s * (h / 2 + 0.1), 0], color: C.ink });
-    } // otherwise a set of the trader's own, one of our models: world-ours.js puts it here, its picture and its flag are these
-    k.picture({ patch: p, w, at: [0, y, kind ? 0.115 : 0.02], glow: 0.35 });
-    const flag = SK.marketPaint()[name.replace("scr", "back")]; k.picture({ patch: flag, w: Math.min(w, h * flag.aspect), at: [0, y, kind ? -0.417 : -0.022], rot: [0, PI, 0], glow: 0.2 }); // the country's flag on the back
-    S.put(k.done(), x, 0, z, yaw); S.screen(x, z, yaw, y, w); S.solid(x, z, name === "scrGH" ? 1.42 : 1.05, name === "scrTZ" ? 0.55 : 0.34, yaw); S.light(x + Math.sin(yaw) * 0.9, y, z + Math.cos(yaw) * 0.9, 3.6, 0.42, 0.55, 0.7);
+  // A trader's television: the set is our model (world-ours.js), what shines on it is world-tvs.js.
+  const screen = (S, name, x, z, yaw) => {
+    const k = SK.kit.mesh(), { y, w } = SK.tvs.put(k, name);
+    S.put(k.done(), x, 0, z, yaw); S.screen(x, z, yaw, y, w); S.solid(x, z, 1.05, 0.34, yaw); S.light(x + Math.sin(yaw) * 0.9, y, z + Math.cos(yaw) * 0.9, 3.6, 0.42, 0.55, 0.7);
   };
   const post = (k, x, z, h, c = C.wood, r = 0.07) => k.cyl({ r, top: r * 0.85, h, at: [x, h / 2, z], sides: 7, color: c });
 
@@ -52,7 +46,7 @@
       bench(S, "#3a78c2", "#254f8c", 0.92, "#fff1d6", (k, h) => { for (const [x, z, y] of [[-0.02, 0.09, 0], [0.055, 0.10, 0], [0.018, 0.035, 0], [0.02, 0.075, 0.055], [-0.235, 0.10, 0]]) k.ball({ r: 0.036, squash: 0.84, at: [x, h + 0.034 + y, z], sides: 9, rings: 6, color: "#e23a28" }).cyl({ r: 0.012, h: 0.004, at: [x, h + 0.066 + y, z], sides: 5, color: "#2f7d3a" }); });
       named(S, "njeri", 3.1, -4.85, -2.3, 3.05, C.yellow);
       // The shop, the scale and what she sells are ours: world-ours.js.
-      screen(S, "scrKE", 4.7, 0.5, -0.75, 0);
+      screen(S, "scrKE", 4.7, 0.5, -0.75);
       S.stick(1.98, 1.55, -2.79, 0.42, 0.16);
       S.light(-0.8, 2.2, -1.9, 6.5, 1.0, 0.66, 0.3); S.light(-4.4, 2.2, 0, 5, 1.0, 0.5, 0.22); S.light(3, 2.0, 0, 5, 0.9, 0.62, 0.3);
     },
@@ -78,9 +72,11 @@
       // A board at the tongs' end.
       b.box({ size: [0.42, 0.05, 0.7], at: [-0.82, 0, -0.1], color: C.plank }).tube({ path: [[-0.62, -0.2, 0.15], [-0.98, -0.02, 0.15]], r: 0.014, sides: 4, color: C.ink }).tube({ path: [[-0.62, -0.2, -0.15], [-0.98, -0.02, -0.15]], r: 0.014, sides: 4, color: C.ink });
       for (const x of [-0.5, 0.5]) for (const z of [-0.26, 0.26]) b.box({ size: [0.05, 0.86, 0.05], at: [x, -0.46, z], color: C.ink });
-      b.box({ size: [0.8, 0.05, 0.5], at: [1.1, 0.0, 0], color: C.plank }).box({ size: [0.36, 0.05, 0.26], at: [1.15, 0.05, 0], color: C.cream }).tube({ path: [[0.85, 0.05, 0.2], [1.35, 0.05, 0.28]], r: 0.015, sides: 4, color: C.steel });
+      // At the other end a board for what is done, on two brackets like the first. No longer than this: his television stands right behind it.
+      b.box({ size: [0.44, 0.05, 0.56], at: [0.85, 0, 0], color: C.plank }).box({ size: [0.24, 0.05, 0.34], at: [0.88, 0.05, -0.06], color: C.cream }).tube({ path: [[0.70, 0.04, 0.17], [1.03, 0.04, 0.22]], r: 0.015, sides: 4, color: C.steel });
+      for (const z of [-0.15, 0.15]) b.tube({ path: [[0.62, -0.2, z], [1.0, -0.02, z]], r: 0.014, sides: 4, color: C.ink });
       S.put(b.done(), 2.75, 0.9, -0.75, -0.45); S.solid(2.86, -0.8, 1.18, 0.5, -0.45); S.smoke(3.15, 1.15, -0.6, 0.55); S.light(2.7, 1.4, -0.5, 4.5, 1.0, 0.42, 0.14, true);
-      screen(S, "scrZA", 4.75, 0.55, -0.8, 2);
+      screen(S, "scrZA", 4.75, 0.55, -0.8);
       S.stick(-3.1, 1.2, -2.93, 0.42, -0.14);
       S.light(-1.6, 2.4, -1.4, 6.5, 0.95, 0.72, 0.42); S.light(1.7, 1.9, -3.3, 4.5, 1.0, 0.5, 0.2, true); S.light(-3.4, 2.1, 1.0, 4.5, 0.6, 0.6, 0.85);
     },
@@ -98,7 +94,7 @@
       // Three fires on three stones each.
       for (const [x, z, r] of [[-3.5, 0.45, 0.5], [-4.75, -0.75, 0.62], [-2.5, 0.0, 0.38]]) {
         for (let i = 0; i < 3; i++) { const a = TAU * i / 3 + 0.5; k.add(G.clump(0.17, 0.8, "#8b7f8c", "#5d5365", 3, 7), { at: [x + Math.cos(a) * r * 0.75, 0.12, z + Math.sin(a) * r * 0.75] }); }
-        for (let i = 0; i < 4; i++) { const a = i * 1.6; k.tube({ path: [[x + Math.cos(a) * r * 1.5, 0.05, z + Math.sin(a) * r * 1.5], [x, 0.14, z]], r: 0.045, sides: 5, color: i % 2 ? "#5a3324" : "#7a4a35" }); }
+        for (let i = 0; i < 4; i++) { const a = i * 1.6; k.tube({ path: [[x + Math.cos(a) * r * 1.42, 0.05, z + Math.sin(a) * r * 1.42], [x, 0.14, z]], r: 0.045, sides: 5, color: i % 2 ? "#5a3324" : "#7a4a35" }); }
         for (let i = 0; i < 6; i++) { const a = i * 1.05; k.lathe({ points: [[0.07, 0], [0.09, 0.09], [0, 0.32]], at: [x + Math.cos(a) * r * 0.5, 0.05, z + Math.sin(a) * r * 0.5], sides: 5, color: i % 2 ? "#ffb52e" : "#ff6a2a", glow: 1, ink: false }); }
         S.put(G.pot(r, "#33262f", x < -3.7 ? "#4a3b47" : null), x, 0.24, z); S.round(x, z, r + 0.2); S.smoke(x, 0.5 + r * 1.3, z, r * 1.5); S.light(x, 0.7, z + 0.5, 4.2, 1.0, 0.40, 0.12, true);
       }
@@ -111,7 +107,7 @@
       sign(S, "menu", 0.8, 3.75, 1.2, -1.35, { yaw: -0.3, frame: C.wood, legs: 0.8 });
       // Her tally slate: everything twice.
       k.box({ size: [0.07, 1.4, 0.05], at: [-2.75, 0.7, -1.06], color: C.bark }).box({ size: [0.5, 0.66, 0.05], at: [-2.75, 1.7, -1.03], color: C.bark }).box({ size: [0.42, 0.57, 0.03], at: [-2.75, 1.7, -1.0], color: "#2b2030" }); for (let r = 0; r < 4; r++) for (let i = 0; i < 5; i++) k.box({ size: [0.014, 0.08, 0.01], at: [-2.9 + (i % 5) * 0.05 + (r % 2) * 0.03, 1.88 - r * 0.12, -0.98], rot: [0, 0, i === 4 ? 1.1 : 0], color: C.cream, ink: false }).box({ size: [0.014, 0.08, 0.01], at: [-2.7 + (i % 4) * 0.045, 1.88 - r * 0.12, -0.98], color: C.yellow, ink: false });
-      screen(S, "scrGH", -5.4, 0.9, 0.7, 1);
+      screen(S, "scrGH", -5.4, 0.9, 0.7);
       S.box(-2.0, 3.12, -1.34, 0.8, -0.2); S.stick(1.72, 2.5, -1.34, 0.5, -0.12); S.sats(0, 2.12, -1.4, 0);
       S.light(0, 2.3, -1.6, 6.5, 1.0, 0.62, 0.26); S.light(4.9, 1.9, -0.4, 4.5, 1.0, 0.6, 0.3);
     },
@@ -129,7 +125,7 @@
       S.solid(3.9, -0.9, 1, 0.25, -0.6); S.seat(3.6, -1.1, -0.6, 0.46); S.seat(4.25, -0.65, -0.6, 0.46);
       S.put(G.near.can(C.pink, C.leaf, 1, 3), 2.35, 0, -1.6);
       sign(S, "cuts", 0.62, 3.55, 1.05, -1.75, { frame: C.pink, yaw: -0.25, legs: 0.71 });
-      screen(S, "scrNG", 5.9, 0.7, -0.75, 2);
+      screen(S, "scrNG", 5.9, 0.7, -0.75);
       S.box(2.1, 5.0, z0 + 0.18, 0.85, -0.18); S.stick(1.86, 0.52, z0 + 0.06, 0.46, 0.14); S.sats(-1.5, 2.76, z0 + 0.2, 0);
       S.light(0.2, 2.5, -3.4, 5, 1.0, 0.72, 0.45); S.light(0, 3.0, -0.9, 6, 1.0, 0.62, 0.42); S.light(-4, 2.4, 0.5, 4, 1.0, 0.7, 0.4);
     },
@@ -141,7 +137,7 @@
       // Folded lengths of cloth, with room on top for the piece in her hand, and a saucer of chalk.
       bench(S, "#9a5230", C.ink, 0.92, null, (k, h) => { ["#17a398", "#ffc233", "#7b2f6b", "#f1ebe2", "#e2612b"].forEach((c, i) => k.box({ size: [0.17 - i % 2 * 0.008, 0.028, 0.13 - i % 2 * 0.004], at: [0.145 + i % 3 * 0.003, h + 0.014 + i * 0.028, 0.075], color: c })); k.cyl({ r: 0.045, top: 0.055, h: 0.016, at: [-0.235, h + 0.008, 0.10], sides: 10, color: C.cream }).box({ size: [0.03, 0.007, 0.026], at: [-0.24, h + 0.019, 0.095], rot: [0, 0.5, 0], color: "#ffd0e0" }); });
       sign(S, "graca", 5.0, 0, 4.3, -0.75, { frame: C.teal, legs: 0.5 });
-      screen(S, "scrMZ", -4.9, 0.2, 0.65, 0);
+      screen(S, "scrMZ", -4.9, 0.2, 0.65);
       S.box(2.72, 4.95, -0.67, 0.9, 0.18); S.stick(0.1, 0.48, -2.22, 0.56, 0.14); S.sats(-1.9, 2.98, -0.8, 0);
       S.light(0, 2.7, -2, 6.5, 1.0, 0.6, 0.36); S.light(-2, 2.0, -0.6, 4.2, 1.0, 0.74, 0.4); S.light(4.2, 2.2, 0, 4.5, 0.95, 0.4, 0.6);
     },
@@ -152,7 +148,7 @@
       bench(S, C.yellow, C.bark, 0.92, "#2f6f86");
       // The shop, its shelves and the wheel from the hydro station are ours: world-ours.js.
       named(S, "mulenga", 3.4, -5.1, -2.2, 3.05, C.orange);
-      screen(S, "scrZM", 5.6, 0.5, -0.7, 1);
+      screen(S, "scrZM", 5.6, 0.5, -0.7);
       S.stick(0.95, 0.62, -3.23, 0.4, -0.14);
       S.light(0, 2.5, -1.2, 5.5, 1.0, 0.72, 0.4); S.light(0, 2.3, -4.0, 5.5, 0.6, 0.78, 0.8); S.light(-3.6, 2.3, 0.2, 4.5, 1.0, 0.6, 0.28);
     },
@@ -171,7 +167,7 @@
       S.smoke(-3.7, 1.05, -1.1, 0.6); S.light(-3.7, 0.5, -0.5, 4, 1.0, 0.42, 0.14, true);
       // The drum: carved trunk, hide laced to pegs, painted once and never retouched.
       k.lathe({ points: [[0.24, 0], [0.2, 0.18], [0.36, 0.55], [0.4, 0.95], [0.38, 1.02], [0, 1.03]], at: [-5.1, 0, -0.7], sides: 14, color: "#8a4b2a" }).lathe({ points: [[0.405, 0.8], [0.4, 1.0], [0.37, 1.035], [0, 1.04]], at: [-5.1, 0, -0.7], sides: 14, color: "#f0dcb4" }).lathe({ points: [[0.31, 0.42], [0.375, 0.6]], at: [-5.1, 0, -0.7], sides: 14, color: C.red }); for (let i = 0; i < 10; i++) { const a = TAU * i / 10; k.tube({ path: [[-5.1 + Math.cos(a) * 0.36, 0.76, -0.7 + Math.sin(a) * 0.36], [-5.1 + Math.cos(a) * 0.48, 0.8, -0.7 + Math.sin(a) * 0.48]], r: 0.025, sides: 4, color: C.bark }); } for (const s of [-1, 1]) k.tube({ path: [[-5.1 + s * 0.05, 1.07, -0.85], [-4.95 + s * 0.12, 1.08, -0.4]], r: 0.02, sides: 4, color: C.plank }); S.round(-5.1, -0.7, 0.5);
-      screen(S, "scrBI", 5.35, 0.1, -0.65, 0);
+      screen(S, "scrBI", 5.35, 0.1, -0.65);
       S.stick(-0.75, 1.5, -2.9, 0.42, -0.12);
       S.light(0, 2.5, -1.5, 6.5, 1.0, 0.64, 0.34); S.light(-2.1, 2.3, -3.4, 4.2, 1.0, 0.6, 0.3); S.light(2.1, 2.3, -3.4, 4.2, 1.0, 0.6, 0.3);
     },
@@ -181,7 +177,7 @@
             bench(S, "#b06a3a", C.bark, 0.92, "#17805a");
       // The workshop and the bench you wake on are ours: world-ours.js.
       named(S, "ziada", 2.9, -6.0, -1.6, 3.0, C.ink);
-      screen(S, "scrTZ", 5.2, 0.3, -0.75, 2);
+      screen(S, "scrTZ", 5.2, 0.3, -0.75);
       S.light(-2.0, 2.2, -1.9, 5.5, 1.0, 0.74, 0.42); S.light(-0.2, 2.3, -4.0, 4.5, 1.0, 0.74, 0.42); S.light(2, 2.4, -0.4, 5, 1.0, 0.6, 0.28);
     }
   };

@@ -192,6 +192,8 @@
       once: (...v) => { if (ctx) scape.once(...v); },
       steps(list) { if (ctx) for (let i = 0; i < list.length; i += 2) scape.once("step", 1, list[i], list[i + 1], 2, 10, 0.85 + Math.random() * 0.25); list.length = 0; },
       land() { if (ctx) own("land", 1.2, 0.95 + Math.random() * 0.1); },
+      // A puddle: near one its sound is fetched, so that the first splash is in time.
+      puddle: { near() { if (ctx) scenes.ready(); }, splash(loud, rate) { if (ctx && ctx.state === "running") scenes.beat("splash", loud, rate); } },
       page(kind, open) { if (ctx && PAGES[kind]) own(PAGES[kind][open ? 0 : 1], 1.4); },
       flip() { if (ctx) own("page", 1.4); },
       // PoWBoT says something (robot-voice.js). Returns how many seconds it takes; `quick` when the other one replies at once.

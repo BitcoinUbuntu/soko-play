@@ -48,7 +48,7 @@
   })();
   const PLACES = [
     // Njeri: her shop, the crates on its steps full, and the scale on its hook; one more counter beside it.
-    trader("njeri", [...on(0, 2.85, 0, 0, [["greengrocer", 0, 0], ["tomatoes", -2.3, -0.42, 0.823], ["mangoes", -1.75, -0.42, 0.823], ["onions", -1.2, -0.42, 0.823], ["sukuma", -2.3, -0.9, 0.583], ["avocados", -1.7, -0.9, 0.583], ["sukuma", -1.1, -0.9, 0.583, 180],
+    trader("njeri", [["tv-kenya", 4.7, -0.5, 0, -43], ...on(0, 2.85, 0, 0, [["greengrocer", 0, 0], ["tomatoes", -2.3, -0.42, 0.823], ["mangoes", -1.75, -0.42, 0.823], ["onions", -1.2, -0.42, 0.823], ["sukuma", -2.3, -0.9, 0.583], ["avocados", -1.7, -0.9, 0.583], ["sukuma", -1.1, -0.9, 0.583, 180],
       ["tomatoes", -2.3, -1.35, 0.343, 180], ["mangoes", -1.7, -1.35, 0.343, 180], ["avocados", -1.05, -1.35, 0.343, 180], ["scale", -1.25, -1.66, 1.265]]),
       ...on(-4.75, 0.9, 0, 28, [["box-counter", 0, 0], ["tomato-heap", -0.3, -0.04, 0.7135], ["maize", 0.52, -0.02, 0.7135, 8], ["pumpkins", 1.3, -0.15, 0, 12], ["watermelons", 1.4, 0.5], ["basket-tall", -1.3, 0]])],
       [0, 3.3, 3.06, 2.3], [-4.75, 0.9, 1.05, 0.6]),
@@ -64,7 +64,7 @@
     trader("sunday", [["tv-nigeria", 5.9, -0.7, 0, -43], ["bench-short", 3.9, 0.9, 0, -34.4, SEAT.violet], ...on(0, 2.1, 0, 0, [["barber", 0, 0], ["barber-counter", 0.25, 1.9, 0.18], ["barber-mirror", 0.25, 2.155, 1.0222], ["barber-chair", 0.25, 0.98, 0.18, 205], ["fan", -1.45, 1.8, 0.18, 25], ["steriliser", -0.35, 1.93, 1.022], ["comb-jar", 0.92, 1.92, 1.022], ["clippers", 0.45, 1.82, 1.022], ["chair-orange", -1.75, -0.75, 0, -12]])],
       [0, 3.4, 2.45, 1.3], [-1.75, 1.35, 0.33, 0.33]),
     // Graça: her own stall of printed cloth, with the machine, a dress on its stand and her flags; more cloth on a table beside it.
-    trader("graca", [...on(0, 0.9, 0, 0, PACK.layouts.graca),
+    trader("graca", [["tv-mozambique", -4.9, -0.2, 0, 37.2], ...on(0, 0.9, 0, 0, PACK.layouts.graca),
       ...on(4.75, 1.3, 0, -28, [["cloth-table", 0, 0], ["capulana-pile", -0.42, 0, 0.66], ["capulana-pile-low", 0, 0, 0.66, 180], ["capulana-pile", 0.42, 0, 0.66, 180], ["satchel", 0, -0.62, 0, 10], ["capulana-rail", 0.1, 0.85]])],
       [-2.1, 1.5, 0.65, 0.55], [2.35, 1.35, 0.28, 0.28]),
     // Mulenga: his shop, sets to the ceiling, the bench inside, and on its plinth the wheel that is not for sale.
@@ -74,7 +74,7 @@
     trader("ziada", [["tv-ziada", 5.2, -0.3, 0, -43], ...on(-0.6, 3.1, 0, 0, [["mender", 0, 0], ["bench", -1.75, -0.95, 0.14], ["fan", 1.05, -1.35, 0.14, -20]]), ["bicycle", -5.0, 2.7, 0, 55], ["jerrycan", 3.15, 1.0, 0, 20], ["speakers", 3.6, 2.2, 0, -25], ["radio-saucepan", -4.35, 1.2, 0, 24], ["wooden-chair", 1.15, 0.04, 0, 11]],
       [-0.6, 3.3, 3.2, 2.3], [-5.0, 2.7, 0.75, 0.6], [3.6, 2.2, 0.5, 0.42], [1.15, 0.04, 0.22, 0.22]),
     // Spéciose: the co-operative, with the box with three locks behind its railing, the cups, the drum over its fire, sacks, and beds of cherries at the rail.
-    trader("speciose", [...on(0, 2.85, 0, 0, [["coffeecoop", 0, 0], ["cups", -2.15, 0, 0.99], ["strongbox", 2.06, 1.3, 1.195]]), ["roaster", -3.7, 1.1, 0, 15], ["coffee-sacks", 2.75, 1.45, 0, 20], ["coffee-sack-open", 3.75, 1.2, 0, 0]],
+    trader("speciose", [["tv-burundi", 5.35, -0.1, 0, -37.2], ...on(0, 2.85, 0, 0, [["coffeecoop", 0, 0], ["cups", -2.15, 0, 0.99], ["strongbox", 2.06, 1.3, 1.195]]), ["roaster", -3.7, 1.1, 0, 15], ["coffee-sacks", 2.75, 1.45, 0, 20], ["coffee-sack-open", 3.75, 1.2, 0, 0]],
       [0, 4.05, 3.46, 2.2], [-3.7, 1.1, 0.55, 0.45], [2.75, 1.45, 0.62, 0.5]),
 
     // The avenue, gate to tree. On each side three stalls face the path, about two metres apart, and two stand behind them opposite the gaps, so every one shows.
