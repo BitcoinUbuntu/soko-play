@@ -5,7 +5,7 @@
 (() => {
   "use strict";
   const SK = window.SK = window.SK || {};
-  const SVG = "http://www.w3.org/2000/svg", HOME = "https://oogabooga.land/", PREFS_KEY = "soko.settings";
+  const SVG = "http://www.w3.org/2000/svg", PREFS_KEY = "soko.settings", VERSION = "0.1";   // VERSION stands on the title page: a step up with each big update
   const TYPE_CPS = 62, WAKE_MS = 2850, PICK_MS = 620, SLIP_MS = 3600, TRUST_MS = 1900, TOAST_MS = 5200, PLACE_MS = 2800, GAIN_MS = 700, STOW_MS = 520, MEET_MS = 1100, SEAT_MS = 540, TRANSCRIPT_MAX = 400, SEND_MS = 1300, LATEST = 3, STICK_R = 46;
   const BURST = [90, 103, 82, 96, 86, 104, 84, 92, 101, 83, 98, 87, 104, 81, 94, 88, 100]; // how far each point of the burst reaches
 
@@ -1060,7 +1060,7 @@
       const sure = () => { reset.replaceChildren(h("p", null, "Every note, sticker and bit of trust goes, for good. Erase it?"), h("div.pair", null, button("Keep it", idle), button("Erase", () => { closeModal(); call("onReset"); }, ".red"))); reset.querySelector("button").focus(); };
       idle();
       const row = (t, c) => h("div.row", null, h("span", null, t), c);
-      openModal("settings", "Settings", [h("header", null, h("h2", null, letters("Settings"))), h("div.sheet", null, row("Text size", size), row("Reduced motion", move), row("Sound", volume("sound", "Sound volume")), row("Music", volume("music", "Music volume")), h("h3", null, "Controls"), controls(), h("h3", null, "Your story"), h("p", null, "It saves itself in this browser as you go."), reset, h("a.homelink", { href: HOME }, icon("back"), "Return to Ooga Booga Land"))]);
+      openModal("settings", "Settings", [h("header", null, h("h2", null, letters("Settings"))), h("div.sheet", null, row("Text size", size), row("Reduced motion", move), row("Sound", volume("sound", "Sound volume")), row("Music", volume("music", "Music volume")), h("h3", null, "Controls"), controls(), h("h3", null, "Your story"), h("p", null, "It saves itself in this browser as you go."), reset)]);
     };
 
     // ---- Title cover ----
@@ -1091,7 +1091,9 @@
       };
       cover = { go: () => acts.querySelector("button").click() };
       coverBox.replaceChildren(h("h1", null, logo()), acts,
-        h("p.foot", null, h("a", { href: HOME }, "Return to Ooga Booga Land"), h("span", null, "Unofficial preview")));
+        h("div.base", null,
+          h("div.makers", null, h("p", null, "Built by ", h("img.jiglab", { src: "art/jiglab.svg", width: 3466, height: 791, alt: "JigLab" })), h("p", null, "Brought to you by ", h("img.ubuntu", { src: "art/bitcoin-ubuntu.svg", width: 2058, height: 1065, alt: "Bitcoin Ubuntu" })))),
+        h("p.foot", null, `Alpha ${VERSION} – unofficial preview`));
       coverBox.hidden = false;
       guard();
       main();
