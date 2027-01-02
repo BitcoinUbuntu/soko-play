@@ -63,7 +63,7 @@
       const there = !go && last && !w.out, face = go && c.free ? Math.atan2(dx, dz) : w.out || w.near || !there && !go ? h.yaw : there ? w.yaw : R.y, off = angle(face - R.y);
       c.tend(there && !w.near && Math.abs(off) < 0.08);
       if (w.stops.length && !w.near && !go && (w.wait -= dt) <= 0) { w.out = w.out ? null : w.stops[w.n++ % w.stops.length]; w.wait = w.out ? 4 : 16; if (w.out) c.tend(false); }
-      if (!c.free) { w.speed = 0; c.setWalk(0); if (!w.near) R.y = angle(R.y + off * soft(6, dt)); return; }
+      if (!c.free) { w.speed = 0; c.setWalk(0); if (!w.near && !w.out) R.y = angle(R.y + off * soft(6, dt)); return; } // the tools first, then the turn
       // A turn on the spot first, then off; and the last of the way is slower.
       if (go || Math.abs(off) > 0.01) R.y = angle(R.y + SK.math.clamp(off * soft(6, dt), -w.turn * dt, w.turn * dt));
       const top = w.walks ? (w.near ? 1.35 : 0.95) : w.near ? 1.0 : 0.78;
@@ -72,14 +72,15 @@
       w.px = p.x; w.pz = p.z; c.setWalk(w.speed < 0.03 ? 0 : (Math.sqrt(0.3025 + 2.535 * w.speed) - 0.55) / 0.9);
     };
     // The meat on Vusi's braai: the piece in his tongs comes up with them, goes over, and lies the other way up.
-    const meat = world.stalls?.vusi?.meat || [], flip = meat.map(() => ({ up: 0, was: 0 }));
-    const turnMeat = () => {
+    const meat = world.stalls?.vusi?.meat || [], flip = meat.map(() => ({ up: 0, was: 0, grip: 0, p: [0, 0, 0] }));
+    const turnMeat = dt => { // back at work in the middle of a turn, his tongs are empty till the next piece: none jumps into them. Called away in the middle of one, he lets it down.
       const m = cast.vusi?.turn;
       meat.forEach((n, i) => {
-        const f = flip[i], on = m?.at && m.i === i, h = on ? m.hold : 0; let x = 0, y = 0, z = 0;
-        if (on && m.over > 0) f.up = m.over; else if (f.up) { if (f.up > 0.5) f.was = 1 - f.was; f.up = 0; }
+        const f = flip[i], at = m?.at && m.i === i && m.hold > 0; f.grip = !at ? 0 : f.grip || (m.hold < 0.6 && m.over < 0.05 ? 1 : -1); const on = f.grip > 0, h = on ? m.hold : 0, p = f.p; let x = 0, y = 0, z = 0;
+        if (on && m.over > 0) f.up = m.over; else if (f.up) { const to = f.up > 0.5 ? 1 : 0, d = dt * 5; f.up = Math.abs(f.up - to) > d ? f.up + Math.sign(to - f.up) * d : to; if (f.up === 1) { f.was = 1 - f.was; f.up = 0; } }
         if (h > 0) { const g = n.parent, w = m.at, a = g.parent.rotation.y + g.rotation.y, c = Math.cos(a), s = Math.sin(a), W = g.world, X = w[0] - W[12], Z = w[2] - W[14]; x = X * c - Z * s - n.lies[0]; y = Math.max(0, w[1] - W[13] - n.lies[1] - 0.005); z = X * s + Z * c + 0.05 - n.lies[2]; }
-        n.position.x = n.lies[0] + x * h; n.position.y = n.lies[1] + y * h; n.position.z = n.lies[2] + z * h; n.rotation.z = (f.was + f.up) * Math.PI;
+        if (on) { p[0] = x * h; p[1] = y * h; p[2] = z * h; } else { const k = Math.exp(-dt * 9); for (let q = 0; q < 3; q++) p[q] = Math.abs(p[q]) < 0.0005 ? 0 : p[q] * k; }
+        n.position.x = n.lies[0] + p[0]; n.position.y = n.lies[1] + p[1]; n.position.z = n.lies[2] + p[2]; n.rotation.z = (f.was + f.up) * Math.PI;
       });
     };
     const late = {}, botEye = { x: 0, y: 0, z: 0 };
@@ -110,7 +111,7 @@
         frame++;
         const b = bot.node.position; botEye.x = b.x; botEye.y = b.y + bot.headY; botEye.z = b.z;
         bot.update(dt, elapsed);
-        errands(dt, elapsed); for (const w of workers) tend(w, dt); turnMeat();
+        errands(dt, elapsed); for (const w of workers) tend(w, dt); turnMeat(dt);
         for (const id in cast) {
           const c = cast[id]; if (!c.node.visible) continue;
           const p = c.node.position, d = Math.hypot(p.x - eye.x, p.z - eye.z);

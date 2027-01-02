@@ -75,27 +75,29 @@
       onions: { eye: [...at(4.75, 5.15)].flatMap((v, i) => i ? [1.72, v] : [v]), look: [...at(4.30, 1.50)].flatMap((v, i) => i ? [0.95, v] : [v]), tall: { eye: [...at(4.6, 6.4)].flatMap((v, i) => i ? [1.85, v] : [v]), look: [...at(4.35, 1.6)].flatMap((v, i) => i ? [0.80, v] : [v]) }, at: SITS, key: [...at(3.6, 4.6)].flatMap((v, i) => i ? [3.0, v] : [v]) },
       wash: { eye: [...at(0.75, 4.75)].flatMap((v, i) => i ? [1.70, v] : [v]), look: [...at(1.80, 1.75)].flatMap((v, i) => i ? [0.98, v] : [v]), tall: { eye: [...at(0.95, 6.3)].flatMap((v, i) => i ? [1.75, v] : [v]), look: [...at(1.80, 1.8)].flatMap((v, i) => i ? [0.75, v] : [v]) }, at: TABLE, key: [...at(0.6, 4.2)].flatMap((v, i) => i ? [3.0, v] : [v]) }
     };
+    const inv = SK.math.mat4.create(), from = SK.math.mat4.create(), HANDS_ON = 1.85; // when the onions change hands
     const api = {
       SIGHTS, get does() { return k.does; },
       washes() { if (k.does === "wash") return SIGHTS.wash; k.does = "wash"; chiso.ground(false); goes(prof, ...H); goes(chiso, ...B); washUp(true); return SIGHTS.wash; },
       // The onions: they are in his hands before he can say anything. Adjoa points at the bench before her chop bar.
       onions() {
-        if (k.does !== "wash") api.washes(); k.does = "onions"; k.t = 0; const [nx, nz] = at(3.32, 2.72), njeri = cast.njeri; njeri.led = adjoa.led = true; njeri.setWalk(0); adjoa.setWalk(0);
+        if (k.does !== "wash") api.washes(); k.does = "onions"; k.t = 0; const [ax, az] = at(3.32, 2.72), d = 0.12 / Math.hypot(YOU[0] - ax, YOU[1] - az), nx = ax + (YOU[0] - ax) * d, nz = az + (YOU[1] - az) * d, njeri = cast.njeri; njeri.led = adjoa.led = true; njeri.setWalk(0); adjoa.setWalk(0);
         goes(njeri, nx, nz, Math.atan2(YOU[0] - nx, YOU[1] - nz)); goes(adjoa, ...at(5.62, 1.30), BAR[2] - 0.95);
-        const G = { ...SK.acts.carry("onionBag"), bow: 0.06, gaze: [0, 0.35] }, P = { ...SK.acts.carry("onionBag", -0.385, 0.245), bow: 0.62, sink: 0.08, gaze: [0, 0.42] };
-        acts.play(njeri, { long: 2.6, looks: true, keys: [[0, G], [0.35, G], [1.15, P], [1.35, P], [1.9, { L: null, R: null, bow: 0, gaze: [0, 0.18] }]], things: [{ of: "onionBag", between: SK.acts.CARRY.onionBag.between, keys: [[0, "LR"], [1.25, ""]] }] });
+        const N = (y, z) => { const H = [[0.038, y, z], [-0.15, -0.45, 0.88], [-0.97, 0.05, -0.15], "grip", 1]; return { L: H, R: H }; }, G = { ...N(1.10, 0.330), bow: 0.06, gaze: [0, 0.35] }, P = { ...N(0.60, 0.680), bow: 0.85, sink: 0.10, gaze: [0, 0.42] }; // by its neck, and down into his lap
+        acts.play(njeri, { long: 3.4, looks: true, keys: [[0, G], [0.35, G], [1.25, P], [2.0, P], [2.7, { L: null, R: null, bow: 0, gaze: [0, 0.18] }]], things: [{ of: "onionBag", between: [0, -0.115, 0.02], keys: [[0, "LR"], [HANDS_ON, ""]] }] });
         const T = [[-0.36, 0.98, 0.26], [-0.72, -0.40, 0.56], [-0.30, -0.80, -0.52], "point", 1.0].map((v, i) => i < 3 ? [-v[0], v[1], v[2]] : v), J = [[0.36, 0.96, 0.27], [0.70, -0.44, 0.56], [0.30, -0.78, -0.54], "point", 1.0];
         acts.play(adjoa, { stays: true, looks: true, keys: [[0, { R: null }], [1.5, { R: null }], [2.0, { R: J, gaze: [-0.35, 0.10] }], [2.35, { R: T }], [2.7, { R: J }]] });
         net.visible = false; arm.set("holds"); return SIGHTS.onions;
       }, YOU,
-      update(dt) { if (k.does !== "onions") return; k.t += dt; if (k.t > 1.25) net.visible = true; },
+      update(dt) { if (k.does !== "onions") return; k.t += dt; if (k.t <= HANDS_ON) { const b = acts.does(cast.njeri)?.things[0].held, m = SK.math.mat4; if (b) { m.invert(inv, arm.chest.world); m.mul(from, inv, b.world); } return; } // where the bag is, as his hands have it
+        net.visible = true; const u = smooth(0, 0.22, k.t - HANDS_ON), p = net.position; p.x = from[12] * (1 - u); p.y = from[13] + (-4.05 - from[13]) * u; p.z = from[14] + (1.55 - from[14]) * u; },
       // Adjoa bends and puts the plate down on a stool before him.
       serves(x, z, yaw) {
         k.does = "rice"; adjoa.led = true; adjoa.setWalk(0); const sx = x + Math.sin(yaw) * 0.62, sz = z + Math.cos(yaw) * 0.62, g = world.groundAt(sx, sz); if (!stool) { stool = node({ geometry: acts.shape("stool-red"), visible: false }); add(root, stool); }
         stool.position.x = sx; stool.position.z = sz; stool.position.y = g; stool.visible = true;
         const side = yaw + 1.25, ax = sx + Math.sin(side) * 0.52, az = sz + Math.cos(side) * 0.52; goes(adjoa, ax, az, side + PI);
-        const G = SK.acts.carry("rice"), DOWN = SK.acts.carry("rice", -0.479, 0.165);
-        acts.play(adjoa, { long: 3.4, looks: true, keys: [[0, { ...G, bow: 0.25, sink: 0.05, gaze: [0, 0.45] }], [0.5, { ...G, bow: 0.25, sink: 0.05, gaze: [0, 0.45] }], [1.5, { ...DOWN, bow: 0.95, sink: 0.24, gaze: [0, 0.6] }], [1.8, { ...DOWN, bow: 0.95, sink: 0.24, gaze: [0, 0.5] }], [2.8, { L: null, R: null, bow: 0, sink: 0, gaze: [0, 0.05] }]], things: [{ of: "rice", between: SK.acts.CARRY.rice.between, keys: [[0, "LR"], [1.65, [sx, g + 0.462, sz, 0, yaw, 0]]] }] });
+        const G = SK.acts.carry("rice"), DOWN = SK.acts.carry("rice", -0.479, 0.165), LOW = { bow: 1.00, sink: 0.34 };
+        acts.play(adjoa, { long: 3.9, looks: true, keys: [[0, { ...G, bow: 0.25, sink: 0.05, gaze: [0, 0.45] }], [0.5, { ...G, bow: 0.25, sink: 0.05, gaze: [0, 0.45] }], [1.5, { ...DOWN, ...LOW, gaze: [0, 0.6] }], [2.3, { ...DOWN, ...LOW, gaze: [0, 0.5] }], [3.3, { L: null, R: null, bow: 0, sink: 0, gaze: [0, 0.05] }]], things: [{ of: "rice", between: SK.acts.CARRY.rice.between, keys: [[0, "LR"], [2.15, [sx, g + 0.462, sz, 0, yaw, 0]]] }] });
         const c = Math.cos(yaw), q = Math.sin(yaw), P = (a, b, y) => [sx + a * c + b * q, y, sz - a * q + b * c];
         return { eye: P(-1.15, 1.75, 1.72), look: P(0.05, -0.12, 0.92), tall: { eye: P(-1.95, 2.0, 1.75), look: P(0.05, -0.12, 0.82) }, at: [sx, sz], key: P(-0.9, 2.1, 2.6) };
       },

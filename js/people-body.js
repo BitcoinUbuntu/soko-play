@@ -164,7 +164,7 @@
       frame(rest, 12, ...palm.map(v => -v * m), ...d.map(v => -v));
       const fingers = [2, 3, 4, 5].map(f => { const dir = sub(H[n(`finger${f}-2`)], H[n(`finger${f}-1`)]); return { b: [1, 2, 3].map(j => n(`finger${f}-${j}`)), axis: unit(cross(dir, palm)), side: 3.35 - f }; });
       const fwd = d.map(v => v * m), ax = unit(fwd.map((v, i) => v + palm[i] * 0.25 * m)), bend = unit(cross(sub(M.tips[s][0], H[n("finger1-2")]), palm));
-      return { m, ...k, rest, palm, fingers, thumb: { b: [1, 2, 3].map(j => n(`finger1-${j}`)), ax, bend }, cl: n("clavicle"), u1: n("upperarm01"), u2: n("upperarm02"), f1: n("lowerarm01"), f2: n("lowerarm02"), wrist: n("wrist"), curl: new Float32Array(14), fresh: true, swing: 0, joints: SK.joints.arms(), g: [0, 0, 0], q: [0, 0, 0], ox: 0, oz: 0, matrix: mat4.create() };
+      return { m, ...k, rest, palm, fingers, thumb: { b: [1, 2, 3].map(j => n(`finger1-${j}`)), ax, bend }, cl: n("clavicle"), u1: n("upperarm01"), u2: n("upperarm02"), f1: n("lowerarm01"), f2: n("lowerarm02"), wrist: n("wrist"), curl: new Float32Array(14), fresh: true, swing: 0, want: [0, 0, 0], joints: SK.joints.arms(), g: [0, 0, 0], q: [0, 0, 0], ox: 0, oz: 0, matrix: mat4.create() };
     });
     const legs = [["L", 1], ["R", -1]].map(([s, m]) => { const n = x => B(`${x}.${s}`), k = kit(n("upperleg01"), n("lowerleg01"), n("foot")), rest = new Float32Array(8); frame(T, 0, ...k.u, 1, 0, 0); undo(rest, 0, T, 0); frame(T, 0, ...k.f, 1, 0, 0); undo(rest, 4, T, 0); return { m, ...k, rest, th: n("upperleg01"), sh: n("lowerleg01"), foot: n("foot"), toe: n("toe") }; });
     const TW = M.own ? SHARE_OWN : SHARE, FLAT = M.own ? 0 : -0.20;
@@ -182,20 +182,25 @@
     // `close` (0 to 1) is for a hand fitted to the real clothes, touching them: it stays where it was put.
     // The hand is tried where the pose wants it. If any finger is then in the clothes, the whole hand moves out by that much.
     const reach = (a, n, shape, rise, dt) => {
-      a.ox = a.oz = 0; const fresh = a.fresh;
+      // It starts from where it was pushed to last time, not from inside the clothes: looked for afresh, the place came out a little different in every
+      // picture, and a hand on a hip trembled. It comes back in only where it has room (5 mm), as fast as the pose itself moves, or else slowly.
+      const fresh = a.fresh, was = a.want, moved = fresh ? 9 : span(n[0] - was[0], n[1] - was[1], n[2] - was[2]), px = fresh ? 0 : a.ox, pz = fresh ? 0 : a.oz; was[0] = n[0]; was[1] = n[1]; was[2] = n[2]; a.ox = px; a.oz = pz; let free = 0;
       for (let go = 0; go < 4; go++) {
         a.fresh = fresh; bendArm(a, n, shape, rise, go ? 0 : dt);
-        let worst = 0.0008, wx = 0, wz = 0;
+        let worst = 0.0008, wx = 0, wz = 0; free = 0.035;
         for (let f = 0; f < 5; f++) {
           const b = f < 4 ? a.fingers[f].b : a.thumb.b, k = b[2] * 3, j = b[1] * 3;
           for (let t = 0; t < 4; t++) {
-            const u = t === 3 ? 0 : t === 2 ? 0.5 : t === 1 ? 1 : 1.75, x = lerp(S[j], S[k], u), y = lerp(S[j + 1], S[k + 1], u), z = lerp(S[j + 2], S[k + 2], u), v = inside(x, y, z, 0.0175) * (1 - (a.close || 0));
+            const u = t === 3 ? 0 : t === 2 ? 0.5 : t === 1 ? 1 : 1.75, x = lerp(S[j], S[k], u), y = lerp(S[j + 1], S[k + 1], u), z = lerp(S[j + 2], S[k + 2], u), d = inside(x, y, z, 0.0575) * (1 - (a.close || 0)), v = d - 0.04; free = Math.min(free, 0.035 - d);
             if (v > worst) { worst = v; const b0 = y > S[waist * 3 + 1] ? chest : root, l = span(x - S[b0 * 3], z - S[b0 * 3 + 2]) || 1; wx = (x - S[b0 * 3]) / l * v; wz = (z - S[b0 * 3 + 2]) / l * v; }
           }
         }
         if (!wx && !wz) break;
         undo(T, 48, Q, chest * 4); turnBy(V, T, 48, wx, 0, wz); a.ox += V[0] * 1.1; a.oz += V[2] * 1.1;
       }
+      if (fresh) return; const go = span(a.ox - px, a.oz - pz);
+      if (go > 2e-4) { const k = damp(20, dt); a.ox = px + (a.ox - px) * k; a.oz = pz + (a.oz - pz) * k; bendArm(a, n, shape, rise, 0); } // out, but not in one picture
+      else if (free > 0) { const l = span(a.ox, a.oz), k = l > 1e-5 ? Math.max(0, l - Math.min(free, moved + 0.06 * dt)) / l : 0; a.ox *= k; a.oz *= k; }
     };
     const bendArm = (a, n, shape, rise, dt) => {
       const m = a.m, cl = a.cl, L = a.up + a.fore - 0.003;
@@ -204,7 +209,7 @@
       // Worked out in the chest's own frame, where the clothes are measured.
       undo(T, 4, Q, chest * 4); turnBy(V, T, 4, S[a.u1 * 3] - S[chest * 3], S[a.u1 * 3 + 1] - S[chest * 3 + 1], S[a.u1 * 3 + 2] - S[chest * 3 + 2]);
       const sx = V[0] + H[chest][0], sy = V[1] + H[chest][1], sz = V[2] + H[chest][2], fl = 0.075 / (span(n[3], n[4], n[5]) || 1);
-      let hx = mid[0] + n[0] * share + a.ox, hy = mid[1] + n[1] * share, hz = mid[2] + n[2] * share + a.oz, ex = 0, ey = 0, ez = 0;
+      let hx = mid[0] + n[0] * share + a.ox, hy = mid[1] + n[1] * share, hz = mid[2] + n[2] * share + a.oz, ex = 0, ey = 0, ez = 0; const X = hx - a.ox, Y = hy, Z = hz - a.oz; // where the pose wants it
       // Below the waist it is the hips that are in the way, and they sway on their own.
       const over = (x, y, z, room) => {
         if (y > H[waist][1]) return short(x, y, z, room);
@@ -227,12 +232,13 @@
       }
       // Then what a human arm can do (js/joints.js): another elbow if it must be, and a wrist no further than wrists go.
       { const st = a.joints, D = JD, P = JP, g = a.g, q = a.q; D[0] = (hx - sx) * m; D[1] = hy - sy; D[2] = hz - sz; P[0] = (ex - sx) * m; P[1] = ey - sy; P[2] = ez - sz;
-        // No hand flies: faster than people move, it comes after. Only at a cut it is there at once.
-        const o = st.went ||= [D[0], D[1], D[2]]; if (dt > 0) { if (st.end) for (let i = 0; i < 3; i++) o[i] = st.end[i]; st.most = 3.6 * dt; } { const x = D[0] - o[0], y = D[1] - o[1], z = D[2] - o[2], far = span(x, y, z); if (!a.fresh && st.most > 0 && far > st.most && far < 0.55) { const k = st.most / far; D[0] = o[0] + x * k; D[1] = o[1] + y * k; D[2] = o[2] + z * k; } }
+        // No hand flies: faster than people move, it comes after. Only at a cut it is there at once. How far the clothes push it out (u, v, w) is not
+        // part of that: counted in, each try began somewhere else, and a hand on a hip trembled with every uneven picture.
+        const o = st.went ||= [D[0], D[1], D[2]]; if (dt > 0) { if (st.end) for (let i = 0; i < 3; i++) o[i] = st.end[i]; st.most = 3.6 * dt; } const u = (hx - X) * m, v = hy - Y, w = hz - Z; { const x = (X - sx) * m - o[0], y = Y - sy - o[1], z = Z - sz - o[2], far = span(x, y, z); if (!a.fresh && st.most > 0 && far > st.most && far < 0.55) { const k = st.most / far; D[0] += x * (k - 1); D[1] += y * (k - 1); D[2] += z * (k - 1); } }
         let l = 1 / (span(n[3], n[4], n[5]) || 1); g[0] = n[3] * m * l; g[1] = n[4] * l; g[2] = n[5] * l;
         const k = n[6] * m * g[0] + n[7] * g[1] + n[8] * g[2]; q[0] = n[6] * m - g[0] * k; q[1] = n[7] - g[1] * k; q[2] = n[8] - g[2] * k; l = 1 / (span(q[0], q[1], q[2]) || 1); q[0] *= l; q[1] *= l; q[2] *= l; if (a.fresh || dt > 0.09) { st.fresh = true; st.cuts = (st.cuts || 0) + 1; }
         SK.joints.arm(st, D, a.up, a.fore, P, dt, g, q, (x, y, z, X, Y, Z) => { const i = sx + x * m * a.up, j = sy + y * a.up, o = sz + z * a.up, f = a.fore; return Math.max(over(i, j, o, 0.040), over(i + X * m * f * 0.35, j + Y * f * 0.35, o + Z * f * 0.35, 0.038), over(i + X * m * f * 0.7, j + Y * f * 0.7, o + Z * f * 0.7, 0.030)) * (1 - (a.close || 0)); });
-        ex = sx + st.u[0] * m * a.up; ey = sy + st.u[1] * a.up; ez = sz + st.u[2] * a.up; hx = ex + st.f[0] * m * a.fore; hy = ey + st.f[1] * a.fore; hz = ez + st.f[2] * a.fore; g[0] *= m; q[0] *= m; (st.end ||= [0, 0, 0])[0] = (hx - sx) * m; st.end[1] = hy - sy; st.end[2] = hz - sz; }
+        ex = sx + st.u[0] * m * a.up; ey = sy + st.u[1] * a.up; ez = sz + st.u[2] * a.up; hx = ex + st.f[0] * m * a.fore; hy = ey + st.f[1] * a.fore; hz = ez + st.f[2] * a.fore; g[0] *= m; q[0] *= m; (st.end ||= [0, 0, 0])[0] = (hx - sx) * m - u; st.end[1] = hy - sy - v; st.end[2] = hz - sz - w; }
       // Back to the person's frame, as three turns.
       const c4 = chest * 4, u4 = a.u1 * 4, f4 = a.f1 * 4, w4 = a.wrist * 4;
       turnBy(E, Q, c4, ex - sx, ey - sy, ez - sz); turnBy(W, Q, c4, hx - ex, hy - ey, hz - ez);

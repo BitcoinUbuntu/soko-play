@@ -526,7 +526,7 @@
         return null;
       }
       armDown(); turned2 = later = null;
-      if (/^Adjoa has carried a plate of rice/.test(text)) { const [x, z] = by(BOARD, 1.25, 0.45), yaw = facing(x, z, 2, -25); goes(prof, x, z, yaw); hold(""); return night.serves(x, z, yaw); }
+      if (/^Adjoa has carried a plate of rice/.test(text)) { const [x, z] = by(BOARD, 1.25, 0.45), yaw = facing(x, z, 2, -25); goes(prof, x, z, yaw); hold(""); const s = night.serves(x, z, yaw); hers.yaw = adjoa.node.rotation.y; /* or she turns back to the queue with the plate in her hands */ return s; }
       if (/^Somebody turns the music on/.test(text)) { written(false); return night.washes(); }
       if (/^Njeri puts a bag of onions/.test(text)) { came = where(); you(...night.YOU); return night.onions(); }
       if (/^The Professor takes his hand off the microphone/.test(text)) return scene.frees();

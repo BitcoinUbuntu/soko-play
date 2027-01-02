@@ -525,16 +525,18 @@
       for (const a of kit.tools) {
         const [px, py, pz, rx, ry, rz] = s.rests[a.m > 0 ? "L" : "R"], k = own ? 1 : size * (a.hand.scale.x || 1);
         a.grip = mat4.create(); a.spot = mat4.mul(mat4.create(), M, mat4.compose(mat4.create(), { x: px, y: py, z: pz }, { x: rx, y: ry, z: rz }, { x: k, y: k, z: k }));
-        if (own) { const f = s.lie[a.m > 0 ? "L" : "R"] || s.lie, inv = mat4.create(); mat4.invert(inv, Float32Array.from(f)); mat4.mul(a.spot, Float32Array.from(a.spot), inv); a.lie = inv; a.rest = [px, py, pz, ry]; }
+        if (own) { const f = s.lie[a.m > 0 ? "L" : "R"] || s.lie, inv = mat4.create(); mat4.invert(inv, Float32Array.from(f)); mat4.mul(a.spot, Float32Array.from(a.spot), inv); a.lie = inv; a.rest = [px, py, pz, ry]; a.mid = [f[12], f[13], f[14]]; }
         a.lay = node({ geometry: own ? { ...a.tool.geometry, skin: null } : a.tool.geometry /* the card keeps bones with the shape, so lying down needs a stiff one of its own */, matrix: Float32Array.from(a.spot), visible: false }); add(kit.node, a.lay);
       }
     }
-    // Between hand and spot a tool goes straight, turning as it goes.
-    const between = (o, A, B, u) => {
+    // Between hand and spot a tool goes straight, turning as it goes: about its own middle `c`, which for people made in Blender is far from
+    // the 0 of its shape. Turned about that 0, Mulenga's iron went down through the table and up again.
+    const between = (o, A, B, u, c) => {
       for (let i = 0; i < 16; i++) o[i] = A[i] + (B[i] - A[i]) * u;
       const k = Math.hypot(B[0], B[1], B[2]); let l = k / (Math.hypot(o[8], o[9], o[10]) || 1); o[8] *= l; o[9] *= l; o[10] *= l;
       const d = (o[0] * o[8] + o[1] * o[9] + o[2] * o[10]) / (k * k); o[0] -= d * o[8]; o[1] -= d * o[9]; o[2] -= d * o[10]; l = k / (Math.hypot(o[0], o[1], o[2]) || 1); o[0] *= l; o[1] *= l; o[2] *= l;
       o[4] = (o[9] * o[2] - o[10] * o[1]) / k; o[5] = (o[10] * o[0] - o[8] * o[2]) / k; o[6] = (o[8] * o[1] - o[9] * o[0]) / k;
+      if (c) for (let q = 0; q < 3; q++) { const at = X => X[q] * c[0] + X[4 + q] * c[1] + X[8 + q] * c[2] + X[12 + q], a = at(A); o[12 + q] += a + (at(B) - a) * u - at(o); }
     };
     const held = a => { if (own) { const b = flesh.bones, i = flesh.at("wrist." + (a.m > 0 ? "L" : "R")) * 12, H = a.held4 ||= mat4.create(); for (let q = 0; q < 3; q++) for (let j = 0; j < 4; j++) H[j * 4 + q] = b[i + q * 4 + j]; mat4.mul(a.grip, body.world, H); } else mat4.mul(a.grip, a.hand.world, a.tool.local); };
     const lay = near => {
@@ -543,7 +545,7 @@
       for (const a of kit.tools) {
         a.tool.visible = u === 0; a.lay.visible = u > 0 && !a.lent; a.lay.castShadow = detail === 2;
         if (u === 1) a.lay.matrix.set(a.spot);
-        else if (u > 0) { held(a); between(a.lay.matrix, a.grip, a.spot, u); }
+        else if (u > 0) { held(a); between(a.lay.matrix, a.grip, a.spot, u, a.mid); }
       }
     };
     const HAT = 3.1, putting = dt => {
@@ -666,8 +668,9 @@
       // `tend(true)`: at the place of work, pick the tools up. `tend(false)`: put them down; `free` says when that is done.
       tend(on) { if (kit) kit.ask = !!on; },
       // For the dream (js/dream.js): at work where they stand, on whoever is looking; and bent forward to look into something, 0 to 1.
-      mend(on) { if (kit) { mends = !!on; kit.going = 0; kit.down = !on; kit.out = on ? 0 : 1; hooked = false; } }, peer(v) { peers = v; },
-      get free() { return !kit || kit.down; }, tools: kit?.node, get turn() { return kit && !kit.down && !kit.going ? r.turn : null; },
+      mend(on) { if (kit) { const had = mends && !on; mends = !!on; kit.going = 0; kit.down = !on && !had; kit.out = kit.down ? 1 : 0; hooked = false; } } /* stops: she lays her tools down as before any other talk */, peer(v) { peers = v; },
+      get free() { return !kit || kit.down; }, get laying() { return !!kit && kit.going < 0; }, // on their way down to where they lie
+      tools: kit?.node, get turn() { return kit && !kit.down && !kit.going ? r.turn : null; },
       // eyeD: metres to PoWBoT, whose eye is `bot`; d: metres to the camera.
       update(dt, t, eyeD, bot, d = 0) {
         if (own && Math.abs(me.x - root.position.x) + Math.abs(me.z - root.position.z) > 3) unseen = true;
