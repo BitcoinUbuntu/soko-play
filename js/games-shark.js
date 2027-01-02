@@ -60,12 +60,12 @@
 
     // ---- The card beside the box ----
     const status = h("p.status", { role: "status" }), ends = h("div.ends");
-    const side = (who, name) => h("div.side", { "data-who": who }, h("i", { "aria-hidden": "true" }), h("b", null, name), h("span", null, "0")), play = side(1, t0.bucks), real = side(2, t0.sats);
+    const have = talk.holding(story, true);
     const how = talk.teach({ id: "shark", card: () => card, title: N.title, tally, keep, fresh, more: () => tally.seen && W.truth.say, back: () => (ends.children.length > 1 && ends.querySelector(".first") || card).focus({ preventScroll: true }) });
-    const card = h("section.table-card", { "aria-label": N.title, tabindex: "-1" }, how.head, h("p.rule", null, N.rule), h("div.sides", null, play, real), status, ends);
+    const card = h("section.table-card", { "aria-label": N.title, tabindex: "-1" }, how.head, h("p.rule", null, N.rule), status, ends);
     const spots = [0, 1, 2].map(i => h("button.spot.slip", { onclick: () => { how.close(); picking?.(i); }, "aria-label": N.spots[i] })), marks = ["", "eyes"].map(c => h("div.spot.slip.mark" + (c && "." + c), { hidden: true, "aria-hidden": "true" }));
-    const box = h("div.table", { hidden: true, "data-game": "shark" }, h("div.spots", { role: "group", "aria-label": N.cards }, spots, marks), card);
-    const purse = () => { play.lastChild.textContent = sats(story().bucks); real.lastChild.textContent = sats(story().sats); };
+    const box = h("div.table", { hidden: true, "data-game": "shark" }, h("div.spots", { role: "group", "aria-label": N.cards }, spots, marks), card, have.node);
+    const purse = () => have.show();
     const say = (lines, mood = "", v) => { host?.voice(lines, mood === "lost" ? "neutral" : "happy"); tell(status, lines, { bucks: sats(story().bucks), gift: sats(SMALL), ...v }); card.dataset.end = mood; purse(); };
     const ask = (rows, first = 0) => new Promise(ok => {
       asked = 0;
@@ -98,7 +98,7 @@
         const n = STAKES.indexOf(stake), bend = n === 1, v = { stake: sats(stake) };
         if (story().sats < stake) return stops(stake, lost);
         say(lost ? W.push.one[n - 1] : W.real.say, "", v); if (await ask([[fill(N.sats, { n: sats(stake) }), ""], [N.walk, "", "leave"]], 1) === "leave") return walked(lost);
-        story().setFlag("game.shark." + stake); story().pay(stake); lost += stake;
+        story().setFlag("game.shark." + stake); story().pay(stake); lost += stake; bye = W.byeBack;
         if (bend) { red().bent = true; say(W.bend.say); await wait(4.2); } else { say(W.ready.say); await wait(0.7); }
         await lay(PI); await wait(0.2); await throws(FAST[n], true);
         if (bend) { const b = cards.find(c => c.bent); if (b.red) swap(b, cards.find(c => !c.red)); } // the corner has been straightened, and another one bent
@@ -118,8 +118,8 @@
         const stake = await ask(rows, rows.length - 1); if (stake === "leave") return done();
         story().addBucks(-stake); v = { stake: sats(stake) }; kind = stake <= SMALL && !kind && Math.random() < LETS; const lets = kind; say(tries < 3 ? turnOf(W.crowd2, tries) : W.ready.say); await wait(tries < 3 ? 1.1 : 0.6);
         await lay(PI); await wait(0.2); await throws(lets ? WINS[2] : FAST[Math.min(2, tries % 3)], !lets); say(W.ask.say); const c = inSlot(await point()); await show(c, lets); await wait(0.3);
-        if (lets) { story().addBucks(stake * 2); hear("trustUp"); lines = W.small.say; mood = "won"; }
-        else { hear("trustDown"); await turn(red(), 0, 0.4); lines = [...turnOf(W.lose2, tries), ...W.his.say]; mood = "lost"; }
+        if (lets) { story().addBucks(stake * 2); hear("trustUp"); lines = W.small.say; mood = "won"; bye = W.byeFirst; }
+        else { hear("trustDown"); await turn(red(), 0, 0.4); lines = [...turnOf(W.lose2, tries), ...W.his.say]; mood = "lost"; bye = W.byeBack; }
         tries++; say(lines, mood, v); await ask([[N.go, ""]]);
       }
     };

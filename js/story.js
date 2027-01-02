@@ -178,9 +178,9 @@
       // Ooga bucks: the market's play money, kept apart from his bitcoin. Won or lost with `addBucks`, never below nothing.
       get bucks() { return bucks; },
       addBucks(n) { const had = bucks; bucks = Math.max(0, Math.round(bucks + n)); if (bucks !== had) emit("bucks", "", bucks - had); },
-      // A bet at a game table leaves his purse when the game starts. Whoever has less than the bet plays all the same: the host puts it in, and his own purse stays as it is.
+      // A bet at a game table leaves his purse when the game starts. Whoever has less than the bet doesn't play (Glenn): nobody at the honest tables lends.
       betOn: id => bets[id], // what he put in himself, or nothing at all while no game is on
-      placeBet(id, n) { const own = bucks >= n ? n : 0; bets[id] = own; bucks -= own; emit("bucks", "", -own); },
+      placeBet(id, n) { if (bucks < n) return false; bets[id] = n; bucks -= n; emit("bucks", "", -n); return true; },
       // From the first move on the bet is really in the pot: whoever closes the page then has lost it, and the table says so when he is back.
       playBet(id) { if (id in bets && !live.has(id)) { live.add(id); emit("bet", id); } },
       goneBet(id) { const n = gone[id] || 0; if (n) { delete gone[id]; emit("bet", id); } return n; },

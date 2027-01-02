@@ -74,7 +74,7 @@
     const how = talk.teach({ id: "spar", card: () => card, title: N.name, tally, keep, fresh, v: { goal: S.GOAL, ...pot.v }, back: () => (ends.children.length > 1 ? ends.firstChild : card).focus({ preventScroll: true }) });
     const card = h("section.table-card", { "aria-label": N.name, tabindex: "-1" }, how.head, h("p.rule", null, fill(N.rule, { goal: S.GOAL })), h("div.sides", null, [rows[0], rows[2], rows[1], rows[3]]), pot.line, status, paper, ends);
     const spots = Array.from({ length: 5 }, (_, i) => h("button.spot.slip", { onclick: () => { how.close(); picking?.(i); } })), ring = h("div.spot.slip.won", { hidden: true, "aria-hidden": "true" }), dims = [0, 1, 2].map(() => h("div.spot.slip.dim", { hidden: true, "aria-hidden": "true" }));
-    const box = h("div.table", { hidden: true, "data-game": "spar" }, h("div.spots", { role: "group", "aria-label": N.hand }, spots, dims, ring), card);
+    const box = h("div.table", { hidden: true, "data-game": "spar" }, h("div.spots", { role: "group", "aria-label": N.hand }, spots, dims, ring), card, pot.have);
     let said = []; // as it stands on the card now, without the greeting of whoever comes back: that is said once
     const say = (text, mood = "") => { if (typeof text !== "string" && text !== said[0]) host?.voice(text, mood === "lost" ? "neutral" : "happy"); said = [text, mood]; tell(status, typeof text === "string" ? [["*", text]] : text, pot.v); pot.show(); card.dataset.end = mood; card.classList.toggle("gt-over", over && !offers); rows.forEach((r, i) => { r.lastChild.textContent = score[i]; r.classList.toggle("turn", !offers && !!g && !g.over && g.turn === i); }); };
     const leaveB = () => h("button.btn", { onclick: () => done() }, WORDS.table.leave);
@@ -87,6 +87,7 @@
     });
     const dress = () => { const mine = hand(0), may = picking ? S.moves(g) : []; spots.forEach((b, i) => { b.hidden = !mine[i]; b.className = "spot slip" + (mine[i] && may.includes(mine[i].card) ? " free" : ""); }); };
 
+    let asks = null; // what he is asked at the end of a hand
     // ---- One hand, and a game of them ----
     const alone = () => g.rounds.at(-1).table.filter(t => S.suit(t.card) === led).length === 1;
     const play = async dealer => {
@@ -110,9 +111,10 @@
       }
       const { who, points } = g.over; score[who] += points; const last = nameOf(g.over.card), v = { who: NAMES[who], card: last, best: N.best[alone() ? 1 : 0], suit: SUIT[led], points: N.points[points], score: score[who], ...pot.v }; over = score[who] >= S.GOAL; hear(who ? "trustDown" : "cleared");
       if (over) { tally.games = (tally.games || 0) + 1; if (!who) { tally.won = (tally.won || 0) + 1; pot.win(); } else pot.lose(); keep(); }
-      say([["*", fill(N.wins[who ? 1 : 0] + (over ? " " + N.game[who ? 1 : 0] : ""), v)], ...(over ? pot.short ? WORDS.spar.short.say : who ? turnOf(WORDS.spar.lose, tally.games - (tally.won || 0) - 1) : turnOf(WORDS.spar.win, tally.won - 1) : [])], who ? "lost" : "won");
+      let poor; const end = () => { poor = pot.short; say([["*", fill(N.wins[who ? 1 : 0] + (over ? " " + N.game[who ? 1 : 0] : ""), v)], ...(over ? poor ? pot.broke : who ? turnOf(WORDS.spar.lose, tally.games - (tally.won || 0) - 1) : turnOf(WORDS.spar.win, tally.won - 1) : [])], who ? "lost" : "won"); }; end();
       for (;;) {
-        const k = await ask([[over ? fill(pot.short ? WORDS.table.again : WORDS.table.againFor, pot.v) : N.next, ".wide", "next"], [N.open, "", "open"]]); if (k === "next") { if (over) { pot.put(); pot.show(); } return who; }
+        // Asked again when he comes back to the table: he may have won or lost elsewhere since.
+        const k = await new Promise(ok => { asks = () => { if (over && poor !== pot.short) end(); ask([...(over && pot.short ? [] : [[over ? fill(WORDS.table.againFor, pot.v) : N.next, ".wide", "next"]]), [N.open, "", "open"]]).then(ok); }; asks(); }); asks = null; if (k === "next") { if (over) { pot.put(); pot.show(); } return who; }
         await envelope();
       }
     };
@@ -126,14 +128,14 @@
     };
     // Before a game: what everybody puts in, what is in the pot, and what he has.
     let closed = ""; // he closed the page in the middle of the last game
-    const offer = () => { if (pot.gone()) { closed = N.closed + " "; tally.games = (tally.games || 0) + 1; keep(); } say([...(pot.short ? [] : line || []), ["*", closed + fill(N.offer, pot.v)], ...(pot.short ? WORDS.spar.short.say : [])]); line = null; return ask([[fill(pot.short ? WORDS.table.play : WORDS.table.put, pot.v), ".wide", "put"]]); };
+    const offer = () => { if (pot.gone()) { closed = N.closed + " "; tally.games = (tally.games || 0) + 1; keep(); } say([...(pot.short ? [] : line || []), ["*", closed + fill(N.offer, pot.v)], ...(pot.short ? pot.broke : [])]); line = null; return ask(pot.short ? [] : [[fill(WORDS.table.put, pot.v), ".wide", "put"]]); };
     const match = async paid => {
       running = true; score = [0, 0, 0, 0]; over = false; if (!paid) { offers = true; await new Promise(ok => { const again = () => offer().then(ok); offers = again; again(); }); offers = false; closed = ""; pot.put(); pot.show(); hear("tap"); }
       let dealer = Math.floor(Math.random() * 4); while (!over) dealer = await play(dealer); match(true);
     };
 
-    const open = () => { on = true; box.hidden = false; host?.sit(true); line = tally.told ? turnOf(WORDS.spar.again, tally.visits = (tally.visits ?? -1) + 1) : null; if (!running) { ends.replaceChildren(leaveB()); match(); } else if (offers) offers(); else { if (line && !over && said.length) { const was = said; say([...line, ...(typeof was[0] === "string" ? [["*", was[0]]] : was[0])], was[1]); said = was; } line = null; card.focus({ preventScroll: true }); } fresh(); if (!tally.told) host?.voice(WORDS.spar.hello.say, "happy"); how.hello(); turnTo(!!host && !!offers); };
-    const close = () => { if (on) { const m = over || offers || !g ? WORDS.spar.bye : WORDS.spar.away; talk.goodbye(ui, m); host?.voice(m.say, "happy"); host?.sit(false); } how.drop(); on = false; box.hidden = true; };
+    const open = () => { on = true; box.hidden = false; host?.sit(true); line = tally.told ? turnOf(WORDS.spar.again, tally.visits = (tally.visits ?? -1) + 1) : null; if (!running) { ends.replaceChildren(leaveB()); match(); } else if (offers) offers(); else { if (line && !over && said.length) { const was = said; say([...line, ...(typeof was[0] === "string" ? [["*", was[0]]] : was[0])], was[1]); said = was; } line = null; if (over && asks) asks(); else card.focus({ preventScroll: true }); } fresh(); if (!tally.told) host?.voice(WORDS.spar.hello.say, "happy"); how.hello(); turnTo(!!host && !!offers); };
+    const close = () => { if (on) { const m = g && !g.over && cards.some(c => c.where === "hand") ? WORDS.spar.away : WORDS.spar.bye; /* his cards are only worth a word while somebody still holds some */ talk.goodbye(ui, m); host?.voice(m.say, "happy"); host?.sit(false); } how.drop(); on = false; box.hidden = true; };
     const press = verb => {
       if (how.on) return how.press(verb, done);
       if (verb === "back") return done();

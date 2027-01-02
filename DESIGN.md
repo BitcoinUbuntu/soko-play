@@ -71,7 +71,7 @@ No dice anywhere. "Proof, not luck." An option that needs knowledge shows what i
 
 1. Explore, talk. Each trader has a **trust** score, 0 to 5, starting at the value in the table.
 2. Conversations offer choices. Wrong or oily claims cost trust **and** open a **bad block** in the journal: a claim that did not verify, with a lead on who can put it right.
-3. Go and learn it (from another trader, Mzee Kito, Ziada, the notice board). That gives a **note** (a thing you now know).
+3. Go and learn it (from another trader, Mzee Kito, Ziada). That gives a **note** (a thing you now know).
 4. Go back and own it: "I told you wrong." That clears the bad block and pays +2 trust, more than the mistake cost.
 5. At trust 4 or more, with the trader's own question answered, they take a **first payment** (a phone moment: read the invoice, then pay or refuse). They put bitcoin stickers and a "Bitcoin accepted here" sign on the stall: onboarded.
 6. Their stall screen now opens the country's **whole video library**. Before that, everyone can see the latest three.
@@ -286,7 +286,7 @@ Check the whole story with `node tools/check-story.mjs`.
 - **Who is who.** Bosco drives the coffee lorry down from the hills across the border, and he comes on Thursdays. Baba Tunde is Sunday's one faithful customer. Consolate and Immaculée hold the other two keys of the growers' box. Esi is Adjoa's granddaughter. Nelito is Graça's son. The bread man rides a bicycle. A brown goat with one bad ear has been loose in the market for a year; it is Bosco's goat, and that is told only in the true ending. Bosco is also the driver who left Ziada the roll of stickers. The last evening is a Wednesday. The morning after is a Thursday, when the choir practises and Bosco's lorry is due, so Bosco has come "a day early".
 - **Words.** PoWBoT is "he", and so is Chisomo. The story says "tape" and "tape player", never "cassette". The market's country is never named, and its money is "notes" or "banknotes". Nobody in the story says "the Other One" (the code and the models call this year's orange robot `other`).
 - PoWBoT speaks in plain, warm, slightly odd sentences. It is curious and sincere, has no idea how to be cool, and is funny by accident. Not caveman talk.
-- Common words: "the market", "the baobab", "the stage", "the board" (notice board by the gate with the day's rate chalked up), "the stickers" (a stall that takes bitcoin has them).
+- Common words: "the market", "the baobab", "the stage", "the signpost" (by the gate; the notice about the lost goat hangs on it, and on four light poles), "the stickers" (a stall that takes bitcoin has them).
 
 ## World and people contracts
 
@@ -480,7 +480,7 @@ Size is a guess at the work: S is a few scenes of text, M needs a small screen o
 | 6 | **Weights checked on Mondays** | The notice is already on the wall. The inspector's brass weight goes round seven scales. All seven scales agree with one another, and all seven disagree with the inspector. Somebody has filed his weight down. | "Who checks the checker?" It is the idea behind Mulenga's note, shown with scales and with no bitcoin words at all. | S |
 | 7 | **The minutes of the market** | After the ending, Spéciose reads out what this player did, in her own dry words: whom PoWBoT told and when, each wrong claim and how it was put right, how the last evening went. One page, different for every player. | The player's own story on one screen, and the natural thing to show a friend. | S |
 | 8 | **The six tapes** | The Professor bought six tapes of the choir's singing. Mulenga has one. The other five turn up one at a time, and Mulenga brings back the song under each. | Each song found is a new piece of music for the game. | M |
-| 9 | **The lost goat** | The notice is by the gate, and the goat goes home only in the true ending. Before that the goat can be met: it takes bread, and it follows whoever fed it last. | A running joke with a real ending. | S |
+| 9 | **The lost goat** | The notice is on the signpost by the gate and on four light poles, and the goat goes home only in the true ending. Before that the goat can be met: it takes bread, and it follows whoever fed it last. | A running joke with a real ending. | S |
 | 10 | **A fair game with Kito** | After the lesson with the extra seeds, a real game on the board, by simple sowing rules, with no cheating. Each win earns one of Kito's stories about money. | A proper game inside the game. | L |
 | 11 | **The teacher's sums** | One sum on Kito's blackboard at each visit, for a twelve-year-old: doubling, halving, and why the new bitcoin of every four years adds up to 21 million and no more. | Arithmetic that the story already leans on. | S |
 | 12 | **The orange robot** | After the ending it stands on Mulenga's bench with its chest open, and Mulenga is making a radio out of it. The player finds the three parts that he still needs, and chooses where the radio goes: beside the choir, on the night cinema wall, or on Chisomo's airtime table. The market keeps whatever was chosen. | One lasting change that the player made. | S as text, M with a model |

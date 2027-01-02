@@ -121,20 +121,6 @@
     wear(c, w, h, 5);
   };
 
-  const notices = (c, w, h) => {
-    bar(c, 0, 0, w, h, "#2f4a45"); wear(c, w, h, 9, 0.6);
-    brush(c, "MARKET BOARD", 20, 16, w - 40, 40, { color: "#ffd23f", edge: null });
-    const chalk = (t, x, y, ww, hh, color = "#f4f0e2") => brush(c, t, x, y, ww, hh, { color, edge: null, weight: 700, align: "left", face: SLAB });
-    chalk("TODAY'S RATE", 26, 74, 190, 20); c.globalAlpha = 0.3; bar(c, 28, 104, 170, 34, "#f4f0e2"); c.globalAlpha = 1; chalk("ask again at noon", 34, 113, 180, 16, "#ffd8a0");
-    c.strokeStyle = "#f4f0e2"; c.lineWidth = 3; c.beginPath(); c.moveTo(26, 214); [0, 22, 8, 40, 26, 58, 30, 66].forEach((v, i) => c.lineTo(26 + i * 26, 214 - v)); c.stroke();
-    const paper = (x, y, pw, ph, rot, fill, lines, head) => { c.save(); c.translate(x, y); c.rotate(rot); bar(c, 4, 5, pw, ph, "rgba(20,10,25,.45)"); bar(c, 0, 0, pw, ph, fill); c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(0, 0, pw, ph); bar(c, 6, 8, pw - 12, 24, head); brush(c, lines[0], 9, 12, pw - 18, 16, { edge: null, color: CREAM }); lines.slice(1).forEach((l, i) => brush(c, l, 8, 42 + i * 19, pw - 16, 12, { edge: null, color: INK, weight: 700, align: "left" })); disc(c, pw / 2, 3, 6, "#e8432e", INK, 2); c.restore(); };
-    paper(250, 74, 200, 130, -0.03, "#fff1d6", ["LOST GOAT", "Brown. One bad ear.", "Answers to nobody.", "Ask at the pump.", "Reward: half a goat."], "#d8281f");
-    paper(478, 70, 170, 120, 0.05, "#ffd98a", ["NIGHT CINEMA", "Bring a chair.", "Bring a jacket.", "No commentary, Dan."], "#5a2f86");
-    paper(40, 236, 200, 112, 0.03, "#cfeadd", ["CHOIR", "Thursdays, 6 sharp.", "Sharp is also what", "the sopranos are."], "#0f8f86");
-    paper(276, 226, 178, 124, -0.05, "#fbd0c6", ["ROOM TO LET", "Quiet. No drums.", "One small drum", "considered."], "#c5463a");
-    paper(480, 214, 172, 134, 0.02, "#fff1d6", ["WEIGHTS CHECKED", "Bring your scale", "on Mondays.", "We know who has", "not come."], "#2457c5");
-  };
-
   const card = (name, a, b, d) => (c, w, h) => {
     bar(c, 0, 0, w, h, b); rays(c, w / 2, h * 0.44, w, 14, a);
     disc(c, w / 2, h * 0.42, h * 0.27, CREAM, INK, 5); poly(c, [[-0.32, -0.5], [0.62, 0], [-0.32, 0.5]].map(p => [w / 2 + p[0] * h * 0.29, h * 0.42 + p[1] * h * 0.29]), d, INK, 4);
@@ -236,7 +222,7 @@
   };
   // Everything to paint: name, width, height, painter. Tallest first, so the shelves of the sheet pack tight.
   const JOBS = [
-    ["heads", 450, 470, heads], ["notices", 680, 370, notices], ["cinema", 512, 288, leader], ["spazaAd", 560, 300, spazaAd], ["muralSun", 600, 250, muralSun], ["muralHands", 600, 250, muralHands],
+    ["heads", 450, 470, heads], ["cinema", 512, 288, leader], ["spazaAd", 560, 300, spazaAd], ["muralSun", 600, 250, muralSun], ["muralHands", 600, 250, muralHands],
     ["poster1", 312, 468, professor(0)], ["poster2", 312, 468, professor(1)], ["poster3", 312, 468, professor(2)], ["poster4", 312, 468, professor(3)], ["poster5", 312, 468, professor(4)], ["goodwill", 312, 468, goodwill],
     ["gate", 860, 190, board("SOKO", "KARIBU · THE CROSSROADS MARKET", { bg: "#3a1f63", fg: "#ffc233", lift: "#ffe08a", drop: "#e8432e", trim: "#ffc233", sun: "rgba(255,120,60,.22)" })],
     ["njeri", 720, 176, board("NJERI GREENS", "TOMATO · SUKUMA · MAIZE · HONEST SCALE", { bg: "#0f6b3f", fg: "#fff1d6", lift: "#ffffff", drop: "#e8432e", trim: "#ffd23f", band: "#0b5534", left: tomato })],
