@@ -28,6 +28,7 @@
     feet: null,     // the feet nearby: { spots: x y z and how dark, for each, count, place(): works them out }
     corners: 0.18, // how much darker the page gets towards its corners
     fine: 1,      // how sharp the sun's shadows are: 1 is outdoors, less is a small place close by (js/dream.js)
+    rings: null,  // rings on the puddles: { spots: four numbers for each, count } (js/puddles.js)
     flash: null   // a camera's flash: { node, t }, seconds since it went off, facing the node's -y
   });
   const daylight = (t, env) => {
@@ -88,6 +89,7 @@
   }`;
   // Every line is drawn in a deep shade of whatever it goes round, never in black.
   const INKED = `vec3 inked(vec3 c) { return mix(vec3(0.150, 0.060, 0.130), min(c, vec3(1.0)) * 0.34, 0.55); }`;
+  const RINGS = 30, STILL = new Float32Array(RINGS * 4); // how many rings there can be on the water at once (js/puddles.js)
   const FEET = 24, NOBODY = new Float32Array(FEET * 4); // how many feet nearby get a dark patch under them
   const SHADOW_DEEP = 179; // metres of light the shadow map holds
   const SCENE_FS = `#version 300 es
@@ -98,7 +100,7 @@
   in vec3 vWorld, vNormal, vColor; in vec2 vUv; in float vGlow; flat in float vInk; in vec3 vOn; flat in float vShine, vLine, vBare;
   layout(location=0) out vec4 oColor; layout(location=1) out vec4 oMark;
   ${INKED}
-  uniform vec3 uEye, uLight, uSun, uShade; uniform float uLamp, uShadowTexel, uShadowHalf, uFine; uniform highp sampler2D uShadowRaw; uniform vec4 uKey, uPop, uWheel[2], uAxle, uFeet[${FEET}]; uniform int uFeetCount; uniform vec3 uPopWay;
+  uniform vec3 uEye, uLight, uSun, uShade; uniform float uLamp, uShadowTexel, uShadowHalf, uFine; uniform highp sampler2D uShadowRaw; uniform vec4 uKey, uPop, uWheel[2], uAxle, uFeet[${FEET}]; uniform int uFeetCount, uRingCount; uniform vec4 uRings[${RINGS}]; uniform vec3 uPopWay;
   uniform mat4 uLightViewProj; uniform sampler2DShadow uShadow; uniform sampler2D uSheet;
   uniform vec4 uLights[${LIGHTS * 2}]; uniform int uLightCount; uniform vec4 uCoinShine; uniform vec3 uEarShine;
   // PoWBoT's reflections, worked out from the light as on his own page and never painted on: two slanted bands across the coin,
@@ -174,8 +176,27 @@
     return k;
   }
   const vec3 LAMPLIT = vec3(1.0, 0.79, 0.47);
+  // Rings on a puddle: a pale crest with a darker trough inside it, never quite round. Only the water has them, so they stop at its shore.
+  // A trail of rings is one wake with one line round it, rounded where two rings meet; each by itself would make a net. They end by coming
+  // apart into arcs, and no line is ever thinner than a pen's. What each number holds: the end of js/puddles.js.
+  vec2 waves(float off, float w, float arc, float dot1) { w *= sqrt(arc); return (1.0 - smoothstep(vec2(w), vec2(w + dot1), abs(vec2(off, off + w * 2.3)))) * smoothstep(0.0, 0.15, arc); }
+  vec3 rippled(vec3 c, float dot1) {
+    vec2 whole = vec2(0.0); vec3 wake = vec3(0.0); const float ROUND = 0.03;
+    for (int i = 0; i < uRingCount; i++) {
+      vec4 q = uRings[i]; vec2 o = vWorld.xz - q.xy; float d = length(o), R = q.z; if (d > R * 1.1 + 0.25) continue;
+      float n = abs(q.w), t = floor(n) / 1000.0, w = max(0.0165 * fract(n), 0.75 * dot1), a = atan(o.y, o.x), own = fract(q.x * 7.13 + q.y * 3.71) * 6.2832;
+      R *= 1.0 + 0.030 * sin(a * 3.0 + own) + 0.016 * sin(a * 7.0 + own * 2.0);
+      // The gaps open from a little past half its life, and the arcs taper towards them.
+      float gap = mix(-1.25, 1.05, smoothstep(0.5, 1.0, t)), arc = clamp((cos(a * (own > 3.1 ? 3.0 : 4.0) + own * 3.0) - gap) * 2.5, 0.0, 1.0);
+      if (q.w < 0.0) whole = max(whole, waves(d - R, w, arc, dot1));
+      else wake += exp(min(-(d - R + 0.12 * smoothstep(0.8, 1.0, t)) / ROUND, 40.0)) * vec3(1.0, w, arc);   // one that is nearly gone lets go of the line
+    }
+    vec2 k = whole; if (wake.x > 1e-4) k = max(k, waves(-ROUND * log(wake.x), wake.y / wake.x, wake.z / wake.x, dot1)); k *= min(1.0, 0.03 / max(dot1, 0.001));
+    return mix(mix(c, vec3(0.070, 0.290, 0.390), k.y * 0.5), vec3(0.74, 0.93, 0.92), k.x);
+  }
   void main() {
-    vec3 base = vColor;
+    vec3 base = vColor; float dot1 = length(fwidth(vWorld)) * 0.7;
+    if (uRingCount > 0 && vBare > 0.5 && abs(vInk - 8.0) < 0.5 && vWorld.y < 0.03) base = rippled(base, dot1);
     if (vUv.x >= 0.0) { vec4 t = texture(uSheet, vUv); if (t.a < 0.5) discard; base *= t.rgb / max(t.a, 0.001); }
     if (vShine > 2.5) base = mix(base, vec3(0.875, 0.906, 0.937), earShine()); else if (vShine > 1.5) base = mix(base, vec3(0.992, 0.843, 0.557), coinShine());
     vec3 n = normalize(vNormal);
@@ -431,10 +452,10 @@
       if (sheetSeen === SK.kit.sheetVersion) return;
       sheetSeen = SK.kit.sheetVersion;
       let src = SK.kit.sheet();
-      const most = matchMedia("(pointer: coarse)").matches ? 2048 : Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+      const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE), most = Math.min(matchMedia("(pointer: coarse)").matches ? 2048 : 4096, Math.floor(limit * src.width / src.height)); // the sheet is taller than wide
       if (src.width > most) {
         const small = loadSheet.small ||= document.createElement("canvas");
-        small.width = most; small.height = src.height * most / src.width;
+        small.width = most; small.height = Math.round(src.height * most / src.width);
         small.getContext("2d").drawImage(src, 0, 0, small.width, small.height);
         src = small;
       }
@@ -621,7 +642,7 @@
         gl.uniform4f(u.uNib, ...nib); gl.uniform3f(u.uEye, e.x, e.y, e.z); gl.uniform3f(u.uLight, L.x, L.y, L.z); gl.uniform3fv(u.uSun, env.sun); gl.uniform3fv(u.uShade, env.shade);
         gl.uniform4fv(u.uLights, lightData); gl.uniform1i(u.uLightCount, n);
         gl.uniform4fv(u.uCoinShine, env.coinShine); gl.uniform3fv(u.uEarShine, env.earShine);
-        gl.uniform4fv(u.uFeet, env.feet ? env.feet.spots : NOBODY); gl.uniform1i(u.uFeetCount, env.feet ? env.feet.count : 0); gl.uniform4fv(u.uWheel, wheels); gl.uniform4f(u.uAxle, ...axle); gl.uniform4f(u.uPop, ...pop); gl.uniform3f(u.uPopWay, ...popWay);
+        gl.uniform4fv(u.uFeet, env.feet ? env.feet.spots : NOBODY); gl.uniform1i(u.uFeetCount, env.feet ? env.feet.count : 0); gl.uniform4fv(u.uRings, env.rings ? env.rings.spots : STILL); gl.uniform1i(u.uRingCount, env.rings ? env.rings.count : 0); gl.uniform4fv(u.uWheel, wheels); gl.uniform4f(u.uAxle, ...axle); gl.uniform4f(u.uPop, ...pop); gl.uniform3f(u.uPopWay, ...popWay);
         gl.uniform1i(u.uSheet, 0); gl.uniform1i(u.uShadow, 1); gl.uniform1i(u.uShadowRaw, 2); gl.uniform1f(u.uShadowHalf, half);
         if (s === dust) { gl.depthMask(false); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); }
         draw(false, s === scenes[1] ? s : null, s === dust, part);

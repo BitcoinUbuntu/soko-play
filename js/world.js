@@ -15,6 +15,7 @@
   const TERRACE = { x0: -47, x1: -31.6, z0: -28.5, z1: -12.5, h: 2.4, s0: -19.1, s1: -15.9, foot: -27.4 };
   const STAGE = { x0: -5, x1: 5, z0: -40, z1: -33.6, h: 1.1, s0: -37.6, s1: -35.4, foot: -7.4 };
   const YARD = { x: 43.5, z: -66.2 }; // the pump of the borehole yard, over the railway
+  const PUDDLES = [[YARD.x - 2.2, YARD.z + 2.0, 1.5, 0.55, 0.4], [YARD.x + 2.4, YARD.z + 2.2, 1.0, 0.6, 1.2], null, null, [-11.4, -4.6, 0.8, 0.55, 2.0], [30, 30.5, 1.3, 0.5, 0.2], [-28.6, 27, 1.1, 0.5, 0.9]]; // x, z, size, how narrow, turned by
   const BOUND = { x0: -44.6, x1: 44.6, z0: -42.2, z1: 45 };
 
   const level = (x, z) => {
@@ -74,9 +75,9 @@
       // Grass at the edges of things.
       const grass = []; for (let i = 0; i < 26; i++) { const a = rnd() * TAU, r = 38 + rnd() * 14, x = Math.cos(a) * r, z = Math.sin(a) * r, s = 1 + rnd() * 2.2, turn = rnd() * 3; if (grass.some(g => Math.hypot(g[0] - x, g[1] - z) < (g[2] + s) * 1.5)) continue; grass.push([x, z, s]); blob(x, z, s, 0.0085, hex(i % 2 ? "#8fa04a" : "#a3ad55"), 5, 0.6, 0.45, 13, turn); } // never one over another: they would flicker
       // Puddles: sky in the low places, by the pump. Two went with the drains (null): their random numbers are still drawn, so that everything after them stays where it is.
-      for (const wet of [[YARD.x - 2.2, YARD.z + 2.0, 1.5, 0.55, 0.4], [YARD.x + 2.4, YARD.z + 2.2, 1.0, 0.6, 1.2], null, null, [-11.4, -4.6, 0.8, 0.55, 2.0], [30, 30.5, 1.3, 0.5, 0.2], [-28.6, 27, 1.1, 0.5, 0.9]]) { for (let i = 0; i < 38; i++) rnd(); if (!wet) continue; const [x, z, r, s, y] = wet;
+      for (const wet of PUDDLES) { for (let i = 0; i < 38; i++) rnd(); if (!wet) continue; const [x, z, r, s, y] = wet;
         // A damp edge with a shore that wanders, the water with its deeper side, and the sky in it: three long streaks, brightest at the heart.
-        const at = (a, b) => [x + a * Math.cos(y) + b * Math.sin(y), z - a * Math.sin(y) + b * Math.cos(y)], lake = (k, h, c, ink, a0 = 0, b0 = 0, p = x + z) => ground.flat(Array.from({ length: 30 }, (_, i) => { const t = TAU * i / 30, q = r * k * (1 + 0.13 * Math.sin(2 * t + p) + 0.09 * Math.sin(3 * t + p * 1.7) + 0.045 * Math.sin(5 * t + p * 2.9)); return at(a0 + Math.cos(t) * q, b0 + Math.sin(t) * q * s); }), h, hex(c), ink, ...at(a0, b0));
+        const at = (a, b) => [x + a * Math.cos(y) + b * Math.sin(y), z - a * Math.sin(y) + b * Math.cos(y)], lake = (k, h, c, ink, a0 = 0, b0 = 0, p = x + z) => ground.flat(Array.from({ length: 30 }, (_, i) => { const t = TAU * i / 30, q = r * k * SK.puddles.shore(t, p); return at(a0 + Math.cos(t) * q, b0 + Math.sin(t) * q * s); }), h, hex(c), ink, ...at(a0, b0));
         const streak = (a0, b0, l, w, h, c) => ground.flat(Array.from({ length: 12 }, (_, i) => { const t = TAU * i / 12; return at(a0 + Math.cos(t) * l + Math.sin(t) * w * 0.8, b0 + Math.sin(t) * w); }), h, hex(c), 7, ...at(a0, b0));
         lake(1.30, 0.0150, "#b9774a", 6, 0.03 * r, 0.02 * r); lake(1.14, 0.0165, "#97593a", 6, 0.02 * r); lake(1, 0.0180, "#5fabbd", 7); lake(0.70, 0.0195, "#86c9d3", 7, -0.10 * r, -0.07 * r * s);
         streak(-0.18 * r, -0.16 * r * s, 0.36 * r, 0.055 * r, 0.0210, "#d3f0ee"); streak(0.10 * r, 0.10 * r * s, 0.24 * r, 0.038 * r, 0.0210, "#d3f0ee"); streak(-0.30 * r, 0.30 * r * s, 0.12 * r, 0.026 * r, 0.0210, "#b7e2e4"); }
@@ -437,7 +438,7 @@
 
     Object.assign(SK.station.land, { resolve, groundAt }); SK.station.settle(root);
     return {
-      root, groundAt, resolve, update, stalls, seats, haze, spawn: { x: 0, z: 37, yaw: PI },
+      root, puddles: PUDDLES.filter(Boolean), groundAt, resolve, update, stalls, seats, haze, spawn: { x: 0, z: 37, yaw: PI },
       places: [
         { name: "The station", x: 3, z: -54, r: 16 }, { name: "The gate", x: 0, z: 42, r: 6 }, { name: "Information", x: 34, z: -23.6, r: 6 }, { name: "The avenue", x: 0, z: 25, r: 6 }, { name: "The baobab", x: 0, z: 0, r: 12 }, { name: "Fundi Ziada, mender", x: -13, z: 33, r: 7 }, { name: "Njeri Greens", x: -20, z: 17, r: 7 }, { name: "Vusi's spaza", x: 20, z: 17, r: 7 }, { name: "Adjoa's chop bar", x: -29, z: -2, r: 8 }, { name: "Sunday Best, barbers", x: 29, z: -2, r: 8 }, { name: "Capulanas da Graça", x: -20, z: -22, r: 7 }, { name: "The radio and phone hospital", x: 20, z: -22, r: 7 }, { name: "The coffee terrace", x: -37, z: -20, r: 9 }, { name: "The stage", x: 0, z: -34, r: 8 }, { name: "The stage", x: 0, z: -40, r: 7 }, { name: "The night cinema", x: 12, z: -32, r: 7 }, { name: "The minibus rank", x: 27, z: 34, r: 9 }, { name: "The borehole", x: 44, z: -66.5, r: 8 }
       ],

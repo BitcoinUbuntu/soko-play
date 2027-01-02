@@ -44,6 +44,28 @@
     return out.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
   };
 
+  // What the panels below the televisions show (world-tvs.js): purchases approved in the last 7 and 30 days, shops ever paid, shops first paid
+  // in the last 30 days, purchases ever. By trader, and "all" together. Only ever how many, never an amount. Times are UTC.
+  const DAY = 864e5;
+  const count = (tracker, now = Date.now()) => {
+    const out = {}, first = {};
+    for (const c of [...COUNTRIES, { id: "all" }]) { out[c.id] = { week: 0, month: 0, shops: 0, fresh: 0, ever: 0 }; first[c.id] = new Map(); }
+    for (const s of Array.isArray(tracker?.submissions) ? tracker.submissions : []) {
+      const m = s?.status === "Processed" && /\(([^)]+)\)/.exec(clean(s.project_name)), row = m && COUNTRIES.find(c => c.country === m[1]), t = Date.parse(String(s?.timestamp || "").slice(0, 19).replace(" ", "T") + "Z");
+      if (!row || !Number.isFinite(t)) continue;
+      for (const id of [row.id, "all"]) {
+        const n = out[id], shop = `${row.id} ${clean(s.merchant_name)}`, seen = first[id];
+        n.ever++; if (now - t < 7 * DAY) n.week++; if (now - t < 30 * DAY) n.month++;
+        seen.set(shop, Math.min(t, seen.get(shop) ?? t));
+      }
+    }
+    for (const id in out) for (const t of first[id].values()) { out[id].shops++; if (now - t < 30 * DAY) out[id].fresh++; }
+    return out.all.ever ? out : null;
+  };
+  // Without an answer from powbot.africa only what can't grow old shows: shops and purchases ever, as the snapshot has them.
+  let counted = null;
+  const numbers = id => counted ? counted[id] : SK.clips?.numbers?.[id] ? { shops: SK.clips.numbers[id][0], ever: SK.clips.numbers[id][1] } : null;
+
   let clips = null, pending = null;
   const all = () => clips || (clips = SK.clips ? SK.clips.rows.map(r => {
     const p = SK.clips.projects[r[0]], c = COUNTRIES.find(x => x.id === p[1]);
@@ -58,17 +80,19 @@
     if (!r.ok) throw new Error(`${name}: ${r.status}`);
     return r.json();
   };
-  // Resolves true when newer clips came in. Asked once a visit, whatever the answer.
+  // Resolves true when newer clips came in. Asked once a visit, and again only if nothing came back.
   const refresh = () => pending || (pending = (async () => {
     try {
       const signal = AbortSignal.timeout(REFRESH_MS);
-      const [tracker, visits] = await Promise.all([get("tracker-data.json", signal), get("visit-videos.json", signal)]);
-      const known = new Set(all().map(c => c.post)), fresh = join(tracker, visits).filter(c => !known.has(c.post));
+      const visits = get("visit-videos.json", signal); visits.catch(() => {});
+      const tracker = await get("tracker-data.json", signal);
+      counted = count(tracker) || counted; SK.tvs?.show();
+      const known = new Set(all().map(c => c.post)), fresh = join(tracker, await visits).filter(c => !known.has(c.post));
       if (!fresh.length) return false;
       clips = fresh.concat(all()).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
       return true;
-    } catch { return false; }
+    } catch { pending = null; return false; }
   })());
 
-  SK.videos = { COUNTRIES, list, refresh, join };
+  SK.videos = { COUNTRIES, list, refresh, join, count, numbers };
 })();
